@@ -1,4 +1,0 @@
-.pio/
-managed_components/
-sdkconfig.*
-!sdkconfig.defaults

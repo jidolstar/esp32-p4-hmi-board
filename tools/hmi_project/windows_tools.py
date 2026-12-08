@@ -1,4 +1,4 @@
-"""Resolve and provision the Windows simulator's build tools."""
+"""Resolve and provision the project's Windows build tools."""
 
 from __future__ import annotations
 
@@ -78,7 +78,7 @@ def _install(tool: ToolArchive, cache: Path) -> None:
         raise WindowsToolError(
             f"Incomplete {tool.name} cache at {destination}. Remove that directory and retry."
         )
-    print(f"Downloading {tool.name} for the Windows simulator...", flush=True)
+    print(f"Downloading {tool.name} for this project...", flush=True)
     try:
         cache.mkdir(parents=True, exist_ok=True)
         with tempfile.TemporaryDirectory(prefix="setup-", dir=cache) as temporary:
@@ -131,6 +131,17 @@ def _tool_cache(repository_root: Path) -> Path:
     return repository_root / ".local" / "windows-tools"
 
 
+def _cached_bin(
+    cache: Path, tool: ToolArchive, *, available: bool, download: bool
+) -> Path | None:
+    directory = cache / tool.directory
+    if download and not available and not tool.installed(directory):
+        if platform.machine().upper() not in {"AMD64", "X86_64"}:
+            raise WindowsToolError(f"Install {tool.name} manually on this Windows architecture")
+        _install(tool, cache)
+    return directory / tool.bin_directory if tool.installed(directory) else None
+
+
 def uses_bundled_gcc(repository_root: Path, environment: dict[str, str]) -> bool:
     compiler = _tool_cache(repository_root) / GCC.directory / GCC.bin_directory / "gcc.exe"
     return environment.get("CC") == str(compiler)
@@ -145,18 +156,26 @@ def windows_environment(repository_root: Path, *, download: bool = False) -> dic
     path = environment.get("PATH", "")
     system_compiler = compiler_available(environment)
     for tool in (CMAKE, NINJA, GIT, GCC):
-        directory = cache / tool.directory
         available = system_compiler if tool is GCC else tool.available(path)
-        if download and not available and not tool.installed(directory):
-            if platform.machine().upper() not in {"AMD64", "X86_64"}:
-                raise WindowsToolError(f"Install {tool.name} manually on this Windows architecture")
-            _install(tool, cache)
-        if tool.installed(directory):
-            binaries = directory / tool.bin_directory
+        binaries = _cached_bin(cache, tool, available=available, download=download)
+        if binaries is not None:
             path = os.pathsep.join((path, str(binaries)))
             if tool is GCC and not system_compiler:
                 # Select the same toolchain for both languages on the first CMake configure.
                 environment["CC"] = str(binaries / "gcc.exe")
                 environment["CXX"] = str(binaries / "g++.exe")
     environment["PATH"] = path
+    return environment
+
+
+def platformio_environment(repository_root: Path, *, download: bool = False) -> dict[str, str]:
+    environment = os.environ.copy()
+    if sys.platform == "win32":
+        path = environment.get("PATH", "")
+        # pioarduino invokes Git from its subprocess environment.
+        binaries = _cached_bin(
+            _tool_cache(repository_root), GIT, available=GIT.available(path), download=download
+        )
+        if binaries is not None:
+            environment["PATH"] = os.pathsep.join((path, str(binaries)))
     return environment

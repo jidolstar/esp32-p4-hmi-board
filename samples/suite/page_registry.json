@@ -2,207 +2,26 @@
   "schema_version": 2,
   "pages": [
     {
-      "id": "ui-basics",
-      "dashboard_title_key": "dashboard.card.ui_basics.title",
-      "title_key": "page.ui_basics.title",
-      "description_key": "page.ui_basics.description",
+      "id": "basic",
+      "title_key": "page.basic.title",
+      "description_key": "page.basic.description",
       "order": 10,
       "entry": {
-        "header": "pages/ui_basics/ui_basics_page.hpp",
-        "type": "hmi::samples::suite::UiBasicsPage"
+        "header": "pages/basic/basic_page.hpp",
+        "type": "hmi::samples::suite::BasicPage"
       },
       "sources": {
-        "common": ["pages/ui_basics/ui_basics_page.cpp"],
+        "common": [
+          "pages/basic/basic_page.cpp"
+        ],
         "windows": [],
         "hmi": []
       },
       "capabilities": [],
-      "verification": ["ui_basics_state", "ui_basics_interaction"],
-      "data_key": "ui_basics"
-    },
-    {
-      "id": "text-input",
-      "dashboard_title_key": "dashboard.card.text_input.title",
-      "title_key": "page.text_input.title",
-      "description_key": "page.text_input.description",
-      "order": 20,
-      "entry": {
-        "header": "pages/text_input/text_input_page.hpp",
-        "type": "hmi::samples::suite::TextInputPage"
-      },
-      "sources": {
-        "common": [
-          "pages/text_input/text_input_page.cpp"
-        ],
-        "windows": [],
-        "hmi": []
-      },
-      "capabilities": ["i18n", "text-input"],
-      "verification": ["text_input_state", "text_input_interaction"],
-      "data_key": "text_input"
-    },
-    {
-      "id": "display-audio",
-      "dashboard_title_key": "dashboard.card.display_audio.title",
-      "title_key": "page.display_audio.title",
-      "description_key": "page.display_audio.description",
-      "order": 30,
-      "entry": {
-        "header": "pages/display_audio/display_audio_page.hpp",
-        "type": "hmi::samples::suite::DisplayAudioPage"
-      },
-      "sources": {
-        "common": ["pages/display_audio/display_audio_page.cpp"],
-        "windows": [],
-        "hmi": []
-      },
-      "capabilities": ["settings"],
-      "verification": ["display_audio_state", "display_audio_interaction"],
-      "data_key": "display_audio"
-    },
-    {
-      "id": "wifi",
-      "dashboard_title_key": "dashboard.card.wifi.title",
-      "title_key": "page.wifi.title",
-      "description_key": "page.wifi.description",
-      "order": 40,
-      "entry": {
-        "header": "pages/wifi/wifi_settings_page.hpp",
-        "type": "hmi::samples::suite::WifiSettingsPage"
-      },
-      "sources": {
-        "common": ["pages/wifi/wifi_settings_page.cpp"],
-        "windows": [],
-        "hmi": []
-      },
-      "capabilities": ["connectivity", "i18n", "text-input"],
-      "verification": ["wifi_settings_state", "wifi_settings_interaction"],
-      "data_key": "wifi"
-    },
-    {
-      "id": "sd-storage",
-      "dashboard_title_key": "dashboard.card.sd_storage.title",
-      "title_key": "page.sd_storage.title",
-      "description_key": "page.sd_storage.description",
-      "order": 50,
-      "entry": {
-        "header": "pages/sd_storage/sd_storage_page.hpp",
-        "type": "hmi::samples::suite::SdStoragePage"
-      },
-      "sources": {
-        "common": ["pages/sd_storage/sd_storage_page.cpp"],
-        "windows": [],
-        "hmi": []
-      },
-      "capabilities": ["storage", "i18n"],
-      "verification": ["sd_storage_state", "sd_storage_interaction"],
-      "data_key": "sd_storage"
-    },
-    {
-      "id": "wav-sounds",
-      "dashboard_title_key": "dashboard.card.wav_sounds.title",
-      "title_key": "page.wav_sounds.title",
-      "description_key": "page.wav_sounds.description",
-      "order": 60,
-      "entry": {
-        "header": "pages/wav_sounds/wav_sounds_page.hpp",
-        "type": "hmi::samples::suite::WavSoundsPage"
-      },
-      "sources": {
-        "common": ["pages/wav_sounds/wav_sounds_page.cpp"],
-        "windows": [],
-        "hmi": []
-      },
-      "capabilities": ["audio", "i18n"],
-      "verification": ["wav_sounds_state", "wav_sounds_interaction"],
-      "data_key": "wav_sounds"
-    },
-    {
-      "id": "wifi-ap-web",
-      "dashboard_title_key": "dashboard.card.wifi_ap_web.title",
-      "title_key": "page.wifi_ap_web.title",
-      "description_key": "page.wifi_ap_web.description",
-      "order": 70,
-      "entry": {
-        "header": "pages/wifi_ap_web/wifi_ap_web_page.hpp",
-        "type": "hmi::samples::suite::WifiApWebPage"
-      },
-      "sources": {
-        "common": [
-          "pages/wifi_ap_web/wifi_ap_web_page.cpp",
-          "pages/wifi_ap_web/wifi_ap_web_qr.cpp"
-        ],
-        "windows": [],
-        "hmi": []
-      },
-      "capabilities": ["connectivity", "i18n"],
       "verification": [
-        "wifi_ap_runtime",
-        "wifi_ap_web_controller",
-        "wifi_ap_web_qr",
-        "wifi_ap_web_interaction"
+        "hmi_sample_suite_basic_interaction"
       ],
-      "data_key": "wifi_ap_web"
-    },
-    {
-      "id": "camera-gallery",
-      "dashboard_title_key": "dashboard.card.camera_gallery.title",
-      "title_key": "page.camera_gallery.title",
-      "description_key": "page.camera_gallery.description",
-      "order": 80,
-      "entry": {
-        "header": "pages/camera_gallery/camera_gallery_page.hpp",
-        "type": "hmi::samples::suite::CameraGalleryPage"
-      },
-      "sources": {
-        "common": ["pages/camera_gallery/camera_gallery_page.cpp"],
-        "windows": [],
-        "hmi": []
-      },
-      "capabilities": ["camera", "i18n", "storage"],
-      "verification": ["camera_gallery_controller", "camera_gallery_interaction"],
-      "data_key": "camera_gallery"
-    },
-    {
-      "id": "date-time",
-      "dashboard_title_key": "dashboard.card.date_time.title",
-      "title_key": "page.date_time.title",
-      "description_key": "page.date_time.description",
-      "order": 100,
-      "entry": {
-        "header": "pages/date_time/date_time_page.hpp",
-        "type": "hmi::samples::suite::DateTimePage"
-      },
-      "sources": {
-        "common": ["pages/date_time/date_time_page.cpp"],
-        "windows": [],
-        "hmi": []
-      },
-      "capabilities": ["connectivity", "i18n", "time"],
-      "verification": ["date_time_state", "date_time_interaction"],
-      "data_key": "date_time"
-    },
-    {
-      "id": "interfaces-info",
-      "dashboard_title_key": "dashboard.card.interfaces_info.title",
-      "title_key": "page.interfaces_info.title",
-      "description_key": "page.interfaces_info.description",
-      "order": 110,
-      "entry": {
-        "header": "pages/interfaces_info/interfaces_info_page.hpp",
-        "type": "hmi::samples::suite::InterfacesInfoPage"
-      },
-      "sources": {
-        "common": [
-          "pages/interfaces_info/interfaces_info_model.cpp",
-          "pages/interfaces_info/interfaces_info_page.cpp"
-        ],
-        "windows": [],
-        "hmi": []
-      },
-      "capabilities": ["i18n", "interfaces", "update"],
-      "verification": ["interfaces_info_state", "interfaces_info_interaction"],
-      "data_key": "interfaces_info"
+      "data_key": "basic"
     }
   ]
 }

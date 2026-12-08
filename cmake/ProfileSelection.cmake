@@ -2,7 +2,7 @@ include_guard(GLOBAL)
 
 if(NOT DEFINED HMI_GENERATED_DIR OR HMI_GENERATED_DIR STREQUAL "")
   set(HMI_GENERATED_DIR
-    "${CMAKE_CURRENT_SOURCE_DIR}/.generated/windows/main"
+    "${CMAKE_CURRENT_SOURCE_DIR}/.generated/windows/sample-suite"
     CACHE PATH "Generated Windows profile input directory")
 endif()
 
@@ -12,7 +12,7 @@ set(HMI_PROFILE_CMAKE_INPUT "${HMI_GENERATED_DIR}/profile.cmake")
 if(NOT EXISTS "${HMI_PROFILE_CMAKE_INPUT}")
   message(FATAL_ERROR
     "Generated profile input is missing: ${HMI_PROFILE_CMAKE_INPUT}\n"
-    "Run: python tools/project.py prepare --host windows --profile <id>")
+    "Run: tools/project.bat prepare --host windows --profile <id>")
 endif()
 
 include("${HMI_PROFILE_CMAKE_INPUT}")
@@ -24,6 +24,9 @@ foreach(required_variable
     HMI_INCLUDE_DIRS
     HMI_PROFILE_HAS_AUDIO
     HMI_PROFILE_HAS_TIME
+    HMI_PROFILE_HAS_MQTT
+    HMI_PROFILE_HAS_POWER
+    HMI_PROFILE_HAS_GOAPI
     HMI_SELECTED_PROFILE_INCLUDE_DIR)
   if(NOT DEFINED ${required_variable})
     message(FATAL_ERROR
@@ -42,8 +45,19 @@ function(hmi_add_selected_profile_app)
     "${HMI_SELECTED_PROFILE_INCLUDE_DIR}")
   target_compile_definitions(hmi_selected_app PUBLIC
     HMI_PROFILE_HAS_AUDIO=${HMI_PROFILE_HAS_AUDIO}
-    HMI_PROFILE_HAS_TIME=${HMI_PROFILE_HAS_TIME})
+    HMI_PROFILE_HAS_TIME=${HMI_PROFILE_HAS_TIME}
+    HMI_PROFILE_HAS_MQTT=${HMI_PROFILE_HAS_MQTT}
+    HMI_PROFILE_HAS_POWER=${HMI_PROFILE_HAS_POWER}
+    HMI_PROFILE_HAS_GOAPI=${HMI_PROFILE_HAS_GOAPI})
   target_link_libraries(hmi_selected_app PUBLIC lvgl::lvgl)
+  # Windows MQTT adapter는 Winsock을 사용한다. MQTT가 없는 profile은 링크하지 않는다.
+  if(WIN32 AND HMI_PROFILE_HAS_MQTT)
+    target_link_libraries(hmi_selected_app PUBLIC ws2_32)
+  endif()
+  # Windows HTTPS adapter는 WinHTTP를 사용한다. GO API가 없는 profile은 링크하지 않는다.
+  if(WIN32 AND HMI_PROFILE_HAS_GOAPI)
+    target_link_libraries(hmi_selected_app PUBLIC winhttp)
+  endif()
 
   if(MSVC)
     target_compile_options(hmi_selected_app PRIVATE /W4)

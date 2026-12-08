@@ -1,17 +1,12 @@
 @echo off
 setlocal
-
-pushd "%~dp0"
-python tools\project.py build --host hmi --profile sample-suite
+pushd "%~dp0" || exit /b 1
+call "%~dp0tools\project.bat" build --host hmi --profile sample-suite
 set "HMI_EXIT_CODE=%ERRORLEVEL%"
-
-echo.
 if "%HMI_EXIT_CODE%"=="0" (
-  echo HMI sample-suite profile build completed. No firmware was uploaded.
+  echo Firmware: .pio\build\hmi\sample-suite\hmi-sample-suite\firmware.bin
 ) else (
-  echo HMI sample-suite profile build failed. Exit code: %HMI_EXIT_CODE%
+  echo HMI sample-suite build failed. Exit code: %HMI_EXIT_CODE%
 )
-pause
-
 popd
 exit /b %HMI_EXIT_CODE%

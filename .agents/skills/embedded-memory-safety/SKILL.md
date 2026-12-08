@@ -35,10 +35,10 @@ Review memory layout before implementing the change, then verify the resulting f
 
 ## Verification checklist
 
-Search for the affected allocation and its owner. Use [change-scoped-verification](../change-scoped-verification/SKILL.md) to choose builds. Examples for current code paths:
+Search for the affected allocation and its owner. Use [change-scoped-verification](../change-scoped-verification/SKILL.md) to choose builds. Example searches after the board and platform sources are introduced:
 
 ```powershell
-rg -n 'framebuffer|CameraFrameLeaseTracker|MALLOC_CAP_' boards/jc1060p470c platform/hmi
+rg -n 'framebuffer|CameraFrameLeaseTracker|MALLOC_CAP_' boards/jc8012p4a1 platform/hmi
 rg -n 'FontRepository|BinaryFontPort' modules/ui profiles/runtime hosts
 ```
 

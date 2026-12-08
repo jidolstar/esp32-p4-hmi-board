@@ -15,11 +15,13 @@ Use [run_native_tests.ps1](scripts/run_native_tests.ps1) for PlatformIO native d
 4. Verify both `pio run` and the generated `program.exe`. A successful build alone does not execute assertions.
 5. Report the compiler version, environments, build result, assertion result, and PATH restart requirement.
 
+In this example, select a diagnostic directory with the same depth and an environment declared in its `platformio.ini`.
+
 ```powershell
-Set-Location diagnostics/jc1060p470c_camera_face_probe/coordinate_transform_test
+Set-Location 'diagnostics/<probe>/<native-test>'
 powershell.exe -NoProfile -ExecutionPolicy Bypass -File `
   ../../../.agents/skills/windows-native-gpp-test/scripts/run_native_tests.ps1 `
-  -Environment coordinate-transform-test
+  -Environment '<native-environment>'
 ```
 
 ## Guardrails

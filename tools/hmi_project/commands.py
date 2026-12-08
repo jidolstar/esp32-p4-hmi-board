@@ -2,7 +2,6 @@
 
 from __future__ import annotations
 
-import json
 import shutil
 import subprocess
 import sys
@@ -10,7 +9,12 @@ from pathlib import Path
 
 from .generate import check_generated_isolation, prepare_profile
 from .manifest import ManifestError, Profile, ProfileRegistry
-from .windows_tools import compiler_available, uses_bundled_gcc, windows_environment
+from .windows_tools import (
+    compiler_available,
+    platformio_environment,
+    uses_bundled_gcc,
+    windows_environment,
+)
 
 
 def list_profiles(registry: ProfileRegistry) -> int:
@@ -92,7 +96,13 @@ def doctor(repository_root: Path, profile: Profile, host: str) -> int:
             ]
         )
     elif host == "hmi":
-        checks.append(("PlatformIO", _platformio_command() is not None, "command"))
+        path = platformio_environment(repository_root).get("PATH", "")
+        checks.extend(
+            [
+                ("PlatformIO", _platformio_command() is not None, "command"),
+                ("Git", shutil.which("git", path=path) is not None, "PATH or project cache"),
+            ]
+        )
 
     print(f"Doctor: profile={profile.id} host={host}")
     failed = False
@@ -117,85 +127,6 @@ def prepare(
     relative_target = target.relative_to(repository_root).as_posix()
     print(f"Prepared: {host}/{profile_id}")
     print(f"Output: {relative_target}")
-    return 0
-
-
-def bundle_assets(
-    repository_root: Path,
-    registry: ProfileRegistry,
-    profile_id: str,
-) -> int:
-    profile = registry.get(profile_id)
-    generated = prepare_profile(repository_root, registry, "hmi", profile_id)
-    destination = (
-        repository_root / "dist" / "sd" / profile.data["data"]["hmi_sd_root"]
-    )
-    manifest = json.loads((generated / "asset_manifest.json").read_text(encoding="utf-8"))
-    assets = manifest["assets"]
-    desired_files = {
-        Path(asset["relative_path"]).as_posix() for asset in assets
-    } | {"asset_manifest.json"}
-    destination.mkdir(parents=True, exist_ok=True)
-    for existing in sorted(destination.rglob("*"), reverse=True):
-        if existing.is_file():
-            relative_existing = existing.relative_to(destination).as_posix()
-            if relative_existing not in desired_files:
-                existing.unlink()
-        elif existing.is_dir() and not any(existing.iterdir()):
-            existing.rmdir()
-    for asset in assets:
-        source = repository_root / asset["source"]
-        target = destination / asset["relative_path"]
-        target.parent.mkdir(parents=True, exist_ok=True)
-        shutil.copy2(source, target)
-    shutil.copy2(generated / "asset_manifest.json", destination / "asset_manifest.json")
-    print(f"Bundled assets: {profile_id}")
-    print(f"Output: {destination.relative_to(repository_root).as_posix()}")
-    print(f"Files: {len(assets)}")
-    return 0
-
-
-def push_assets(
-    repository_root: Path,
-    registry: ProfileRegistry,
-    profile_id: str,
-    port: str | None,
-    *,
-    dry_run: bool,
-    list_ports: bool,
-) -> int:
-    """profile 자산을 준비하고 USB CDC updater로 전송한다."""
-    from assets.push import (
-        AssetPushError,
-        available_ports,
-        describe_bundle,
-        load_bundle,
-        push_bundle,
-    )
-
-    if list_ports:
-        ports = available_ports()
-        if not ports:
-            print("No serial ports found.")
-        for device, description in ports:
-            print(f"{device}: {description}")
-        return 0
-    result = bundle_assets(repository_root, registry, profile_id)
-    if result != 0:
-        return result
-    try:
-        bundle = load_bundle(repository_root, profile_id)
-        describe_bundle(bundle)
-        if dry_run:
-            print("Dry run complete; HMI was not changed.")
-            return 0
-        if port is None:
-            raise AssetPushError("--port is required unless --dry-run or --list-ports is used")
-        push_bundle(bundle, port)
-    except AssetPushError as error:
-        print(f"error: {error}", file=sys.stderr)
-        return 5
-    print("Asset update complete. Reopen Text Input to load the new fonts.")
     return 0
 
 
@@ -251,12 +182,27 @@ def build_profile(
             environment=environment,
         )
 
+    return _run_hmi_profile(repository_root, generated, profile.id)
+
+
+def upload_profile(
+    repository_root: Path, registry: ProfileRegistry, profile_id: str, port: str
+) -> int:
+    generated = prepare_profile(repository_root, registry, "hmi", profile_id)
+    return _run_hmi_profile(
+        repository_root, generated, profile_id, "-t", "upload", "--upload-port", port
+    )
+
+
+def _run_hmi_profile(
+    repository_root: Path, generated: Path, profile_id: str, *arguments: str
+) -> int:
     platformio = _platformio_command()
     if platformio is None:
         print("error: PlatformIO command is not available", file=sys.stderr)
         return 3
     configuration = generated / "platformio.ini"
-    environment = f"hmi-{profile.id}"
+    environment = platformio_environment(repository_root, download=True)
     return _run(
         [
             platformio,
@@ -266,9 +212,11 @@ def build_profile(
             "-c",
             str(configuration),
             "-e",
-            environment,
+            f"hmi-{profile_id}",
+            *arguments,
         ],
         working_directory=repository_root,
+        environment=environment,
     )
 
 

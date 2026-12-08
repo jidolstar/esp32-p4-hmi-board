@@ -2,47 +2,35 @@
   "schema_version": 1,
   "id": "sample-suite",
   "kind": "sample",
-  "description": "One dashboard for reusable HMI feature samples.",
+  "description": "Asset-free display and pointer sample.",
   "entry": {
     "header": "app.hpp",
     "type": "hmi::samples::suite::SampleSuiteApp"
   },
   "sources": {
     "common": [
-      "app.cpp",
-      "storage_access_lock.cpp",
-      "components/page_header.cpp",
-      "dashboard/dashboard_page.cpp",
-      "generated/fonts/fixed/title_32_bold.c",
-      "generated/fonts/fixed/card_title_24_bold.c",
-      "generated/fonts/fixed/body_18_regular.c",
-      "generated/fonts/fixed/control_18_bold.c",
-      "generated/fonts/fixed/status_16_regular.c",
-      "generated/fonts/fixed/error_16_bold.c"
+      "app.cpp"
     ],
     "windows": [],
     "hmi": []
   },
-  "include_dirs": ["."],
-  "modules": ["audio", "camera", "connectivity", "i18n", "interfaces", "settings", "storage", "text", "time", "ui", "update"],
-  "hosts": {
-    "windows": { "enabled": true },
-    "hmi": { "enabled": true, "board": "jc1060p470c" }
-  },
-  "assets": [
-    "assets/fonts",
-    "assets/sounds"
+  "include_dirs": [
+    "."
   ],
+  "modules": [],
+  "hosts": {
+    "windows": {
+      "enabled": true
+    },
+    "hmi": {
+      "enabled": true,
+      "board": "jc8012p4a1"
+    }
+  },
+  "assets": [],
   "config": [
     "page_registry.json",
-    "i18n/catalog.json",
-    "i18n/ko.yaml",
-    "i18n/en.yaml",
-    "i18n/typography.yaml",
-    "i18n/fonts.json",
-    "generated/catalog_manifest.json",
-    "generated/fixed_font_manifest.json",
-    "generated/user_font_manifest.json"
+    "i18n/catalog_manifest.json"
   ],
   "data": {
     "windows_root": "sample-suite",
@@ -52,67 +40,7 @@
   "verification": {
     "tests": [
       "hmi_sample_suite_windows_smoke",
-      "hmi_board_storage_access_guard",
-      "hmi_board_camera_frame_lease_tracker",
-      "hmi_camera_contract",
-      "hmi_camera_gallery_controller",
-      "hmi_sample_suite_camera_gallery_interaction",
-      "hmi_board_wav_reader",
-      "hmi_board_msc_sector_transfer",
-      "hmi_board_usb_msc_event_state",
-      "hmi_board_storage_msc_transition",
-      "hmi_storage_access_controller",
-      "hmi_sample_suite_navigation",
-      "hmi_sample_suite_state",
-      "hmi_sample_suite_interaction",
-      "hmi_sample_suite_i18n_catalog",
-      "hmi_text_utf8",
-      "hmi_text_editor",
-      "hmi_text_hangul",
-      "hmi_text_input_model",
-      "hmi_text_keyboard_layout",
-      "hmi_ui_asset_update_overlay",
-      "hmi_ui_font_repository",
-      "hmi_ui_user_text_label",
-      "hmi_ui_user_text_input_line",
-      "hmi_ui_virtual_keyboard",
-      "hmi_sample_suite_font_render",
-      "hmi_i18n_format",
-      "hmi_interfaces_contract",
-      "hmi_update_manifest",
-      "hmi_update_download",
-      "hmi_update_memory",
-      "hmi_update_journal",
-      "hmi_update_lifecycle",
-      "hmi_update_boot",
-      "hmi_update_engine",
-      "hmi_settings_level",
-      "hmi_time_date_time",
-      "hmi_time_sync_controller",
-      "hmi_windows_virtual_time_sync_ports",
-      "hmi_sample_suite_date_time_state",
-      "hmi_sample_suite_date_time_interaction",
-      "hmi_sample_suite_interfaces_info_state",
-      "hmi_sample_suite_interfaces_info_interaction",
-      "hmi_audio_playback",
-      "hmi_windows_sdl_wav_playback",
-      "hmi_connectivity_wifi_sta",
-      "hmi_connectivity_wifi_ap_runtime",
-      "hmi_connectivity_wifi_ap_web_controller",
-      "hmi_sample_suite_wifi_ap_web_qr",
-      "hmi_sample_suite_display_audio_state",
-      "hmi_sample_suite_display_audio_interaction",
-      "hmi_sample_suite_wav_sounds_state",
-      "hmi_sample_suite_wav_sounds_interaction",
-      "hmi_sample_suite_wav_sounds_integration",
-      "hmi_sample_suite_wifi_settings_state",
-      "hmi_sample_suite_wifi_settings_interaction",
-      "hmi_sample_suite_wifi_ap_web_interaction",
-      "hmi_sample_suite_sd_storage_state",
-      "hmi_sample_suite_sd_storage_interaction",
-      "hmi_sample_suite_text_input_state",
-      "hmi_sample_suite_text_input_interaction",
-      "hmi_windows_sdl_keyboard"
+      "hmi_sample_suite_basic_interaction"
     ]
   }
 }

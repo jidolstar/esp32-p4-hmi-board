@@ -1,5 +1,0 @@
-.pio/
-managed_components/
-sdkconfig.*
-!sdkconfig.defaults
-vendor_ov02c10/

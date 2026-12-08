@@ -1,8 +1,7 @@
 {
   "schema_version": 1,
-  "default_profile": "main",
+  "default_profile": "sample-suite",
   "profiles": [
-    "../apps/main/profile.json",
     "../samples/suite/profile.json"
   ]
 }

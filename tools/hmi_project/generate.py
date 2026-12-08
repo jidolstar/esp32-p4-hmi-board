@@ -11,100 +11,15 @@ from pathlib import Path
 from .manifest import Profile, ProfileRegistry, SUPPORTED_HOSTS
 from .pages import check_page_source_isolation, load_page_registry
 
-GENERATOR_VERSION = 29
+GENERATOR_VERSION = 31
 
-MODULE_INPUTS = {
-    "audio": {
-        "sources": ("modules/audio/src/playback.cpp",),
-        "include_dirs": ("modules/audio/include",),
-    },
-    "camera": {
-        "sources": (
-            "modules/camera/src/camera_gallery_controller.cpp",
-            "modules/camera/src/gallery_index.cpp",
-        ),
-        "include_dirs": ("modules/camera/include", "modules/storage/include"),
-    },
-    "connectivity": {
-        "sources": (
-            "modules/connectivity/src/wifi_ap_runtime.cpp",
-            "modules/connectivity/src/wifi_ap_web_controller.cpp",
-            "modules/connectivity/src/wifi_ap_web_protocol.cpp",
-            "modules/connectivity/src/wifi_scan_service.cpp",
-            "modules/connectivity/src/wifi_sta_registration.cpp",
-            "modules/connectivity/src/wifi_station_settings.cpp",
-        ),
-        "include_dirs": ("modules/connectivity/include",),
-    },
-    "i18n": {
-        "sources": ("modules/i18n/src/locale.cpp", "modules/i18n/src/format.cpp"),
-        "include_dirs": ("modules/i18n/include",),
-    },
-    "interfaces": {
-        "sources": ("modules/interfaces/src/capability.cpp",),
-        "include_dirs": ("modules/interfaces/include",),
-    },
-    "settings": {
-        "sources": ("modules/settings/src/level_settings.cpp",),
-        "include_dirs": ("modules/settings/include",),
-    },
-    "storage": {
-        "sources": ("modules/storage/src/storage_access_controller.cpp",),
-        "include_dirs": ("modules/storage/include",),
-    },
-    "text": {
-        "sources": (
-            "modules/text/src/utf8.cpp",
-            "modules/text/src/editor.cpp",
-            "modules/text/src/hangul_composer.cpp",
-            "modules/text/src/input_model.cpp",
-            "modules/text/src/keyboard_layout.cpp",
-        ),
-        "include_dirs": ("modules/text/include",),
-    },
-    "time": {
-        "sources": (
-            "modules/time/src/date_time.cpp",
-            "modules/time/src/date_time_model.cpp",
-            "modules/time/src/time_sync_controller.cpp",
-        ),
-        "include_dirs": ("modules/time/include",),
-    },
-    "ui": {
-        "sources": (
-            "modules/ui/src/asset_update_overlay.cpp",
-            "modules/ui/src/theme.cpp",
-            "modules/ui/src/components.cpp",
-            "modules/ui/src/font_repository.cpp",
-            "modules/ui/src/user_text_label.cpp",
-            "modules/ui/src/user_text_input_line.cpp",
-            "modules/ui/src/virtual_keyboard.cpp",
-        ),
-        "include_dirs": ("modules/ui/include",),
-    },
-    "update": {
-        "sources": (
-            "modules/update/src/types.cpp",
-            "modules/update/src/json_view.cpp",
-            "modules/update/src/manifest.cpp",
-            "modules/update/src/artifact_download.cpp",
-            "modules/update/src/durable_record.cpp",
-            "modules/update/src/install_journal.cpp",
-            "modules/update/src/asset_lifecycle.cpp",
-            "modules/update/src/asset_store.cpp",
-            "modules/update/src/boot_coordinator.cpp",
-            "modules/update/src/engine.cpp",
-        ),
-        "include_dirs": ("modules/update/include",),
-    },
-}
+MODULE_INPUTS: dict[str, dict[str, tuple[str, ...]]] = {}
 
 WINDOWS_INPUTS = {
     "sources": (
         "hosts/windows/main.cpp",
         "platform/windows/lvgl_mem.cpp",
         "platform/windows/sdl_lvgl_port.cpp",
-        "platform/windows/settings/memory_level_settings.cpp",
     ),
     "include_dirs": ("include", "platform/windows"),
 }
@@ -115,17 +30,18 @@ HMI_INPUTS = {
 }
 
 BOARD_INPUTS = {
-    "jc1060p470c": {
+    "jc8012p4a1": {
         "sources": (
-            "boards/jc1060p470c/board.cpp",
-            "boards/jc1060p470c/storage.cpp",
-            "boards/jc1060p470c/internal/i2c_transaction.cpp",
-            "boards/jc1060p470c/internal/lvgl_port.cpp",
-            "boards/jc1060p470c/internal/mipi_dsi_display.cpp",
-            "boards/jc1060p470c/internal/sd_storage.cpp",
-            "boards/jc1060p470c/internal/touch_controller.cpp",
+            "boards/jc8012p4a1/board.cpp",
+            "boards/jc8012p4a1/internal/lvgl_port.cpp",
+            "boards/jc8012p4a1/internal/mipi_dsi_display.cpp",
+            "boards/jc8012p4a1/internal/touch_controller.cpp",
+            "boards/jc8012p4a1/internal/vendor/lcd/esp_lcd_jd9365.c",
+            "boards/jc8012p4a1/internal/vendor/touch/esp_lcd_gsl3680.c",
+            "boards/jc8012p4a1/internal/vendor/touch/esp_lcd_touch.c",
+            "boards/jc8012p4a1/internal/vendor/touch/gsl_point_id.c",
         ),
-        "include_dirs": ("boards/jc1060p470c",),
+        "include_dirs": ("boards/jc8012p4a1",),
     }
 }
 
@@ -218,6 +134,12 @@ def resolve_profile_inputs(
                     },
                     "capabilities": page.data["capabilities"],
                     "verification": page.data["verification"],
+                    # schema 2 registry에는 없다. 생성 descriptor도 이 값이 있을 때만 필드를 더한다.
+                    **(
+                        {"section": page.data["section"]}
+                        if "section" in page.data
+                        else {}
+                    ),
                 }
             )
 
@@ -228,6 +150,10 @@ def resolve_profile_inputs(
     module_sources: list[str] = []
     module_include_dirs: list[str] = []
     for module in profile.data["modules"]:
+        if module not in MODULE_INPUTS:
+            raise GenerationError(
+                "unsupported-module", f"module '{module}' has not been ported"
+            )
         module_input = MODULE_INPUTS[module]
         module_sources.extend(module_input["sources"])
         module_include_dirs.extend(module_input["include_dirs"])
@@ -235,45 +161,6 @@ def resolve_profile_inputs(
     host_input = WINDOWS_INPUTS if host == "windows" else HMI_INPUTS
     host_sources = list(host_input["sources"])
     host_include_dirs = list(host_input["include_dirs"])
-    if "camera" in profile.data["modules"] and host == "windows":
-        module_sources.extend(
-            (
-                "platform/windows/camera/virtual_camera_port.cpp",
-                "platform/windows/camera/virtual_gallery_storage.cpp",
-            )
-        )
-    if "connectivity" in profile.data["modules"]:
-        if host == "windows":
-            module_sources.extend(
-                (
-                    "platform/windows/connectivity/virtual_wifi_ap.cpp",
-                    "platform/windows/connectivity/virtual_wifi_sta.cpp",
-                )
-            )
-        else:
-            host_sources.extend(
-                (
-                    "platform/hmi/connectivity/esp_hosted_wifi_ap.cpp",
-                    "platform/hmi/connectivity/esp_hosted_wifi_sta.cpp",
-                    "platform/hmi/connectivity/preferences_wifi_station_settings_store.cpp",
-                )
-            )
-    if "storage" in profile.data["modules"] and host == "windows":
-        module_sources.append(
-            "platform/windows/storage/virtual_storage_access.cpp"
-        )
-    if "time" in profile.data["modules"]:
-        if host == "windows":
-            module_sources.append(
-                "platform/windows/time/virtual_time_sync_ports.cpp"
-            )
-        else:
-            host_sources.append("platform/hmi/time/esp_network_time.cpp")
-    if "audio" in profile.data["modules"]:
-        if host == "windows":
-            host_sources.append("platform/windows/audio/sdl_wav_playback.cpp")
-        else:
-            host_sources.append("platform/hmi/audio/board_wav_playback.cpp")
     board_sources: list[str] = []
     board_include_dirs: list[str] = []
     if host == "hmi":
@@ -283,44 +170,6 @@ def resolve_profile_inputs(
                 "unsupported-board", f"generator has no input map for board '{board_id}'"
             )
         board_sources.extend(BOARD_INPUTS[board_id]["sources"])
-        if "camera" in profile.data["modules"]:
-            host_sources.extend(
-                (
-                    "platform/hmi/camera/gallery_sd_files.cpp",
-                    "platform/hmi/camera/gallery_jpeg.cpp",
-                    "platform/hmi/camera/camera_gallery_worker.cpp",
-                )
-            )
-            board_sources.extend(
-                (
-                    "boards/jc1060p470c/camera.cpp",
-                    "boards/jc1060p470c/internal/mipi_csi_camera.cpp",
-                )
-            )
-        if "settings" in profile.data["modules"]:
-            host_sources.append(
-                "platform/hmi/settings/preferences_level_settings.cpp"
-            )
-        if "settings" in profile.data["modules"] or "audio" in profile.data["modules"]:
-            board_sources.extend(
-                (
-                    "boards/jc1060p470c/audio.cpp",
-                    "boards/jc1060p470c/internal/audio_output.cpp",
-                    "boards/jc1060p470c/internal/audio_service.cpp",
-                    "boards/jc1060p470c/internal/wav_reader.cpp",
-                )
-            )
-        if profile.data["assets"]:
-            board_sources.append(
-                "boards/jc1060p470c/internal/asset_usb_updater.cpp"
-            )
-        if "storage" in profile.data["modules"]:
-            host_sources.append(
-                "platform/hmi/storage/board_storage_access.cpp"
-            )
-            board_sources.append(
-                "boards/jc1060p470c/internal/usb_msc_driver.cpp"
-            )
         board_include_dirs.extend(BOARD_INPUTS[board_id]["include_dirs"])
 
     all_sources = _unique(
@@ -481,6 +330,15 @@ def _cmake_input(resolved: dict) -> str:
             "set(HMI_PROFILE_HAS_TIME "
             + ("1" if "time" in resolved["profile"]["modules"] else "0")
             + ")",
+            "set(HMI_PROFILE_HAS_MQTT "
+            + ("1" if "mqtt" in resolved["profile"]["modules"] else "0")
+            + ")",
+            "set(HMI_PROFILE_HAS_POWER "
+            + ("1" if "power" in resolved["profile"]["modules"] else "0")
+            + ")",
+            "set(HMI_PROFILE_HAS_GOAPI "
+            + ("1" if "goapi" in resolved["profile"]["modules"] else "0")
+            + ")",
             "set(HMI_PROFILE_TEST_IDS\n"
             + "\n".join(f'  "{test_id}"' for test_id in test_ids)
             + "\n)",
@@ -530,6 +388,18 @@ def _platformio_profile_input(
         "  -D HMI_PROFILE_HAS_TIME="
         f"{1 if 'time' in resolved['profile']['modules'] else 0}"
     )
+    build_flags.append(
+        "  -D HMI_PROFILE_HAS_MQTT="
+        f"{1 if 'mqtt' in resolved['profile']['modules'] else 0}"
+    )
+    build_flags.append(
+        "  -D HMI_PROFILE_HAS_POWER="
+        f"{1 if 'power' in resolved['profile']['modules'] else 0}"
+    )
+    build_flags.append(
+        "  -D HMI_PROFILE_HAS_GOAPI="
+        f"{1 if 'goapi' in resolved['profile']['modules'] else 0}"
+    )
     if "camera" in resolved["profile"]["modules"]:
         build_flags.append("  -D HMI_PROFILE_HAS_CAMERA=1")
     environment = f"hmi-{resolved['profile']['id']}"
@@ -544,17 +414,6 @@ def _platformio_profile_input(
         + "\n".join(build_flags)
         + "\n"
     )
-    if {"camera", "storage"} <= set(resolved["profile"]["modules"]):
-        profile_input += (
-            f"\n[env:{environment}-camera-check]\n"
-            f"extends = env:{environment}\n"
-            "build_src_filter =\n"
-            f"  ${{env:{environment}.build_src_filter}}\n"
-            "  +<diagnostics/jc1060p470c_camera_gallery_check/check.cpp>\n"
-            "build_flags =\n"
-            f"  ${{env:{environment}.build_flags}}\n"
-            "  -D HMI_CAMERA_C2_CHECK=1\n"
-        )
     return profile_input
 
 
@@ -572,16 +431,32 @@ def _platformio_selection_input(
     )
 
 
-def _page_registry_header() -> str:
+# registry schema 3의 section 값을 owner page 계약의 enum 이름으로 옮긴다.
+# 생성 코드는 owner namespace 안에 있으므로 이름만 쓴다.
+_PAGE_SECTION_ENUM = {
+    "monitor": "PageSection::kMonitor",
+    "settings": "PageSection::kSettings",
+}
+
+
+def _page_registry_namespace(resolved: dict) -> str:
+    # page registry는 profile entry type과 같은 namespace 아래 generated에 둔다.
+    # 예: hmi::apps::main::MainApp -> hmi::apps::main::generated
+    owner_namespace = resolved["entry"]["type"].rsplit("::", 1)[0]
+    return f"{owner_namespace}::generated"
+
+
+def _page_registry_header(resolved: dict) -> str:
+    namespace = _page_registry_namespace(resolved)
     return (
         "// Generated by tools/project.py. Do not edit.\n"
         "#pragma once\n\n"
         "#include <cstddef>\n\n"
         '#include "page_contract.hpp"\n\n'
-        "namespace hmi::samples::suite::generated {\n\n"
+        f"namespace {namespace} {{\n\n"
         "const PageDescriptor *page_descriptors() noexcept;\n"
         "std::size_t page_descriptor_count() noexcept;\n\n"
-        "}  // namespace hmi::samples::suite::generated\n"
+        f"}}  // namespace {namespace}\n"
     )
 
 
@@ -590,6 +465,7 @@ def _cpp_string(value: str) -> str:
 
 
 def _page_registry_source(resolved: dict) -> str:
+    namespace = _page_registry_namespace(resolved)
     pages = resolved["pages"]
     includes = "\n".join(
         f'#include "{page["entry"]["header"]}"' for page in pages
@@ -614,6 +490,11 @@ def _page_registry_source(resolved: dict) -> str:
                     _cpp_string(page["data_key"]),
                     f"&create_page_{index}",
                 )
+                + (
+                    (_PAGE_SECTION_ENUM[page["section"]],)
+                    if "section" in page
+                    else ()
+                )
             )
             + "},"
         )
@@ -623,7 +504,7 @@ def _page_registry_source(resolved: dict) -> str:
         "#include <array>\n"
         "#include <new>\n\n"
         + includes
-        + "\n\nnamespace hmi::samples::suite::generated {\n"
+        + f"\n\nnamespace {namespace} {{\n"
         "namespace {\n\n"
         + "\n\n".join(factories)
         + "\n\nconstexpr std::array<PageDescriptor, "
@@ -638,7 +519,7 @@ def _page_registry_source(resolved: dict) -> str:
         "std::size_t page_descriptor_count() noexcept {\n"
         "  return kPageDescriptors.size();\n"
         "}\n\n"
-        "}  // namespace hmi::samples::suite::generated\n"
+        f"}}  // namespace {namespace}\n"
     )
 
 
@@ -694,7 +575,7 @@ def render_generated_files(
         ),
     }
     if resolved["pages"]:
-        files["page_registry.hpp"] = _page_registry_header()
+        files["page_registry.hpp"] = _page_registry_header(resolved)
         files["page_registry.cpp"] = _page_registry_source(resolved)
     if host == "windows":
         files["profile.cmake"] = _cmake_input(resolved)
@@ -719,6 +600,22 @@ def _write_staging_file(path: Path, content: str) -> None:
 
 
 def _replace_directory(target: Path, files: dict[str, str]) -> None:
+    # 같은 빌드 입력의 mtime을 유지해 Ninja와 PlatformIO가 재컴파일을 건너뛴다.
+    if target.is_dir():
+        existing = {
+            path.relative_to(target).as_posix()
+            for path in target.rglob("*")
+            if path.is_file()
+        }
+        try:
+            if existing == files.keys() and all(
+                (target / name).read_bytes() == content.encode("utf-8")
+                for name, content in files.items()
+            ):
+                return
+        except OSError:
+            # 비교 중 파일이 교체되면 새 입력을 원래 원자적 경로로 게시한다.
+            pass
     target.parent.mkdir(parents=True, exist_ok=True)
     token = uuid.uuid4().hex
     staging = target.parent / f".{target.name}.staging-{token}"

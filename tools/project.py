@@ -8,15 +8,14 @@ import sys
 from pathlib import Path
 
 from hmi_project.commands import (
-    bundle_assets,
     build_profile,
     check_isolation,
     check_profile,
     doctor,
     list_profiles,
     prepare,
-    push_assets,
     run_profile,
+    upload_profile,
 )
 from hmi_project.generate import GenerationError
 from hmi_project.manifest import ManifestError, load_registry
@@ -44,19 +43,6 @@ def make_parser() -> argparse.ArgumentParser:
     prepare_parser.add_argument("--host", required=True, choices=("windows", "hmi"))
     prepare_parser.add_argument("--profile", required=True)
 
-    bundle_parser = subparsers.add_parser(
-        "bundle-assets", help="copy declared HMI assets into dist/sd"
-    )
-    bundle_parser.add_argument("--profile", required=True)
-
-    push_parser = subparsers.add_parser(
-        "push-assets", help="bundle and push HMI assets over USB CDC"
-    )
-    push_parser.add_argument("--profile", required=True)
-    push_parser.add_argument("--port")
-    push_parser.add_argument("--dry-run", action="store_true")
-    push_parser.add_argument("--list-ports", action="store_true")
-
     check_parser = subparsers.add_parser("check", help="validate generated inputs")
     check_parser.add_argument("--scope", choices=("isolation",))
     check_parser.add_argument("--host", choices=("windows", "hmi"))
@@ -67,6 +53,10 @@ def make_parser() -> argparse.ArgumentParser:
     )
     build_parser.add_argument("--host", required=True, choices=("windows", "hmi"))
     build_parser.add_argument("--profile", required=True)
+
+    upload_parser = subparsers.add_parser("upload", help="build and upload an HMI profile")
+    upload_parser.add_argument("--profile", required=True)
+    upload_parser.add_argument("--port", required=True, help="serial port connected to the HMI")
 
     run_parser = subparsers.add_parser("run", help="build and run a Windows profile")
     run_parser.add_argument("--host", required=True, choices=("windows", "hmi"))
@@ -85,17 +75,6 @@ def main(argv: list[str] | None = None) -> int:
             return doctor(root, registry.get(args.profile), args.host)
         if args.command == "prepare":
             return prepare(root, registry, args.host, args.profile)
-        if args.command == "bundle-assets":
-            return bundle_assets(root, registry, args.profile)
-        if args.command == "push-assets":
-            return push_assets(
-                root,
-                registry,
-                args.profile,
-                args.port,
-                dry_run=args.dry_run,
-                list_ports=args.list_ports,
-            )
         if args.command == "check":
             if args.scope == "isolation" and args.host is None and args.profile is None:
                 return check_isolation(root, registry)
@@ -106,6 +85,8 @@ def main(argv: list[str] | None = None) -> int:
             )
         if args.command == "build":
             return build_profile(root, registry, args.host, args.profile)
+        if args.command == "upload":
+            return upload_profile(root, registry, args.profile, args.port)
         if args.command == "run":
             return run_profile(root, registry, args.host, args.profile)
     except (ManifestError, GenerationError) as error:

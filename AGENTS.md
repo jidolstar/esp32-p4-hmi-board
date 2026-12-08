@@ -1,8 +1,10 @@
-# ESP32-P4 HMI 프로젝트 작업 지침
+# ESP32-P4 10.1인치 HMI 프로젝트 작업 지침
 
-- 이 저장소는 JC1060P470C ESP32-P4 HMI와 Windows 시뮬레이터가 앱 코드를 공유하는 범용 HMI 시작 프로젝트다. 실행 프로필은 `main`과 `sample-suite`이며, 소스·설정·자산 선택은 `profiles/registry.json`과 각 `profile.json`, 샘플의 `page_registry.json`을 따른다.
-- 화면과 정책은 `apps/` 또는 `samples/`, 재사용 가능한 계약과 구현은 `modules/`에 둔다. `hosts/`는 선택 프로필을 조립하고 `platform/`은 호스트별 I/O를 구현한다. `boards/jc1060p470c/`는 물리 장치와 공개 Board API를 소유한다.
-- Windows 소스나 빌드 입력을 바꿨으면 영향받은 프로필을 `python tools/project.py build --host windows --profile <id>`로 빌드한 뒤 같은 프로필에 `check`를 실행한다. HMI 빌드 범위와 실기기 확인은 아래 검증 스킬을 따른다.
+- 이 프로젝트는 7인치 JC1060P470C용 `esp32-p4-hmi-board-main` 앱을 10.1인치 JC8012P4A1 계열 보드로 이식한다. Windows 시뮬레이터와 HMI는 동일한 앱·UI 코드를 실행하는 구조를 유지한다.
+- 화면과 정책은 `apps/` 또는 `samples/`, 재사용 가능한 계약과 구현은 `modules/`에 둔다. `hosts/windows/`와 `hosts/hmi/`는 선택 프로필을 조립하고, `platform/`은 호스트별 I/O를 구현한다. 물리 장치 구동과 공개 Board API의 책임은 `boards/jc8012p4a1/`에 둔다.
+- 기존 `main` 및 `sample-suite` 프로필과 `profiles/registry.json`, 각 `profile.json`, `page_registry.json`의 소스·설정·자산 선택 방식을 이식 기준으로 삼는다. 프로젝트 코드와 빌드 진입점은 후속 이식 작업에서 도입한다. 스킬에 적힌 명령은 해당 도구와 프로필이 생긴 뒤 적용한다.
+- LCD·터치와 주변장치 차이는 [하드웨어 참고자료](_doc/README.md)의 사양서, 회로도, BSP 예제에서 확인하고, 개발 계획은 [`_plan/`](_plan/README.md)에 둔다.
+- Windows 소스나 빌드 입력을 바꿨으면 영향받은 프로필을 `.\tools\project.bat build --host windows --profile <id>`로 빌드한 뒤 같은 프로필에 `check`를 실행한다. HMI 빌드 범위와 실기기 확인은 아래 검증 스킬을 따른다.
 - 자동 작업은 펌웨어 업로드·플래시와 실제 USB 자산 전송 등 연결된 장치에 쓰는 작업을 실행하지 않는다. 빌드와 로컬 검증은 수행하고 실기기 확인 절차는 사용자에게 안내한다.
 
 ## 작업별 스킬

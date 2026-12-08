@@ -1,4 +1,0 @@
-dependencies:
-  idf: "==5.5.4"
-  espressif/esp_video:
-    version: "==2.1.0"

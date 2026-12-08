@@ -20,14 +20,14 @@ Choose checks from the files changed, the owning profile, the executed code path
 
 ## Commands
 
-- Inspect profiles: `python tools/project.py list`
-- Diagnose: `python tools/project.py doctor --host <windows|hmi> --profile <id>`
-- Refresh build inputs without compiling: `python tools/project.py prepare --host <windows|hmi> --profile <id>`
-- Build: `python tools/project.py build --host <windows|hmi> --profile <id>`
-- Run Windows: `python tools/project.py run --host windows --profile <id>`
-- Profile checks: `python tools/project.py check --host windows --profile <id>`
-- Isolation: `python tools/project.py check --scope isolation`
-- Generator tests: `python -m unittest discover -s tools/tests -v`
+- Inspect profiles: `.\tools\project.bat list`
+- Diagnose: `.\tools\project.bat doctor --host <windows|hmi> --profile <id>`
+- Refresh build inputs without compiling: `.\tools\project.bat prepare --host <windows|hmi> --profile <id>`
+- Build: `.\tools\project.bat build --host <windows|hmi> --profile <id>`
+- Run Windows: `.\tools\project.bat run --host windows --profile <id>`
+- Profile checks: `.\tools\project.bat check --host windows --profile <id>`
+- Isolation: `.\tools\project.bat check --scope isolation`
+- Generator tests: `.\.venv\Scripts\python.exe -m unittest discover -s tools/tests -v`
 
 After changing Windows sources or build inputs, run `build --host windows --profile <id>` before `check --host windows --profile <id>`. On an existing build, `check` runs CTest against the binaries already present.
 

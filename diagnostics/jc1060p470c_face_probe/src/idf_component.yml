@@ -1,4 +1,0 @@
-dependencies:
-  idf: "==5.5.4"
-  espressif/human_face_detect:
-    version: "==0.2.0"

@@ -21,6 +21,9 @@ _PAGE_KEYS = frozenset(
      "capabilities", "verification", "data_key"}
 )
 _PAGE_OPTIONAL_KEYS = frozenset({"dashboard_title_key"})
+# schema 3부터 page마다 셸에서의 자리(모니터링 목적지 또는 설정 분류)를 선언한다.
+_PAGE_SECTIONS = ("monitor", "settings")
+_SUPPORTED_REGISTRY_VERSIONS = (2, 3)
 
 
 @dataclass(frozen=True)
@@ -115,9 +118,12 @@ def _file(
 
 
 def load_page_registry(repository_root: Path, profile: Profile) -> PageRegistry | None:
-    if profile.kind != "sample":
+    # sample은 page registry가 필수다. application은 page 구조를 쓰기로 선언한
+    # 경우(config에 page_registry.json 등록)에만 같은 계약으로 검증한다.
+    declared = "page_registry.json" in profile.data["config"]
+    if profile.kind != "sample" and not declared:
         return None
-    if "page_registry.json" not in profile.data["config"]:
+    if not declared:
         _fail(
             "missing-page-registry",
             f"{profile.manifest_path}.config",
@@ -128,8 +134,9 @@ def load_page_registry(repository_root: Path, profile: Profile) -> PageRegistry 
     label = registry_path.relative_to(repository_root).as_posix()
     data = _read(registry_path, label)
     _exact(data, frozenset({"schema_version", "pages"}), label)
-    if type(data["schema_version"]) is not int or data["schema_version"] != 2:
-        _fail("unsupported-version", f"{label}.schema_version", "expected schema version 2")
+    version = data["schema_version"]
+    if type(version) is not int or version not in _SUPPORTED_REGISTRY_VERSIONS:
+        _fail("unsupported-version", f"{label}.schema_version", "expected schema version 2 or 3")
     if not isinstance(data["pages"], list) or not data["pages"]:
         _fail("missing-page", f"{label}.pages", "must contain at least one page")
 
@@ -142,7 +149,15 @@ def load_page_registry(repository_root: Path, profile: Profile) -> PageRegistry 
         if not isinstance(raw, dict):
             _fail("invalid-type", page_path, "must be an object")
         expected_keys = _PAGE_KEYS | (raw.keys() & _PAGE_OPTIONAL_KEYS)
+        if version >= 3:
+            expected_keys = expected_keys | {"section"}
         _exact(raw, expected_keys, page_path)
+        if version >= 3 and raw["section"] not in _PAGE_SECTIONS:
+            _fail(
+                "invalid-value",
+                f"{page_path}.section",
+                f"section must be one of {', '.join(_PAGE_SECTIONS)}",
+            )
         page_id = _text(raw["id"], f"{page_path}.id", _ID)
         if "dashboard_title_key" in raw:
             _text(
@@ -249,10 +264,13 @@ def check_page_source_isolation(repository_root: Path, profile: Profile) -> None
     if registry is None:
         return
 
-    forbidden = (
+    forbidden: tuple[str, ...] = (
         "Arduino", "freertos", "esp_", "driver/", "platform/windows",
-        "platform/hmi", "boards/", "apps/main", "MainApp",
+        "platform/hmi", "boards/",
     )
+    if profile.kind == "sample":
+        # sample이 main 앱 구현에 의존하지 않게 한다. main 앱 자신에는 적용하지 않는다.
+        forbidden += ("apps/main", "MainApp")
     generic_files: list[Path] = [profile.root / profile.data["entry"]["header"]]
     for group in ("common", "windows", "hmi"):
         generic_files.extend(profile.root / value for value in profile.data["sources"][group])
