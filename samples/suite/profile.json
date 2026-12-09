@@ -2,14 +2,22 @@
   "schema_version": 1,
   "id": "sample-suite",
   "kind": "sample",
-  "description": "Asset-free display and pointer sample.",
+  "description": "Dashboard, UI interaction and Korean/English input samples.",
   "entry": {
     "header": "app.hpp",
     "type": "hmi::samples::suite::SampleSuiteApp"
   },
   "sources": {
     "common": [
-      "app.cpp"
+      "app.cpp",
+      "dashboard/dashboard_page.cpp",
+      "generated/fonts/fixed/title_32_bold.c",
+      "generated/fonts/fixed/card_title_24_bold.c",
+      "generated/fonts/fixed/body_18_regular.c",
+      "generated/fonts/fixed/control_18_bold.c",
+      "generated/fonts/fixed/status_16_regular.c",
+      "generated/fonts/fixed/error_16_bold.c",
+      "generated/fonts/embedded_user_fonts.c"
     ],
     "windows": [],
     "hmi": []
@@ -17,7 +25,7 @@
   "include_dirs": [
     "."
   ],
-  "modules": [],
+  "modules": ["i18n", "text", "ui"],
   "hosts": {
     "windows": {
       "enabled": true
@@ -30,7 +38,12 @@
   "assets": [],
   "config": [
     "page_registry.json",
-    "i18n/catalog_manifest.json"
+    "i18n/catalog.json",
+    "generated/catalog_manifest.json",
+    "i18n/en.yaml",
+    "i18n/ko.yaml",
+    "i18n/fonts.json",
+    "i18n/typography.yaml"
   ],
   "data": {
     "windows_root": "sample-suite",
@@ -40,7 +53,13 @@
   "verification": {
     "tests": [
       "hmi_sample_suite_windows_smoke",
-      "hmi_sample_suite_basic_interaction"
+      "hmi_sample_suite_basic_interaction",
+      "hmi_text_utf8",
+      "hmi_text_editor",
+      "hmi_text_hangul_composer",
+      "hmi_text_input_model",
+      "hmi_text_keyboard_layout",
+      "hmi_i18n_format"
     ]
   }
 }

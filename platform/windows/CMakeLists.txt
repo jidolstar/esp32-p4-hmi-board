@@ -7,7 +7,8 @@ add_library(hmi_windows_lvgl OBJECT
   sdl_lvgl_port.cpp)
 target_compile_features(hmi_windows_lvgl PUBLIC cxx_std_17)
 target_compile_definitions(hmi_windows_lvgl PUBLIC SDL_MAIN_HANDLED)
-target_include_directories(hmi_windows_lvgl PUBLIC "${CMAKE_CURRENT_SOURCE_DIR}")
+target_include_directories(hmi_windows_lvgl PUBLIC "${CMAKE_CURRENT_SOURCE_DIR}"
+  PRIVATE "${PROJECT_SOURCE_DIR}")
 target_link_libraries(hmi_windows_lvgl PUBLIC lvgl::lvgl SDL2::SDL2-static)
 
 if(MSVC)

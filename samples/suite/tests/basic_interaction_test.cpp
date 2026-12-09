@@ -3,76 +3,316 @@
 
 #include "app.hpp"
 #include "sdl_lvgl_port.hpp"
+#include "ui/theme_tokens.hpp"
 
 namespace {
 
-bool label_exists(lv_obj_t *root, const char *text) {
+using hmi::platform::windows::SdlLvglPort;
+
+lv_obj_t *find_label(lv_obj_t *root, const char *text) {
+  if (lv_obj_has_flag(root, LV_OBJ_FLAG_HIDDEN)) {
+    return nullptr;
+  }
   if (lv_obj_check_type(root, &lv_label_class) &&
       std::strcmp(lv_label_get_text(root), text) == 0) {
-    return true;
+    return root;
   }
   const auto children = lv_obj_get_child_cnt(root);
   for (std::uint32_t index = 0; index < children; ++index) {
-    if (label_exists(lv_obj_get_child(root, index), text)) {
-      return true;
+    if (auto *label = find_label(lv_obj_get_child(root, index), text)) {
+      return label;
     }
   }
-  return false;
+  return nullptr;
 }
 
-bool click(hmi::platform::windows::SdlLvglPort &port, int x, int y) {
-  SDL_Event edge{};
-  edge.type = SDL_MOUSEBUTTONDOWN;
-  edge.button.button = SDL_BUTTON_LEFT;
-  edge.button.x = x;
-  edge.button.y = y;
-  if (SDL_PushEvent(&edge) != 1) {
-    return false;
-  }
-  edge.type = SDL_MOUSEBUTTONUP;
-  if (SDL_PushEvent(&edge) != 1 || !port.process_events()) {
-    return false;
-  }
-  SDL_Delay(40);
+void pump(SdlLvglPort &port, unsigned ms = 35) {
+  SDL_Delay(ms);
   port.tick();
+}
+
+bool pointer(SdlLvglPort &port, Uint32 type, int x, int y) {
+  SDL_Event event{};
+  event.type = type;
+  if (type == SDL_MOUSEMOTION) {
+    event.motion.x = x;
+    event.motion.y = y;
+  } else {
+    event.button.button = SDL_BUTTON_LEFT;
+    event.button.x = x;
+    event.button.y = y;
+  }
+  if (SDL_PushEvent(&event) != 1 || !port.process_events()) {
+    return false;
+  }
+  pump(port);
   return true;
 }
 
-bool verify(hmi::platform::windows::SdlLvglPort &port) {
-  hmi::samples::suite::SampleSuiteApp app;
-  if (!app.begin({"windows"})) {
+bool click(SdlLvglPort &port, int x, int y, unsigned hold_ms = 0) {
+  if (!pointer(port, SDL_MOUSEBUTTONDOWN, x, y)) {
     return false;
   }
-  lv_obj_t *screen = lv_scr_act();
+  if (hold_ms) {
+    pump(port, hold_ms);
+  }
+  if (!pointer(port, SDL_MOUSEBUTTONUP, x, y)) {
+    return false;
+  }
+  pump(port, 5);
+  return true;
+}
+
+bool click_label(SdlLvglPort &port, const char *text, unsigned hold_ms = 0) {
+  auto *screen = lv_scr_act();
   lv_obj_update_layout(screen);
-  if (!label_exists(screen, "HMI Sample") || !label_exists(screen, "Count: 0") ||
-      lv_disp_get_hor_res(nullptr) != 1280 || lv_disp_get_ver_res(nullptr) != 800) {
+  auto *label = find_label(screen, text);
+  if (label == nullptr) {
+    return false;
+  }
+  lv_area_t bounds{};
+  lv_obj_get_coords(label, &bounds);
+  return bounds.x1 >= 0 && bounds.y1 >= 0 &&
+         bounds.x2 < lv_disp_get_hor_res(nullptr) &&
+         bounds.y2 < lv_disp_get_ver_res(nullptr) &&
+         click(port, (bounds.x1 + bounds.x2) / 2, (bounds.y1 + bounds.y2) / 2, hold_ms);
+}
+
+bool capture_scene(SdlLvglPort &port, const char *scene) {
+  const char *prefix = SDL_getenv("HMI_TEST_SCREENSHOT_PREFIX");
+  if (prefix == nullptr) {
+    return true;
+  }
+  char path[512]{};
+  std::snprintf(path, sizeof(path), "%s-%s-%d.bmp", prefix, scene,
+                static_cast<int>(lv_disp_get_hor_res(nullptr)));
+  lv_refr_now(nullptr);
+  return port.save_screenshot(path);
+}
+
+bool verify_dashboard_layout(lv_obj_t *screen) {
+  lv_obj_update_layout(screen);
+  const char *names[] = {"Basic", "UI Basics", "Text Input"};
+  lv_area_t cards[3]{};
+  for (unsigned index = 0; index < 3; ++index) {
+    auto *label = find_label(screen, names[index]);
+    if (label == nullptr) {
+      return false;
+    }
+    lv_obj_get_coords(lv_obj_get_parent(label), &cards[index]);
+  }
+  return cards[0].y1 == cards[1].y1 && cards[1].y1 == cards[2].y1 &&
+         cards[0].x2 < cards[1].x1 && cards[1].x2 < cards[2].x1 &&
+         cards[2].x2 < lv_disp_get_hor_res(nullptr);
+}
+
+bool verify_basic(SdlLvglPort &port, lv_obj_t *screen) {
+  if (!click_label(port, "Basic") || !find_label(screen, "HMI Sample") ||
+      !find_label(screen, "Count: 0") ||
+      !click_label(port, "Tap") || !find_label(screen, "Count: 1") ||
+      !click_label(port, "Tap") || !find_label(screen, "Count: 2") ||
+      !click_label(port, "Tap") || !capture_scene(port, "basic")) {
+    return false;
+  }
+  auto *count = find_label(screen, "Count: 3");
+  return count && click_label(port, "Dark") && find_label(screen, "Count: 3") == count &&
+         capture_scene(port, "basic-dark") && click_label(port, "Light") &&
+         click(port, 4, 4) && find_label(screen, "Count: 3") == count &&
+         click_label(port, "Back to Dashboard") && !find_label(screen, "HMI Sample");
+}
+
+bool scroll_list(SdlLvglPort &port, lv_obj_t *screen) {
+  lv_obj_update_layout(screen);
+  auto *heading = find_label(screen, "Scrollable list");
+  if (!heading) {
+    return false;
+  }
+  auto *panel = lv_obj_get_parent(heading);
+  lv_area_t area{};
+  lv_obj_get_coords(panel, &area);
+  const int x = (area.x1 + area.x2) / 2;
+  const int y = area.y2 - 28;
+  return pointer(port, SDL_MOUSEBUTTONDOWN, x, y) &&
+         pointer(port, SDL_MOUSEMOTION, x, y - 70) &&
+         pointer(port, SDL_MOUSEMOTION, x, y - 145) &&
+         pointer(port, SDL_MOUSEBUTTONUP, x, y - 145) &&
+         lv_obj_get_scroll_y(panel) > 0;
+}
+
+bool choose_dialog(SdlLvglPort &port, lv_obj_t *screen, bool confirm) {
+  return find_label(screen, "Confirm action") &&
+         click_label(port, confirm ? "Confirm" : "Cancel") &&
+         !find_label(screen, "Confirm action") &&
+         find_label(screen, confirm ? "Action confirmed" : "Action cancelled");
+}
+
+bool verify_ui_basics(SdlLvglPort &port, lv_obj_t *screen) {
+  if (!click_label(port, "UI Basics") || !find_label(screen, "Controls") ||
+      !click_label(port, "Press") || !click_label(port, "Press and hold", 500) ||
+      !find_label(screen, "Presses: 1   Long presses: 1") || !capture_scene(port, "ui-basics") ||
+      !scroll_list(port, screen)) {
+    return false;
+  }
+  auto *heading = find_label(screen, "Scrollable list");
+  auto *list = lv_obj_get_parent(heading);
+  // 드래그 끝의 탄성 영역을 벗어난 위치에서 정지한 뒤 전환 전후를 비교한다.
+  lv_anim_del(list, nullptr);
+  const auto end = lv_obj_get_scroll_y(list) + lv_obj_get_scroll_bottom(list);
+  lv_obj_scroll_to_y(list, end / 2, LV_ANIM_OFF);
+  const auto offset = lv_obj_get_scroll_y(list);
+  if (offset <= 0 || !click_label(port, "Dark") || find_label(screen, "Scrollable list") != heading ||
+      lv_obj_get_scroll_y(list) != offset) {
+    std::fprintf(stderr, "UI Basics theme switch changed the scroll position (%d to %d).\n",
+                 static_cast<int>(offset), static_cast<int>(lv_obj_get_scroll_y(list)));
+    return false;
+  }
+  if (!capture_scene(port, "ui-basics-dark") ||
+      !click_label(port, "Open dialog") || !capture_scene(port, "dialog-dark") ||
+      !choose_dialog(port, screen, false) ||
+      !click_label(port, "Open dialog") || !choose_dialog(port, screen, true) ||
+      !click_label(port, "Show toast") || !find_label(screen, "Toast shown")) {
+    return false;
+  }
+  pump(port, 1250);
+  if (find_label(screen, "Toast shown") || !find_label(screen, "Toast dismissed") ||
+      !click_label(port, "Show toast") || !click_label(port, "Back to Dashboard")) {
     return false;
   }
 
-  auto *root = lv_obj_get_child(screen, 0);
-  lv_obj_t *button = lv_obj_get_child(root, -1);
-  if (button == nullptr || !lv_obj_check_type(button, &lv_btn_class)) {
+  // 이전 페이지 토스트의 만료 시간이 지나도 새 페이지는 초기 상태를 유지한다.
+  if (!click_label(port, "UI Basics") || !find_label(screen, "Controls")) {
     return false;
   }
-  lv_area_t button_rect{};
-  lv_obj_get_coords(button, &button_rect);
-  const int x = (button_rect.x1 + button_rect.x2) / 2;
-  const int y = (button_rect.y1 + button_rect.y2) / 2;
-  return click(port, x, y) && label_exists(screen, "Count: 1") &&
-         click(port, x, y) && label_exists(screen, "Count: 2") &&
-         click(port, x, y) && label_exists(screen, "Count: 3") &&
-         click(port, 10, 10) && label_exists(screen, "Count: 3");
+  pump(port, 1250);
+  return !find_label(screen, "Toast dismissed") &&
+         find_label(screen, "Presses: 0   Long presses: 0") &&
+         click_label(port, "Back to Dashboard") && !find_label(screen, "Controls") &&
+         find_label(screen, "Light") && click_label(port, "Light");
+}
+
+bool send_text(SdlLvglPort &port, const char *text) {
+  SDL_Event event{};
+  event.type = SDL_TEXTINPUT;
+  SDL_strlcpy(event.text.text, text, sizeof(event.text.text));
+  return SDL_PushEvent(&event) == 1 && port.process_events();
+}
+
+bool send_key(SdlLvglPort &port, SDL_Keycode key) {
+  SDL_Event event{};
+  event.type = SDL_KEYDOWN;
+  event.key.keysym.sym = key;
+  return SDL_PushEvent(&event) == 1 && port.process_events();
+}
+
+bool verify_text_input(SdlLvglPort &port, lv_obj_t *screen) {
+  const auto check = [](bool ok, const char *step) {
+    if (!ok) {
+      std::fprintf(stderr, "Text Input failed at %s.\n", step);
+    }
+    return ok;
+  };
+  if (!check(click_label(port, "Text Input") && find_label(screen, "Name") &&
+             find_label(screen, "Enter a memo"), "open") ||
+      !check(click_label(port, "ㅎ") && click_label(port, "ㅏ") && click_label(port, "ㄴ") &&
+             find_label(screen, "한"), "touch Hangul composition")) {
+    return false;
+  }
+  auto *syllable = find_label(screen, "한");
+  const auto initial_ink = lv_obj_get_style_text_color(syllable, LV_PART_MAIN);
+  if (!check(click_label(port, "Dark") && find_label(screen, "한") == syllable &&
+             lv_obj_get_style_text_color(syllable, LV_PART_MAIN).full != initial_ink.full &&
+             find_label(screen, "Composing Hangul"), "theme preserves active composition") ||
+      !check(send_text(port, "A") && find_label(screen, "A") &&
+             send_key(port, SDLK_LEFT) && send_key(port, SDLK_BACKSPACE), "SDL insert and cursor")) {
+    return false;
+  }
+  if (!check(!find_label(screen, "한") && find_label(screen, "A") &&
+             send_text(port, "한") && find_label(screen, "한"), "SDL UTF-8 edit") ||
+      !check(click_label(port, "한국어") && find_label(screen, "이름") &&
+             find_label(screen, "한"), "locale preserves text")) {
+    return false;
+  }
+  if (!capture_scene(port, "text-input")) {
+    return false;
+  }
+  if (!check(click_label(port, "다음") && click_label(port, "한/영") &&
+             click_label(port, "a") && send_key(port, SDLK_RETURN) &&
+             send_key(port, SDLK_RETURN), "English touch keyboard and open review")) {
+    return false;
+  }
+  auto *review_title = find_label(screen, "입력 확인");
+  if (!check(review_title != nullptr, "review visible")) {
+    return false;
+  }
+  auto *review = lv_obj_get_parent(review_title);
+  return check(find_label(review, "한") && find_label(review, "A") && find_label(review, "a") &&
+         click_label(port, "확인") &&
+         find_label(screen, "입력 내용을 확인했습니다") &&
+         click_label(port, "대시보드로 돌아가기") && find_label(screen, "샘플 대시보드") &&
+         click_label(port, "English") && find_label(screen, "Sample Dashboard") &&
+         click_label(port, "Text Input") && find_label(screen, "Name") &&
+         !find_label(screen, "입력 내용을 확인했습니다") &&
+         click_label(port, "Back to Dashboard") && click_label(port, "Light"),
+         "review content, confirmation and Dashboard");
+}
+
+bool verify_dashboard_theme(SdlLvglPort &port, lv_obj_t *screen) {
+  const auto tokens = hmi::samples::suite::suite_theme_tokens();
+  auto *card_title = find_label(screen, "Basic");
+  auto *card = lv_obj_get_parent(card_title);
+  return lv_obj_get_style_bg_color(card, LV_PART_MAIN).full == lv_color_hex(tokens.light.elevated).full &&
+         click_label(port, "Dark") && find_label(screen, "Light") &&
+         find_label(screen, "Basic") == card_title &&
+         lv_obj_get_style_bg_color(card, LV_PART_MAIN).full == lv_color_hex(tokens.dark.elevated).full &&
+         capture_scene(port, "dashboard-dark") && click_label(port, "Light") &&
+         lv_obj_get_style_bg_color(card, LV_PART_MAIN).full == lv_color_hex(tokens.light.elevated).full;
+}
+
+bool verify(lv_coord_t width, lv_coord_t height) {
+  SdlLvglPort port;
+  if (!port.begin("Sample suite interaction test", false, width, height)) {
+    return false;
+  }
+  auto *screen = lv_scr_act();
+  {
+    hmi::samples::suite::SampleSuiteApp app;
+    if (!app.begin({"windows"}) || !find_label(screen, "Sample Dashboard") ||
+        lv_disp_get_hor_res(nullptr) != width || lv_disp_get_ver_res(nullptr) != height ||
+        !verify_dashboard_layout(screen) || !capture_scene(port, "dashboard") ||
+        !verify_dashboard_theme(port, screen)) {
+      return false;
+    }
+    using App = hmi::samples::suite::SampleSuiteApp;
+    port.set_text_input({
+        &app,
+        [](void *ctx, const char *text) { static_cast<App *>(ctx)->handle_utf8_input(text); },
+        [](void *ctx, hmi::profiles::AppKey key) { static_cast<App *>(ctx)->handle_key(key); },
+    });
+    if (!verify_basic(port, screen)) {
+      std::fputs("Basic navigation or counter failed.\n", stderr);
+      return false;
+    }
+    if (!verify_ui_basics(port, screen)) {
+      std::fputs("UI Basics navigation or widget interaction failed.\n", stderr);
+      return false;
+    }
+    if (!verify_text_input(port, screen)) {
+      std::fputs("Text Input composition, cursor, locale, or review failed.\n", stderr);
+      return false;
+    }
+    if (!click_label(port, "Basic") || !find_label(screen, "Count: 0")) {
+      return false;
+    }
+  }
+  return lv_obj_get_child_cnt(screen) == 0;
 }
 
 }  // namespace
 
 int main() {
-  hmi::platform::windows::SdlLvglPort port;
-  if (!port.begin("Basic interaction test", false) || !verify(port)) {
-    std::fputs("Basic page rendering or pointer interaction failed.\n", stderr);
+  if (!verify(1280, 800) || !verify(1024, 600)) {
+    std::fputs("Sample suite interaction failed.\n", stderr);
     return 1;
   }
-  hmi::samples::suite::SampleSuiteApp restarted;
-  return restarted.begin({"windows"}) && label_exists(lv_scr_act(), "Count: 0") ? 0 : 2;
+  return 0;
 }

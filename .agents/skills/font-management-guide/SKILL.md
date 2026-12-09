@@ -27,16 +27,16 @@ Font tools under `tools/` must accept or derive explicit input, output, and owne
 
 Read `tools/assets/typography/README.md` for the currently supported commands and inputs. If the documented tool cannot target the intended owner without source edits, update or plan the tool interface before moving catalog/assets.
 
-## Fresh checkout
+## Sample suite generation
 
-The sample profile declares `samples/suite/assets/fonts/`, which is populated by the user font generator. Registry commands, including `project.py list` and isolation checks, validate that directory even when the selected profile is `main`. If validation reports `missing-asset`, run from the repository root:
+The 10-inch sample suite builds from its checked-in catalog and font outputs. It embeds the split user-font binaries in flash and loads blocks through `FontRepository` as needed. The intermediate binaries under `samples/suite/assets/fonts/` are regenerated locally for typography changes. With Node.js and npm available, use the profile wrapper from the repository root:
 
 ```powershell
-npm ci --prefix tools/assets/typography
-python tools/assets/typography/generate_user.py --config samples/suite/i18n/catalog.json --ensure
+.\samples_generate_fonts.bat
+.\samples_generate_fonts.bat --check
 ```
 
-Run the npm step when the local font converter is missing. After generation, retry the original project command.
+The wrapper uses the project-local Python environment and the converter version in the npm lockfile.
 
 ## Verification
 

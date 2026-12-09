@@ -11,9 +11,20 @@ from pathlib import Path
 from .manifest import Profile, ProfileRegistry, SUPPORTED_HOSTS
 from .pages import check_page_source_isolation, load_page_registry
 
-GENERATOR_VERSION = 31
+GENERATOR_VERSION = 32
 
-MODULE_INPUTS: dict[str, dict[str, tuple[str, ...]]] = {}
+MODULE_INPUTS = {
+    name: {
+        "sources": tuple(f"modules/{name}/src/{source}.cpp" for source in sources),
+        "include_dirs": (f"modules/{name}/include",),
+    }
+    for name, sources in {
+        "i18n": ("locale", "format"),
+        "text": ("utf8", "editor", "hangul_composer", "input_model", "keyboard_layout"),
+        "ui": ("components", "theme", "font_repository", "virtual_keyboard",
+               "user_text_label", "user_text_input_line"),
+    }.items()
+}
 
 WINDOWS_INPUTS = {
     "sources": (

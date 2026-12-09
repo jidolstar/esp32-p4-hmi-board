@@ -1,8 +1,9 @@
 {
-  "schema_version": 2,
+  "schema_version": 3,
   "pages": [
     {
       "id": "basic",
+      "dashboard_title_key": "dashboard.card.basic.title",
       "title_key": "page.basic.title",
       "description_key": "page.basic.description",
       "order": 10,
@@ -21,7 +22,56 @@
       "verification": [
         "hmi_sample_suite_basic_interaction"
       ],
-      "data_key": "basic"
+      "data_key": "basic",
+      "section": "monitor"
+    },
+    {
+      "id": "ui-basics",
+      "dashboard_title_key": "dashboard.card.ui_basics.title",
+      "title_key": "page.ui_basics.title",
+      "description_key": "page.ui_basics.description",
+      "order": 20,
+      "entry": {
+        "header": "pages/ui_basics/ui_basics_page.hpp",
+        "type": "hmi::samples::suite::UiBasicsPage"
+      },
+      "sources": {
+        "common": [
+          "pages/ui_basics/ui_basics_page.cpp"
+        ],
+        "windows": [],
+        "hmi": []
+      },
+      "capabilities": [],
+      "verification": [
+        "hmi_sample_suite_basic_interaction"
+      ],
+      "data_key": "ui_basics",
+      "section": "monitor"
+    },
+    {
+      "id": "text-input",
+      "dashboard_title_key": "dashboard.card.text_input.title",
+      "title_key": "page.text_input.title",
+      "description_key": "page.text_input.description",
+      "order": 30,
+      "entry": {
+        "header": "pages/text_input/text_input_page.hpp",
+        "type": "hmi::samples::suite::TextInputPage"
+      },
+      "sources": {
+        "common": [
+          "pages/text_input/text_input_page.cpp"
+        ],
+        "windows": [],
+        "hmi": []
+      },
+      "capabilities": [],
+      "verification": [
+        "hmi_sample_suite_basic_interaction"
+      ],
+      "data_key": "text_input",
+      "section": "monitor"
     }
   ]
 }

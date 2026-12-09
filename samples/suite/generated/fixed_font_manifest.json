@@ -1,0 +1,99 @@
+{
+  "content_hash": "98d3e31b0abaa17a89191704c9d94ed7cb29b4815d90fd6a9bd1afc3e3066ca6",
+  "generator": "tools/assets/typography/generate.py",
+  "header": {
+    "bytes": 1347,
+    "path": "fixed_fonts.hpp",
+    "sha256": "ce9e5d0af5a82b3fdd092ef85e2cfce42a5ee85aacc0069b7e6eb141481a427b"
+  },
+  "schema_version": 1,
+  "styles": [
+    {
+      "bpp": 4,
+      "bytes": 79155,
+      "glyph_count": 85,
+      "id": "title_32_bold",
+      "output": "fonts/fixed/title_32_bold.c",
+      "roles": [
+        "page_title"
+      ],
+      "sha256": "5d679af124b98000576422d59ecb8e142f3676e680ec7e206a1d3a2a8b367c37",
+      "size": 32,
+      "source": "tools/assets/typography/source/pyeojin-gothic/PyeojinGothic-Bold.ttf",
+      "weight": "bold"
+    },
+    {
+      "bpp": 4,
+      "bytes": 24128,
+      "glyph_count": 34,
+      "id": "card_title_24_bold",
+      "output": "fonts/fixed/card_title_24_bold.c",
+      "roles": [
+        "card_title"
+      ],
+      "sha256": "6efb5be357b482f7fca9b9c06809d5182f5f804d6de93c7c5a2d5b118509e7f1",
+      "size": 24,
+      "source": "tools/assets/typography/source/pyeojin-gothic/PyeojinGothic-Bold.ttf",
+      "weight": "bold"
+    },
+    {
+      "bpp": 4,
+      "bytes": 84794,
+      "glyph_count": 155,
+      "id": "body_18_regular",
+      "output": "fonts/fixed/body_18_regular.c",
+      "roles": [
+        "body",
+        "placeholder"
+      ],
+      "sha256": "99027c7a98a34b77e7bb26f61ff1eb849302055b75882a77e8dbcdfec09cf79a",
+      "size": 18,
+      "source": "tools/assets/typography/source/pyeojin-gothic/PyeojinGothic-Regular.ttf",
+      "weight": "regular"
+    },
+    {
+      "bpp": 4,
+      "bytes": 80057,
+      "glyph_count": 155,
+      "id": "control_18_bold",
+      "output": "fonts/fixed/control_18_bold.c",
+      "roles": [
+        "field_label",
+        "control",
+        "key_action"
+      ],
+      "sha256": "746bb558f760b6d7fe1ba9f84d6de987b4382b462460241e3e2b29bc9928caf5",
+      "size": 18,
+      "source": "tools/assets/typography/source/pyeojin-gothic/PyeojinGothic-Bold.ttf",
+      "weight": "bold"
+    },
+    {
+      "bpp": 4,
+      "bytes": 68411,
+      "glyph_count": 153,
+      "id": "status_16_regular",
+      "output": "fonts/fixed/status_16_regular.c",
+      "roles": [
+        "status"
+      ],
+      "sha256": "58eb1d0819d0bab66107dfb8774dbd6d04cf8b9129391a229c898bf3693679ef",
+      "size": 16,
+      "source": "tools/assets/typography/source/pyeojin-gothic/PyeojinGothic-Regular.ttf",
+      "weight": "regular"
+    },
+    {
+      "bpp": 4,
+      "bytes": 52736,
+      "glyph_count": 101,
+      "id": "error_16_bold",
+      "output": "fonts/fixed/error_16_bold.c",
+      "roles": [
+        "error"
+      ],
+      "sha256": "87d06588eb29b5b4eb720a932772e61a027418eca98b25835282f4db0a88c399",
+      "size": 16,
+      "source": "tools/assets/typography/source/pyeojin-gothic/PyeojinGothic-Bold.ttf",
+      "weight": "bold"
+    }
+  ]
+}

@@ -1,0 +1,35 @@
+#pragma once
+
+#include <cstddef>
+
+#include "page_contract.hpp"
+
+namespace hmi::samples::suite {
+
+/** 레지스트리의 항목을 표시하고 선택을 앱에 전달한다. 부모와 디스크립터는 앱이 보장한다. */
+class DashboardPage {
+ public:
+  using Select = void (*)(void *, const PageDescriptor &);
+
+  DashboardPage() = default;
+  DashboardPage(const DashboardPage &) = delete;
+  DashboardPage &operator=(const DashboardPage &) = delete;
+  ~DashboardPage();
+
+  bool mount(lv_obj_t *parent, hmi::i18n::Locale locale,
+             hmi::ui::UiTheme &theme,
+             const PageDescriptor *pages, std::size_t count,
+             Select select, void *context);
+  void set_locale(hmi::i18n::Locale locale);
+  void unmount();
+  void set_visible(bool visible);
+
+ private:
+  static void on_select(lv_event_t *event);
+
+  lv_obj_t *root_ = nullptr;
+  Select select_ = nullptr;
+  void *context_ = nullptr;
+};
+
+}  // namespace hmi::samples::suite

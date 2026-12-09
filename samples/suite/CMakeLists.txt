@@ -3,3 +3,19 @@ target_link_libraries(hmi_sample_suite_basic_test PRIVATE hmi_selected_app hmi_w
 add_test(NAME hmi_sample_suite_basic_interaction COMMAND hmi_sample_suite_basic_test)
 set_tests_properties(hmi_sample_suite_basic_interaction PROPERTIES
   ENVIRONMENT "SDL_VIDEODRIVER=dummy")
+
+function(add_suite_module_test name source)
+  add_executable(${name} "${PROJECT_SOURCE_DIR}/${source}")
+  target_link_libraries(${name} PRIVATE hmi_selected_app)
+  if(MSVC)
+    target_compile_options(${name} PRIVATE /UNDEBUG)
+  else()
+    target_compile_options(${name} PRIVATE -UNDEBUG)
+  endif()
+  add_test(NAME ${name} COMMAND ${name})
+endfunction()
+
+foreach(test utf8 editor hangul_composer input_model keyboard_layout)
+  add_suite_module_test(hmi_text_${test} modules/text/tests/${test}_test.cpp)
+endforeach()
+add_suite_module_test(hmi_i18n_format modules/i18n/tests/format_test.cpp)

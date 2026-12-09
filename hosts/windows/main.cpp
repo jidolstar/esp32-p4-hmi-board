@@ -18,6 +18,12 @@ int main(int argc, char **argv) {
     lv_refr_now(nullptr);
     return capture && !port.save_screenshot(argv[2]) ? 3 : 0;
   }
+  using App = hmi::profiles::generated::SelectedProfileApp;
+  port.set_text_input({
+      &app,
+      [](void *context, const char *text) { static_cast<App *>(context)->handle_utf8_input(text); },
+      [](void *context, hmi::profiles::AppKey key) { static_cast<App *>(context)->handle_key(key); },
+  });
   while (port.process_events()) {
     port.tick();
     SDL_Delay(5);

@@ -1,0 +1,498 @@
+{
+  "content_hash": "fe86b8769828406688ee67bc43eb8cff52b4cced9febbc28abe364c36601fb43",
+  "cpp_namespace": "hmi::samples::suite::generated",
+  "entries": [
+    {
+      "key": "basic.count",
+      "placeholders": [
+        {
+          "name": "count",
+          "type": "u32"
+        }
+      ],
+      "role": "page_title"
+    },
+    {
+      "key": "basic.heading",
+      "placeholders": [],
+      "role": "body"
+    },
+    {
+      "key": "basic.tap",
+      "placeholders": [],
+      "role": "control"
+    },
+    {
+      "key": "common.back",
+      "placeholders": [],
+      "role": "control"
+    },
+    {
+      "key": "dashboard.card.basic.title",
+      "placeholders": [],
+      "role": "card_title"
+    },
+    {
+      "key": "dashboard.card.display_audio.title",
+      "placeholders": [],
+      "role": "card_title"
+    },
+    {
+      "key": "dashboard.card.text_input.title",
+      "placeholders": [],
+      "role": "card_title"
+    },
+    {
+      "key": "dashboard.card.ui_basics.title",
+      "placeholders": [],
+      "role": "card_title"
+    },
+    {
+      "key": "dashboard.title",
+      "placeholders": [],
+      "role": "page_title"
+    },
+    {
+      "key": "display_audio.action.decrease",
+      "placeholders": [],
+      "role": "control"
+    },
+    {
+      "key": "display_audio.action.increase",
+      "placeholders": [],
+      "role": "control"
+    },
+    {
+      "key": "display_audio.action.play",
+      "placeholders": [],
+      "role": "control"
+    },
+    {
+      "key": "display_audio.brightness.description",
+      "placeholders": [],
+      "role": "body"
+    },
+    {
+      "key": "display_audio.brightness.title",
+      "placeholders": [],
+      "role": "page_title"
+    },
+    {
+      "key": "display_audio.brightness.value",
+      "placeholders": [
+        {
+          "name": "level",
+          "type": "u32"
+        }
+      ],
+      "role": "page_title"
+    },
+    {
+      "key": "display_audio.status.apply_failed",
+      "placeholders": [],
+      "role": "error"
+    },
+    {
+      "key": "display_audio.status.preview_playing",
+      "placeholders": [],
+      "role": "status"
+    },
+    {
+      "key": "display_audio.status.preview_unavailable",
+      "placeholders": [],
+      "role": "error"
+    },
+    {
+      "key": "display_audio.status.ready",
+      "placeholders": [],
+      "role": "status"
+    },
+    {
+      "key": "display_audio.status.save_failed",
+      "placeholders": [],
+      "role": "error"
+    },
+    {
+      "key": "display_audio.status.saved",
+      "placeholders": [],
+      "role": "status"
+    },
+    {
+      "key": "display_audio.status.unavailable",
+      "placeholders": [],
+      "role": "error"
+    },
+    {
+      "key": "display_audio.volume.description",
+      "placeholders": [],
+      "role": "body"
+    },
+    {
+      "key": "display_audio.volume.title",
+      "placeholders": [],
+      "role": "page_title"
+    },
+    {
+      "key": "display_audio.volume.value",
+      "placeholders": [
+        {
+          "name": "level",
+          "type": "u32"
+        }
+      ],
+      "role": "page_title"
+    },
+    {
+      "key": "locale.en",
+      "placeholders": [],
+      "role": "control"
+    },
+    {
+      "key": "locale.ko",
+      "placeholders": [],
+      "role": "control"
+    },
+    {
+      "key": "locale.label",
+      "placeholders": [],
+      "role": "field_label"
+    },
+    {
+      "key": "page.basic.description",
+      "placeholders": [],
+      "role": "body"
+    },
+    {
+      "key": "page.basic.title",
+      "placeholders": [],
+      "role": "page_title"
+    },
+    {
+      "key": "page.display_audio.description",
+      "placeholders": [],
+      "role": "body"
+    },
+    {
+      "key": "page.display_audio.title",
+      "placeholders": [],
+      "role": "page_title"
+    },
+    {
+      "key": "page.text_input.description",
+      "placeholders": [],
+      "role": "body"
+    },
+    {
+      "key": "page.text_input.title",
+      "placeholders": [],
+      "role": "page_title"
+    },
+    {
+      "key": "page.ui_basics.description",
+      "placeholders": [],
+      "role": "body"
+    },
+    {
+      "key": "page.ui_basics.title",
+      "placeholders": [],
+      "role": "page_title"
+    },
+    {
+      "key": "text_input.action.clear",
+      "placeholders": [],
+      "role": "control"
+    },
+    {
+      "key": "text_input.error.byte_limit",
+      "placeholders": [
+        {
+          "name": "max",
+          "type": "u32"
+        }
+      ],
+      "role": "error"
+    },
+    {
+      "key": "text_input.error.character_limit",
+      "placeholders": [
+        {
+          "name": "max",
+          "type": "u32"
+        }
+      ],
+      "role": "error"
+    },
+    {
+      "key": "text_input.field.memo",
+      "placeholders": [],
+      "role": "field_label"
+    },
+    {
+      "key": "text_input.field.memo_placeholder",
+      "placeholders": [],
+      "role": "placeholder"
+    },
+    {
+      "key": "text_input.field.name",
+      "placeholders": [],
+      "role": "field_label"
+    },
+    {
+      "key": "text_input.field.name_placeholder",
+      "placeholders": [],
+      "role": "placeholder"
+    },
+    {
+      "key": "text_input.field.value",
+      "placeholders": [],
+      "role": "field_label"
+    },
+    {
+      "key": "text_input.field.value_placeholder",
+      "placeholders": [],
+      "role": "placeholder"
+    },
+    {
+      "key": "text_input.keyboard.backspace",
+      "placeholders": [],
+      "role": "key_action"
+    },
+    {
+      "key": "text_input.keyboard.done",
+      "placeholders": [],
+      "role": "key_action"
+    },
+    {
+      "key": "text_input.keyboard.language_toggle",
+      "placeholders": [],
+      "role": "key_action"
+    },
+    {
+      "key": "text_input.keyboard.next",
+      "placeholders": [],
+      "role": "key_action"
+    },
+    {
+      "key": "text_input.keyboard.shift",
+      "placeholders": [],
+      "role": "key_action"
+    },
+    {
+      "key": "text_input.keyboard.space",
+      "placeholders": [],
+      "role": "key_action"
+    },
+    {
+      "key": "text_input.keyboard.symbol",
+      "placeholders": [],
+      "role": "key_action"
+    },
+    {
+      "key": "text_input.review.confirm",
+      "placeholders": [],
+      "role": "control"
+    },
+    {
+      "key": "text_input.review.edit",
+      "placeholders": [],
+      "role": "control"
+    },
+    {
+      "key": "text_input.review.empty",
+      "placeholders": [],
+      "role": "placeholder"
+    },
+    {
+      "key": "text_input.review.title",
+      "placeholders": [],
+      "role": "page_title"
+    },
+    {
+      "key": "text_input.status.composing",
+      "placeholders": [],
+      "role": "status"
+    },
+    {
+      "key": "text_input.status.confirmed",
+      "placeholders": [],
+      "role": "status"
+    },
+    {
+      "key": "text_input.status.length",
+      "placeholders": [
+        {
+          "name": "bytes",
+          "type": "u32"
+        },
+        {
+          "name": "count",
+          "type": "u32"
+        },
+        {
+          "name": "max",
+          "type": "u32"
+        }
+      ],
+      "role": "status"
+    },
+    {
+      "key": "theme.dark",
+      "placeholders": [],
+      "role": "control"
+    },
+    {
+      "key": "theme.light",
+      "placeholders": [],
+      "role": "control"
+    },
+    {
+      "key": "ui_basics.action.hold",
+      "placeholders": [],
+      "role": "control"
+    },
+    {
+      "key": "ui_basics.action.open_dialog",
+      "placeholders": [],
+      "role": "control"
+    },
+    {
+      "key": "ui_basics.action.press",
+      "placeholders": [],
+      "role": "control"
+    },
+    {
+      "key": "ui_basics.action.show_toast",
+      "placeholders": [],
+      "role": "control"
+    },
+    {
+      "key": "ui_basics.controls.title",
+      "placeholders": [],
+      "role": "page_title"
+    },
+    {
+      "key": "ui_basics.counts",
+      "placeholders": [
+        {
+          "name": "hold",
+          "type": "u32"
+        },
+        {
+          "name": "press",
+          "type": "u32"
+        }
+      ],
+      "role": "status"
+    },
+    {
+      "key": "ui_basics.dialog.body",
+      "placeholders": [],
+      "role": "body"
+    },
+    {
+      "key": "ui_basics.dialog.cancel",
+      "placeholders": [],
+      "role": "control"
+    },
+    {
+      "key": "ui_basics.dialog.confirm",
+      "placeholders": [],
+      "role": "control"
+    },
+    {
+      "key": "ui_basics.dialog.title",
+      "placeholders": [],
+      "role": "page_title"
+    },
+    {
+      "key": "ui_basics.list.item.alpha",
+      "placeholders": [],
+      "role": "body"
+    },
+    {
+      "key": "ui_basics.list.item.bravo",
+      "placeholders": [],
+      "role": "body"
+    },
+    {
+      "key": "ui_basics.list.item.charlie",
+      "placeholders": [],
+      "role": "body"
+    },
+    {
+      "key": "ui_basics.list.item.delta",
+      "placeholders": [],
+      "role": "body"
+    },
+    {
+      "key": "ui_basics.list.item.echo",
+      "placeholders": [],
+      "role": "body"
+    },
+    {
+      "key": "ui_basics.list.item.foxtrot",
+      "placeholders": [],
+      "role": "body"
+    },
+    {
+      "key": "ui_basics.list.item.golf",
+      "placeholders": [],
+      "role": "body"
+    },
+    {
+      "key": "ui_basics.list.item.hotel",
+      "placeholders": [],
+      "role": "body"
+    },
+    {
+      "key": "ui_basics.list.item.india",
+      "placeholders": [],
+      "role": "body"
+    },
+    {
+      "key": "ui_basics.list.item.juliett",
+      "placeholders": [],
+      "role": "body"
+    },
+    {
+      "key": "ui_basics.list.title",
+      "placeholders": [],
+      "role": "page_title"
+    },
+    {
+      "key": "ui_basics.status.dialog_cancelled",
+      "placeholders": [],
+      "role": "status"
+    },
+    {
+      "key": "ui_basics.status.dialog_confirmed",
+      "placeholders": [],
+      "role": "status"
+    },
+    {
+      "key": "ui_basics.status.toast_expired",
+      "placeholders": [],
+      "role": "status"
+    },
+    {
+      "key": "ui_basics.status.toast_shown",
+      "placeholders": [],
+      "role": "status"
+    }
+  ],
+  "generator_version": 2,
+  "locales": [
+    "ko-KR",
+    "en-US"
+  ],
+  "owner_id": "sample-suite",
+  "schema_version": 1,
+  "sources": {
+    "i18n/catalog.json": "e6b7aec4af6fb6f1a603a8858ee77742031952718c9aa6a0f7b3eaa6b0972ae3",
+    "i18n/en.yaml": "d86ffa7a2ac81ad8434faf044af894a5a12767f2e23f7951e37fab10f87bc14a",
+    "i18n/ko.yaml": "3d347ba2262e25591d46c45495d5964ec3281d6dc61b9494e7700dc37fc4db23",
+    "i18n/typography.yaml": "ff5130d8a0e1ffcb0009f8016e641ef36a689f2a1de7442464b1f3a09842a32a"
+  },
+  "symbol_prefix": "hmi_sample_suite",
+  "text_count": 86
+}

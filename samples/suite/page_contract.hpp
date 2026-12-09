@@ -2,13 +2,32 @@
 
 #include <lvgl.h>
 
+#include "hmi/i18n/locale.hpp"
+#include "profiles/runtime/app_contract.hpp"
+
+namespace hmi::ui { class UiTheme; }
+
 namespace hmi::samples::suite {
 
-/** 등록된 페이지는 전달받은 LVGL 부모 아래에 뷰를 만들고 자신의 뷰를 정리한다. */
+/** 앱이 소유한 언어와 테마를 페이지에 전달한다. 테마는 페이지보다 오래 유지된다. */
+struct PageContext {
+  hmi::i18n::Locale locale = hmi::i18n::Locale::en_us;
+  hmi::ui::UiTheme *theme = nullptr;
+};
+
+/**
+ * 페이지는 앱이 제공한 내용 영역에 뷰를 한 번 생성한다.
+ * 소멸 시 위젯·타이머·콜백을 정리하며 앱은 그 뒤에 부모 영역을 제거한다.
+ */
 class SamplePage {
  public:
   virtual ~SamplePage() = default;
-  virtual void mount(lv_obj_t *parent) = 0;
+  virtual bool mount(lv_obj_t *parent, const PageContext &context) = 0;
+  virtual void set_locale(hmi::i18n::Locale) {}
+  // 공유 스타일을 갱신한 뒤, 자체 렌더링 색을 가진 위젯만 다시 칠한다.
+  virtual void theme_changed() {}
+  virtual bool handle_utf8_input(const char *) noexcept { return false; }
+  virtual bool handle_key(profiles::AppKey) noexcept { return false; }
 };
 
 enum class PageSection { kMonitor, kSettings };

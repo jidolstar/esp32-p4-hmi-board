@@ -8,19 +8,28 @@
 #include <lvgl.h>
 
 #include "hmi/display/geometry.hpp"
+#include "profiles/runtime/app_contract.hpp"
 
 namespace hmi::platform::windows {
 
 /** SDL 창과 LVGL 표시·포인터 드라이버를 소유한다. 호스트는 앱을 먼저 파괴한다. */
 class SdlLvglPort {
  public:
+  /** SDL이 확정한 문자열과 편집 키를 호스트가 선택한 앱으로 전달한다. */
+  struct TextInput {
+    void *context = nullptr;
+    void (*text)(void *, const char *) = nullptr;
+    void (*key)(void *, profiles::AppKey) = nullptr;
+  };
   SdlLvglPort() = default;
   SdlLvglPort(const SdlLvglPort &) = delete;
   SdlLvglPort &operator=(const SdlLvglPort &) = delete;
   ~SdlLvglPort();
 
-  bool begin(const char *title, bool visible = true);
+  bool begin(const char *title, bool visible = true,
+             lv_coord_t width = display::kWidth, lv_coord_t height = display::kHeight);
   bool process_events();
+  void set_text_input(TextInput input);
   void tick();
   bool save_screenshot(const char *path);
 
@@ -50,6 +59,7 @@ class SdlLvglPort {
   std::deque<PointerState> button_edges_;
   std::uint32_t last_tick_ms_ = 0;
   bool sdl_initialized_ = false;
+  TextInput text_input_{};
 };
 
 }  // namespace hmi::platform::windows

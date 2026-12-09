@@ -17,7 +17,8 @@
 #define LV_LOG_LEVEL LV_LOG_LEVEL_WARN
 #define LV_LOG_PRINTF 1
 
-/* 첫 진단 화면은 외부 자산 없이 내장 ASCII 글꼴로 열린다. */
+/* 생성한 한·영 글꼴의 압축 비트맵을 Windows와 HMI에서 같은 방식으로 읽는다. */
+#define LV_USE_FONT_COMPRESSED 1
 #define LV_FONT_MONTSERRAT_16 1
 #define LV_FONT_MONTSERRAT_24 1
 #define LV_FONT_MONTSERRAT_32 1

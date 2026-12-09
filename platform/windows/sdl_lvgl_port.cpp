@@ -9,28 +9,32 @@ namespace {
 
 static_assert(sizeof(lv_color_t) == 2);
 
-SDL_Point initial_window_size(bool visible) {
+SDL_Point initial_window_size(bool visible, int width, int height) {
   SDL_Rect usable{};
   if (!visible || SDL_GetDisplayUsableBounds(0, &usable) != 0) {
-    return {display::kWidth, display::kHeight};
+    return {width, height};
   }
   const double scale = std::min(
-      {1.0, std::max(1, usable.w - 32) / static_cast<double>(display::kWidth),
-       std::max(1, usable.h - 80) / static_cast<double>(display::kHeight)});
-  return {std::max(1, static_cast<int>(display::kWidth * scale)),
-          std::max(1, static_cast<int>(display::kHeight * scale))};
+      {1.0, std::max(1, usable.w - 32) / static_cast<double>(width),
+       std::max(1, usable.h - 80) / static_cast<double>(height)});
+  return {std::max(1, static_cast<int>(width * scale)),
+          std::max(1, static_cast<int>(height * scale))};
 }
 
 }  // namespace
 
-bool SdlLvglPort::begin(const char *title, bool visible) {
+bool SdlLvglPort::begin(const char *title, bool visible, lv_coord_t width,
+                       lv_coord_t height) {
+  if (width <= 0 || height <= 0 || static_cast<std::size_t>(width) > pixels_.size()) {
+    return false;
+  }
   SDL_SetMainReady();
   if (sdl_initialized_ || SDL_Init(SDL_INIT_VIDEO | SDL_INIT_TIMER) != 0) {
     std::fprintf(stderr, "SDL initialization: %s\n", SDL_GetError());
     return false;
   }
   sdl_initialized_ = true;
-  const SDL_Point size = initial_window_size(visible);
+  const SDL_Point size = initial_window_size(visible, width, height);
   const auto visibility = visible ? SDL_WINDOW_SHOWN : SDL_WINDOW_HIDDEN;
   window_ = SDL_CreateWindow(title, SDL_WINDOWPOS_CENTERED, SDL_WINDOWPOS_CENTERED,
                              size.x, size.y, visibility | SDL_WINDOW_RESIZABLE);
@@ -42,9 +46,9 @@ bool SdlLvglPort::begin(const char *title, bool visible) {
   }
   // SDL은 논리 크기에 맞춰 렌더링과 마우스 이벤트 좌표를 함께 환산한다.
   if (renderer_ != nullptr &&
-      SDL_RenderSetLogicalSize(renderer_, display::kWidth, display::kHeight) == 0) {
+      SDL_RenderSetLogicalSize(renderer_, width, height) == 0) {
     texture_ = SDL_CreateTexture(renderer_, SDL_PIXELFORMAT_RGB565,
-                                 SDL_TEXTUREACCESS_STREAMING, display::kWidth, display::kHeight);
+                                 SDL_TEXTUREACCESS_STREAMING, width, height);
   }
   if (texture_ == nullptr) {
     std::fprintf(stderr, "SDL display: %s\n", SDL_GetError());
@@ -57,8 +61,8 @@ bool SdlLvglPort::begin(const char *title, bool visible) {
   }
   lv_disp_draw_buf_init(&draw_buffer_, pixels_.data(), nullptr, pixels_.size());
   lv_disp_drv_init(&display_driver_);
-  display_driver_.hor_res = display::kWidth;
-  display_driver_.ver_res = display::kHeight;
+  display_driver_.hor_res = width;
+  display_driver_.ver_res = height;
   display_driver_.draw_buf = &draw_buffer_;
   display_driver_.flush_cb = flush;
   display_driver_.user_data = this;
@@ -94,6 +98,7 @@ void SdlLvglPort::shutdown() {
     display_ = nullptr;
   }
   if (sdl_initialized_) {
+    set_text_input({});
     SDL_DestroyTexture(texture_);
     SDL_DestroyRenderer(renderer_);
     SDL_DestroyWindow(window_);
@@ -107,9 +112,18 @@ void SdlLvglPort::shutdown() {
   current_pointer_ = {};
 }
 
+void SdlLvglPort::set_text_input(TextInput input) {
+  text_input_ = input;
+  if (input.text) {
+    SDL_StartTextInput();
+  } else {
+    SDL_StopTextInput();
+  }
+}
+
 void SdlLvglPort::set_pointer_position(int x, int y) {
-  current_pointer_.x = static_cast<lv_coord_t>(std::clamp(x, 0, display::kWidth - 1));
-  current_pointer_.y = static_cast<lv_coord_t>(std::clamp(y, 0, display::kHeight - 1));
+  current_pointer_.x = static_cast<lv_coord_t>(std::clamp(x, 0, display_driver_.hor_res - 1));
+  current_pointer_.y = static_cast<lv_coord_t>(std::clamp(y, 0, display_driver_.ver_res - 1));
 }
 
 bool SdlLvglPort::process_events() {
@@ -119,7 +133,21 @@ bool SdlLvglPort::process_events() {
         (event.type == SDL_KEYDOWN && event.key.keysym.sym == SDLK_ESCAPE)) {
       return false;
     }
-    if (event.type == SDL_MOUSEMOTION) {
+    // SDL_TEXTINPUT의 확정된 UTF-8만 공통 편집기에 전달한다. IME의 조합 중 문자열은 SDL이 관리한다.
+    // https://wiki.libsdl.org/SDL2/SDL_TextInputEvent
+    if (event.type == SDL_TEXTINPUT && text_input_.text) {
+      text_input_.text(text_input_.context, event.text.text);
+    } else if (event.type == SDL_KEYDOWN && text_input_.key) {
+      using profiles::AppKey;
+      switch (event.key.keysym.sym) {
+        case SDLK_LEFT: text_input_.key(text_input_.context, AppKey::cursor_left); break;
+        case SDLK_RIGHT: text_input_.key(text_input_.context, AppKey::cursor_right); break;
+        case SDLK_BACKSPACE: text_input_.key(text_input_.context, AppKey::backspace); break;
+        case SDLK_RETURN:
+        case SDLK_KP_ENTER: text_input_.key(text_input_.context, AppKey::enter); break;
+        default: break;
+      }
+    } else if (event.type == SDL_MOUSEMOTION) {
       set_pointer_position(event.motion.x, event.motion.y);
     } else if ((event.type == SDL_MOUSEBUTTONDOWN || event.type == SDL_MOUSEBUTTONUP) &&
                event.button.button == SDL_BUTTON_LEFT) {

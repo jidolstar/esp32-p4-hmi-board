@@ -2,18 +2,48 @@
 
 #include <memory>
 
+#include "dashboard/dashboard_page.hpp"
+#include "hmi/ui/theme.hpp"
 #include "page_contract.hpp"
 #include "profiles/runtime/app_contract.hpp"
 
 namespace hmi::samples::suite {
 
-/** 레지스트리의 첫 페이지를 생성하고, 호스트의 LVGL 포트보다 먼저 정리한다. */
+/** Dashboard와 활성 페이지의 수명을 관리한다. 부모 LVGL 화면은 호스트가 소유한다. */
 class SampleSuiteApp {
  public:
+  ~SampleSuiteApp();
   bool begin(const profiles::AppContext &context);
+  bool handle_utf8_input(const char *text) noexcept;
+  bool handle_key(profiles::AppKey key) noexcept;
 
  private:
+  static void on_select(void *context, const PageDescriptor &page);
+  static void on_back(lv_event_t *event);
+  static void on_locale(lv_event_t *event);
+  static void on_theme(lv_event_t *event);
+  static void apply_navigation(lv_timer_t *timer);
+  void open_page(const PageDescriptor &descriptor);
+  void close_page();
+
+  void refresh_locale();
+  void refresh_header();
+  void refresh_theme_button();
+
+  hmi::ui::UiTheme theme_;
+  DashboardPage dashboard_;
   std::unique_ptr<SamplePage> page_;
+  hmi::i18n::Locale locale_ = hmi::i18n::Locale::en_us;
+  const PageDescriptor *active_page_ = nullptr;
+  lv_obj_t *locale_label_ = nullptr;
+  lv_obj_t *theme_label_ = nullptr;
+  lv_obj_t *back_button_ = nullptr;
+  lv_obj_t *back_label_ = nullptr;
+  lv_obj_t *title_ = nullptr;
+  const PageDescriptor *pending_page_ = nullptr;
+  lv_obj_t *root_ = nullptr;
+  lv_obj_t *page_shell_ = nullptr;
+  lv_timer_t *navigation_timer_ = nullptr;
 };
 
 }  // namespace hmi::samples::suite

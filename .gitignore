@@ -4,6 +4,8 @@
 /.pio/
 /build/
 /dist/
+/tools/assets/typography/node_modules/
+/samples/suite/assets/fonts/
 __pycache__/
 /.vscode/settings.json
 .vscode/.browse.c_cpp.db*
