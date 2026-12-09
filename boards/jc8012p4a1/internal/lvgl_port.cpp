@@ -69,14 +69,28 @@ void LvglPort::tick() {
   lv_tick_inc(now - previous_ms_);
   previous_ms_ = now;
   lv_timer_handler();
+  if (frame_failed_) {
+    // 실패한 조각이 빠진 프레임을 제출하지 않고 다음 갱신에서 화면 전체를 복원한다.
+    lv_obj_invalidate(lv_disp_get_scr_act(lv_display_));
+    frame_failed_ = false;
+  }
 }
 
 void LvglPort::flush(lv_disp_drv_t *driver, const lv_area_t *area, lv_color_t *pixels) {
   auto &port = *static_cast<LvglPort *>(driver->user_data);
-  // 소프트웨어 회전이 끝난 네이티브 범위다. ESP LCD에는 끝 좌표를 제외해 전달한다.
-  const esp_err_t result = port.display_.draw(area->x1, area->y1, area->x2 + 1, area->y2 + 1, pixels);
-  if (result != ESP_OK) {
-    ESP_LOGE(kTag, "LCD draw failed: %s", esp_err_to_name(result));
+  if (!port.frame_failed_) {
+    // LVGL이 회전한 마지막 조각이 도착할 때만 패널에 프레임을 제출한다.
+    // LVGL v8.4.0 draw_buf_rotate()는 회전 중 재분할된 조각에도 마지막 flush 표시를 전달한다.
+    // https://github.com/lvgl/lvgl/blob/v8.4.0/src/core/lv_refr.c#L1144-L1158
+    esp_err_t result = port.display_.stage(area->x1, area->y1, area->x2 + 1,
+                                           area->y2 + 1, pixels);
+    if (result == ESP_OK && lv_disp_flush_is_last(driver)) {
+      result = port.display_.present();
+    }
+    if (result != ESP_OK) {
+      port.frame_failed_ = true;
+      ESP_LOGE(kTag, "LCD frame update failed: %s", esp_err_to_name(result));
+    }
   }
   lv_disp_flush_ready(driver);
 }
@@ -84,11 +98,6 @@ void LvglPort::flush(lv_disp_drv_t *driver, const lv_area_t *area, lv_color_t *p
 void LvglPort::read_pointer(lv_indev_drv_t *driver, lv_indev_data_t *data) {
   auto &port = *static_cast<LvglPort *>(driver->user_data);
   const bool pressed = port.touch_.read(port.last_point_);
-  if (pressed && !port.pressed_) {
-    const Point ui = landscape_touch(port.last_point_);
-    Serial.printf("[touch] x=%d y=%d\n", ui.x, ui.y);
-  }
-  port.pressed_ = pressed;
   // LVGL은 이 네이티브 좌표에 display의 rotated 설정을 한 번 적용한다.
   data->point.x = port.last_point_.x;
   data->point.y = port.last_point_.y;

@@ -1,6 +1,9 @@
 #include "mipi_dsi_display.hpp"
 
+#include <algorithm>
+#include <cstring>
 #include <iterator>
+#include <esp_attr.h>
 #include <esp_check.h>
 #include <esp_lcd_panel_ops.h>
 
@@ -13,6 +16,26 @@ namespace {
 constexpr char kTag[] = "jd9365-board";
 constexpr gpio_num_t kReset = GPIO_NUM_27;
 constexpr gpio_num_t kBacklight = GPIO_NUM_23;
+// ESP-IDF의 DMA 완료 콜백이 다음 프레임의 주소를 고른다. 제출과 경계가 겹칠 수 있어 두 갱신 신호를 기다린다.
+// https://github.com/espressif/esp-idf/blob/v5.5.4/components/esp_lcd/dsi/esp_lcd_panel_dpi.c#L65-L108
+constexpr unsigned kRefreshesBeforeReuse = 2;
+constexpr TickType_t kRefreshTimeout = pdMS_TO_TICKS(100);
+
+bool IRAM_ATTR on_refresh_done(esp_lcd_panel_handle_t,
+                               esp_lcd_dpi_panel_event_data_t *, void *context) {
+  BaseType_t awakened = pdFALSE;
+  xSemaphoreGiveFromISR(static_cast<SemaphoreHandle_t>(context), &awakened);
+  return awakened == pdTRUE;
+}
+
+// 영역 픽셀은 연속 배열이지만 프레임에는 패널 전체 너비의 행 간격이 있다.
+void copy_region(std::uint16_t *destination, const std::uint16_t *source,
+                 int width, int height, int source_stride) {
+  for (int row = 0; row < height; ++row) {
+    std::memcpy(destination + row * kPanelWidth, source + row * source_stride,
+                width * sizeof(*source));
+  }
+}
 
 }  // namespace
 
@@ -39,7 +62,8 @@ esp_err_t MipiDsiDisplay::begin() {
   dpi.video_timing.hsync_front_porch = 166;
   dpi.video_timing.vsync_back_porch = 10;
   dpi.video_timing.vsync_front_porch = 30;
-  // CPU 복사가 반환될 때 완료되므로 LVGL이 회전용 버퍼를 즉시 재사용할 수 있다.
+  // LVGL의 회전 결과는 CPU로 뒤 버퍼에 모으고 DPI에는 완성된 버퍼의 주소를 전달한다.
+  dpi.num_fbs = 2;
   dpi.flags.use_dma2d = false;
   jd9365_vendor_config_t vendor{};
   vendor.init_cmds = kJd9365V3Init.data();
@@ -55,13 +79,24 @@ esp_err_t MipiDsiDisplay::begin() {
 
   ESP_RETURN_ON_ERROR(esp_lcd_new_panel_jd9365(io_, &device, &panel_), kTag, "panel create");
   ESP_RETURN_ON_ERROR(esp_lcd_panel_reset(panel_), kTag, "panel reset");
-  return esp_lcd_panel_init(panel_);
+  ESP_RETURN_ON_ERROR(esp_lcd_panel_init(panel_), kTag, "panel init");
+  ESP_RETURN_ON_ERROR(esp_lcd_dpi_panel_get_frame_buffer(panel_, 2, &frames_[0], &frames_[1]),
+                      kTag, "DPI frame buffers");
+
+  refresh_events_ = xSemaphoreCreateCounting(kRefreshesBeforeReuse, 0);
+  ESP_RETURN_ON_FALSE(refresh_events_ != nullptr, ESP_ERR_NO_MEM, kTag, "DPI refresh events");
+  esp_lcd_dpi_panel_event_callbacks_t callbacks{};
+  callbacks.on_refresh_done = on_refresh_done;
+  return esp_lcd_dpi_panel_register_event_callbacks(panel_, &callbacks, refresh_events_);
 }
 
 MipiDsiDisplay::~MipiDsiDisplay() {
   gpio_set_level(kBacklight, 0);
   if (panel_ != nullptr) {
     esp_lcd_panel_del(panel_);
+  }
+  if (refresh_events_ != nullptr) {
+    vSemaphoreDelete(refresh_events_);
   }
   if (io_ != nullptr) {
     esp_lcd_panel_io_del(io_);
@@ -76,8 +111,71 @@ MipiDsiDisplay::~MipiDsiDisplay() {
 
 esp_err_t MipiDsiDisplay::backlight_on() { return gpio_set_level(kBacklight, 1); }
 
-esp_err_t MipiDsiDisplay::draw(int x1, int y1, int x_end, int y_end, const void *pixels) {
-  return esp_lcd_panel_draw_bitmap(panel_, x1, y1, x_end, y_end, pixels);
+void MipiDsiDisplay::Region::include(const Region &other) {
+  x1 = std::min(x1, other.x1);
+  y1 = std::min(y1, other.y1);
+  x_end = std::max(x_end, other.x_end);
+  y_end = std::max(y_end, other.y_end);
+}
+
+esp_err_t MipiDsiDisplay::reclaim_back_buffer() {
+  if (refreshes_to_wait_ == 0) {
+    return ESP_OK;
+  }
+  while (refreshes_to_wait_ != 0) {
+    if (xSemaphoreTake(refresh_events_, kRefreshTimeout) != pdTRUE) {
+      return ESP_ERR_TIMEOUT;
+    }
+    --refreshes_to_wait_;
+  }
+
+  // 두 버퍼의 나머지 픽셀은 이미 같다. 직전 갱신 영역만 복제해 부분 그리기를 이어 간다.
+  const int offset = last_presented_.y1 * kPanelWidth + last_presented_.x1;
+  auto *destination = static_cast<std::uint16_t *>(frames_[back_]) + offset;
+  const auto *source = static_cast<const std::uint16_t *>(frames_[1 - back_]) + offset;
+  copy_region(destination, source, last_presented_.x_end - last_presented_.x1,
+              last_presented_.y_end - last_presented_.y1, kPanelWidth);
+  return ESP_OK;
+}
+
+esp_err_t MipiDsiDisplay::stage(int x1, int y1, int x_end, int y_end, const void *pixels) {
+  if (!pixels || x1 < 0 || y1 < 0 || x_end > kPanelWidth || y_end > kPanelHeight ||
+      x1 >= x_end || y1 >= y_end) {
+    return ESP_ERR_INVALID_ARG;
+  }
+  const esp_err_t result = reclaim_back_buffer();
+  if (result != ESP_OK) {
+    return result;
+  }
+
+  auto *destination = static_cast<std::uint16_t *>(frames_[back_]) + y1 * kPanelWidth + x1;
+  copy_region(destination, static_cast<const std::uint16_t *>(pixels),
+              x_end - x1, y_end - y1, x_end - x1);
+  staged_.include({x1, y1, x_end, y_end});
+  return ESP_OK;
+}
+
+esp_err_t MipiDsiDisplay::present() {
+  Region cache_region = staged_;
+  cache_region.include(last_presented_);
+  // ESP-IDF dpi_panel_draw_bitmap()은 내부 버퍼 포인터를 받으면 지정된 행만 캐시에 반영한다.
+  // 새 픽셀을 그린 행과 이전 프레임에서 복제한 행을 함께 제출한다.
+  // https://github.com/espressif/esp-idf/blob/v5.5.4/components/esp_lcd/dsi/esp_lcd_panel_dpi.c#L450-L489
+  const esp_err_t result = esp_lcd_panel_draw_bitmap(
+      panel_, cache_region.x1, cache_region.y1, cache_region.x_end,
+      cache_region.y_end, frames_[back_]);
+  if (result != ESP_OK) {
+    return result;
+  }
+  // 제출 이전 신호를 버린다. 제출과 첫 경계가 겹쳐도 이전 버퍼를 일찍 쓰지 않는다.
+  for (unsigned index = 0; index < kRefreshesBeforeReuse; ++index) {
+    xSemaphoreTake(refresh_events_, 0);
+  }
+  refreshes_to_wait_ = kRefreshesBeforeReuse;
+  last_presented_ = staged_;
+  staged_ = {};
+  back_ = 1 - back_;
+  return ESP_OK;
 }
 
 }  // namespace hmi::boards::jc8012p4a1::internal

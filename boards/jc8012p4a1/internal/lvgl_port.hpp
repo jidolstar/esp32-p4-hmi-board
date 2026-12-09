@@ -35,7 +35,7 @@ class LvglPort {
   lv_indev_t *lv_pointer_ = nullptr;
   std::uint32_t previous_ms_ = 0;
   Point last_point_{};
-  bool pressed_ = false;
+  bool frame_failed_ = false;
 };
 
 }  // namespace hmi::boards::jc8012p4a1::internal
