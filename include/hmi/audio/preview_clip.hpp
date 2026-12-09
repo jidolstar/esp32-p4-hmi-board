@@ -14,8 +14,11 @@ struct PreviewClip {
 
   [[nodiscard]] bool valid() const noexcept { return samples && frames; }
   [[nodiscard]] std::int16_t sample(std::size_t frame, std::uint8_t level) const noexcept {
+    // 작은 음량을 세밀하게 조절할 수 있도록 낮은 단계의 PCM 진폭 간격을 좁힌다.
+    static constexpr std::uint8_t kGainPercent[] = {0, 1, 3, 6, 10, 16, 25, 40, 55, 75, 100};
+    const std::uint8_t gain = kGainPercent[level < 10 ? level : 10];
     return frame < frames ? static_cast<std::int16_t>(
-        static_cast<std::int32_t>(samples[frame]) * level / 10) : 0;
+        static_cast<std::int32_t>(samples[frame]) * gain / 100) : 0;
   }
 };
 

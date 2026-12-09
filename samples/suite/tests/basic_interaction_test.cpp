@@ -277,25 +277,33 @@ bool verify_display_audio(SdlLvglPort &port, lv_obj_t *screen) {
     return false;
   }
 
-  auto *heading = find_label(screen, "System volume");
+  auto *brightness_heading = find_label(screen, "Display brightness");
+  auto *volume_heading = find_label(screen, "System volume");
   auto *preview = find_label(screen, "Play Preview");
-  if (!heading || !preview) {
+  if (!brightness_heading || !volume_heading || !preview) {
     return false;
   }
-  auto *row = lv_obj_get_child(lv_obj_get_parent(heading), 2);
+  auto *row = lv_obj_get_child(lv_obj_get_parent(brightness_heading), 2);
+  auto *brightness_slider = lv_obj_get_child(row, 1);
+  row = lv_obj_get_child(lv_obj_get_parent(volume_heading), 2);
   auto *slider = lv_obj_get_child(row, 1);
   lv_obj_update_layout(screen);
+  lv_area_t brightness_area{};
+  lv_obj_get_coords(brightness_slider, &brightness_area);
+  if (!click(port, brightness_area.x1 + lv_area_get_width(&brightness_area) / 3,
+             (brightness_area.y1 + brightness_area.y2) / 2) ||
+      lv_slider_get_value(brightness_slider) != 4 || !find_label(screen, "4 / 10")) {
+    return false;
+  }
+
   lv_area_t area{};
   lv_obj_get_coords(slider, &area);
   const int y = (area.y1 + area.y2) / 2;
   const int middle = (area.x1 + area.x2) / 2;
-  if (!click(port, middle, y) ||
-      !pointer(port, SDL_MOUSEBUTTONDOWN, middle, y) ||
-      !pointer(port, SDL_MOUSEMOTION, area.x1 + 2, y) ||
-      !pointer(port, SDL_MOUSEBUTTONUP, area.x1 + 2, y) ||
-      lv_slider_get_value(slider) != 10 ||
+  if (!click(port, middle, y) || lv_slider_get_value(slider) != 5 || !find_label(screen, "5 / 10") ||
       !pointer(port, SDL_MOUSEBUTTONDOWN, area.x2 - 2, y) ||
-      !pointer(port, SDL_MOUSEMOTION, area.x1 + 2, y) ||
+      lv_slider_get_value(slider) != 10 ||
+      !pointer(port, SDL_MOUSEMOTION, area.x1 + 2, y) || lv_slider_get_value(slider) != 0 ||
       !pointer(port, SDL_MOUSEBUTTONUP, area.x1 + 2, y) ||
       !find_label(screen, "0 / 10") ||
       !lv_obj_has_state(lv_obj_get_parent(preview), LV_STATE_DISABLED)) {
@@ -304,7 +312,7 @@ bool verify_display_audio(SdlLvglPort &port, lv_obj_t *screen) {
   return click_label(port, "Dark") && capture_scene(port, "display-audio-dark") &&
          click_label(port, "한국어") && find_label(screen, "화면 밝기") &&
          click_label(port, "대시보드로 돌아가기") && click_label(port, "화면과 음량") &&
-         find_label(screen, "9 / 10") && find_label(screen, "0 / 10") &&
+         find_label(screen, "4 / 10") && find_label(screen, "0 / 10") &&
          click_label(port, "English") && click_label(port, "Back to Dashboard") && click_label(port, "Light");
 }
 

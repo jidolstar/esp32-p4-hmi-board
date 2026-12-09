@@ -106,10 +106,8 @@ void DisplayAudioPage::mount_control(Control &control) {
   control.slider = lv_slider_create(row);
   lv_obj_set_height(control.slider, 12);
   lv_obj_set_flex_grow(control.slider, 1);
-  // LVGL 8.4의 고급 히트 테스트는 레일 대신 손잡이와 그 주변 여유 영역을 검사한다.
-  // https://github.com/lvgl/lvgl/blob/v8.4.0/src/widgets/lv_slider.c#L110-L128
-  lv_obj_add_flag(control.slider, LV_OBJ_FLAG_ADV_HITTEST);
-  lv_obj_set_ext_click_area(control.slider, 8);
+  // 레일 양 끝에서 레일 밖으로 나오는 손잡이까지 터치 영역에 포함한다.
+  lv_obj_set_ext_click_area(control.slider, 15);
   lv_slider_set_range(control.slider, control.volume ? 0 : 1, 10);
   control.plus = button(row, *theme_, 56);
   control.value = lv_label_create(row);

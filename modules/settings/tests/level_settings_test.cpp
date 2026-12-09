@@ -10,6 +10,7 @@ struct FakePort {
   std::uint8_t stored_volume = 0U;
   std::uint8_t applied_brightness = 0U;
   std::uint8_t applied_volume = 0U;
+  std::uint8_t preview_volume = 0U;
   unsigned preview_count = 0U;
   unsigned stop_count = 0U;
   bool has_brightness = false;
@@ -74,6 +75,7 @@ bool apply_volume(void* context, std::uint8_t value) {
 bool play_preview(void* context) {
   auto& fake = *static_cast<FakePort*>(context);
   ++fake.preview_count;
+  fake.preview_volume = fake.applied_volume;
   return fake.preview_ok;
 }
 
@@ -88,9 +90,22 @@ hmi::settings::LevelSettingsPort port(FakePort& fake) {
           apply_volume, play_preview, stop_preview};
 }
 
+void verify_preview_gain() {
+  constexpr std::int16_t pcm[] = {30000, -30000};
+  const hmi::audio::PreviewClip clip{pcm, 2};
+  assert(clip.sample(0, 0) == 0 && clip.sample(1, 0) == 0);
+  assert(clip.sample(0, 1) == 300 && clip.sample(1, 1) == -300);
+  for (std::uint8_t level = 1; level <= 10; ++level) {
+    assert(clip.sample(0, level) > clip.sample(0, level - 1));
+  }
+  assert(clip.sample(0, 10) == pcm[0] && clip.sample(1, 10) == pcm[1]);
+  assert(clip.sample(2, 10) == 0);
+}
+
 }  // namespace
 
 int main() {
+  verify_preview_gain();
   using hmi::settings::LevelSettings;
   using hmi::settings::LevelSettingsResult;
 
@@ -111,8 +126,8 @@ int main() {
   assert(settings.brightness() == 9U && fake.applied_brightness == 9U);
   fake.save_brightness_ok = true;
 
-  assert(settings.set_volume(6U) == LevelSettingsResult::ok);
-  assert(fake.preview_count == 1U && fake.applied_volume == 6U);
+  assert(settings.set_volume(1U) == LevelSettingsResult::ok);
+  assert(fake.preview_count == 1U && fake.applied_volume == 1U && fake.preview_volume == 1U);
   assert(settings.play_preview() == LevelSettingsResult::ok);
   assert(fake.preview_count == 2U);
   assert(settings.set_volume(0U) == LevelSettingsResult::ok);
