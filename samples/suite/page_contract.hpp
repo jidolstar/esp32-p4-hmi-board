@@ -6,6 +6,7 @@
 #include "profiles/runtime/app_contract.hpp"
 
 namespace hmi::ui { class UiTheme; }
+namespace hmi::settings { class LevelSettings; }
 
 namespace hmi::samples::suite {
 
@@ -13,6 +14,7 @@ namespace hmi::samples::suite {
 struct PageContext {
   hmi::i18n::Locale locale = hmi::i18n::Locale::en_us;
   hmi::ui::UiTheme *theme = nullptr;
+  hmi::settings::LevelSettings *levels = nullptr;
 };
 
 /**

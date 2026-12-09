@@ -179,6 +179,18 @@ void SdlLvglPort::tick() {
   lv_timer_handler();
 }
 
+bool SdlLvglPort::set_backlight_level(std::uint8_t level) {
+  if (!texture_ || level < 1 || level > 10) {
+    return false;
+  }
+  const auto intensity = static_cast<Uint8>(255 * level / 10);
+  if (SDL_SetTextureColorMod(texture_, intensity, intensity, intensity) != 0) {
+    return false;
+  }
+  render();
+  return true;
+}
+
 void SdlLvglPort::render() {
   SDL_RenderClear(renderer_);
   SDL_RenderCopy(renderer_, texture_, nullptr, nullptr);

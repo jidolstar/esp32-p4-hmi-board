@@ -5,6 +5,17 @@
 #include "ui/theme_tokens.hpp"
 
 namespace hmi::samples::suite {
+namespace {
+
+// 7인치 sample-suite의 원본 WAV를 두 호스트가 사용하는 모노 PCM으로 변환했다.
+constexpr std::int16_t kVolumePreview[] = {
+#include "generated/volume_preview.inc"
+};
+constexpr hmi::audio::PreviewClip kPreview{kVolumePreview,
+    sizeof(kVolumePreview) / sizeof(kVolumePreview[0])};
+
+}  // namespace
+
 SampleSuiteApp::~SampleSuiteApp() {
   if (navigation_timer_) {
     lv_timer_del(navigation_timer_);
@@ -16,12 +27,17 @@ SampleSuiteApp::~SampleSuiteApp() {
   }
 }
 
-bool SampleSuiteApp::begin(const profiles::AppContext &) {
+bool SampleSuiteApp::begin(const profiles::AppContext &context) {
   if (root_ || generated::page_descriptor_count() == 0U ||
       !theme_.initialize(hmi::ui::ThemeMode::kLight, suite_theme_tokens())) {
     return false;
   }
 
+  if (context.level_settings.set_preview_clip) {
+    context.level_settings.set_preview_clip(context.level_settings.context, kPreview);
+  }
+  // 복원 실패 시에도 Dashboard와 다른 샘플은 사용할 수 있다.
+  levels_.begin(context.level_settings);
   root_ = lv_obj_create(lv_scr_act());
   lv_obj_remove_style_all(root_);
   lv_obj_set_size(root_, lv_pct(100), lv_pct(100));
@@ -190,7 +206,7 @@ void SampleSuiteApp::open_page(const PageDescriptor &descriptor) {
   lv_obj_set_flex_grow(page_shell_, 1);
   lv_obj_clear_flag(page_shell_, LV_OBJ_FLAG_SCROLLABLE);
 
-  if (!page_->mount(page_shell_, {locale_, &theme_})) {
+  if (!page_->mount(page_shell_, {locale_, &theme_, &levels_})) {
     close_page();
     dashboard_.set_visible(true);
     return;

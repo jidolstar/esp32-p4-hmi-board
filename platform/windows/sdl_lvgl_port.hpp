@@ -31,6 +31,7 @@ class SdlLvglPort {
   bool process_events();
   void set_text_input(TextInput input);
   void tick();
+  bool set_backlight_level(std::uint8_t level);
   bool save_screenshot(const char *path);
 
  private:

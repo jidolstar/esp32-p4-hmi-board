@@ -1,6 +1,8 @@
 #pragma once
 
 #include <memory>
+#include <cstdint>
+#include "hmi/audio/preview_clip.hpp"
 
 namespace hmi::boards::jc8012p4a1 {
 
@@ -17,6 +19,10 @@ class Board {
 
   bool begin();
   void tick();
+  bool set_backlight_level(std::uint8_t level);
+  bool set_output_volume(std::uint8_t level);
+  bool play_audio_preview(hmi::audio::PreviewClip clip);
+  bool stop_audio_preview();
 
  private:
   struct Runtime;

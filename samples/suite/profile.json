@@ -25,7 +25,7 @@
   "include_dirs": [
     "."
   ],
-  "modules": ["i18n", "text", "ui"],
+  "modules": ["i18n", "settings", "text", "ui"],
   "hosts": {
     "windows": {
       "enabled": true
@@ -38,6 +38,8 @@
   "assets": [],
   "config": [
     "page_registry.json",
+    "assets/sounds/volume_preview.wav",
+    "generated/volume_preview.inc",
     "i18n/catalog.json",
     "generated/catalog_manifest.json",
     "i18n/en.yaml",
@@ -59,7 +61,8 @@
       "hmi_text_hangul_composer",
       "hmi_text_input_model",
       "hmi_text_keyboard_layout",
-      "hmi_i18n_format"
+      "hmi_i18n_format",
+      "hmi_settings_level"
     ]
   }
 }

@@ -23,11 +23,13 @@ class MipiDsiDisplay {
 
   esp_err_t begin();
   esp_err_t backlight_on();
+  esp_err_t set_backlight_level(std::uint8_t level);
   // 끝 좌표를 제외한 네이티브 영역을 쓰며, 반환 시 호출자가 픽셀을 재사용할 수 있다.
   esp_err_t stage(int x1, int y1, int x_end, int y_end, const void *pixels);
   esp_err_t present();
 
  private:
+  bool pwm_ready_ = false;
   struct Region {
     int x1 = kPanelWidth;
     int y1 = kPanelHeight;

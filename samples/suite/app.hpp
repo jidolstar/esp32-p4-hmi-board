@@ -3,6 +3,7 @@
 #include <memory>
 
 #include "dashboard/dashboard_page.hpp"
+#include "hmi/settings/level_settings.hpp"
 #include "hmi/ui/theme.hpp"
 #include "page_contract.hpp"
 #include "profiles/runtime/app_contract.hpp"
@@ -31,6 +32,7 @@ class SampleSuiteApp {
   void refresh_theme_button();
 
   hmi::ui::UiTheme theme_;
+  hmi::settings::LevelSettings levels_;
   DashboardPage dashboard_;
   std::unique_ptr<SamplePage> page_;
   hmi::i18n::Locale locale_ = hmi::i18n::Locale::en_us;

@@ -11,7 +11,7 @@ from pathlib import Path
 from .manifest import Profile, ProfileRegistry, SUPPORTED_HOSTS
 from .pages import check_page_source_isolation, load_page_registry
 
-GENERATOR_VERSION = 32
+GENERATOR_VERSION = 33
 
 MODULE_INPUTS = {
     name: {
@@ -20,6 +20,7 @@ MODULE_INPUTS = {
     }
     for name, sources in {
         "i18n": ("locale", "format"),
+        "settings": ("level_settings",),
         "text": ("utf8", "editor", "hangul_composer", "input_model", "keyboard_layout"),
         "ui": ("components", "theme", "font_repository", "virtual_keyboard",
                "user_text_label", "user_text_input_line"),
@@ -29,6 +30,7 @@ MODULE_INPUTS = {
 WINDOWS_INPUTS = {
     "sources": (
         "hosts/windows/main.cpp",
+        "platform/windows/level_settings_adapter.cpp",
         "platform/windows/lvgl_mem.cpp",
         "platform/windows/sdl_lvgl_port.cpp",
     ),
@@ -36,7 +38,8 @@ WINDOWS_INPUTS = {
 }
 
 HMI_INPUTS = {
-    "sources": ("hosts/hmi/main.cpp", "platform/hmi/lvgl_mem.cpp"),
+    "sources": ("hosts/hmi/main.cpp", "platform/hmi/lvgl_mem.cpp",
+                "platform/hmi/level_settings_adapter.cpp"),
     "include_dirs": ("include", "platform/hmi"),
 }
 
@@ -47,6 +50,7 @@ BOARD_INPUTS = {
             "boards/jc8012p4a1/internal/lvgl_port.cpp",
             "boards/jc8012p4a1/internal/mipi_dsi_display.cpp",
             "boards/jc8012p4a1/internal/touch_controller.cpp",
+            "boards/jc8012p4a1/internal/audio_preview.cpp",
             "boards/jc8012p4a1/internal/vendor/lcd/esp_lcd_jd9365.c",
             "boards/jc8012p4a1/internal/vendor/touch/esp_lcd_gsl3680.c",
             "boards/jc8012p4a1/internal/vendor/touch/esp_lcd_touch.c",

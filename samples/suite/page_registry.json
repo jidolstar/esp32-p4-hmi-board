@@ -72,6 +72,31 @@
       ],
       "data_key": "text_input",
       "section": "monitor"
+    },
+    {
+      "id": "display-audio",
+      "dashboard_title_key": "dashboard.card.display_audio.title",
+      "title_key": "page.display_audio.title",
+      "description_key": "page.display_audio.description",
+      "order": 40,
+      "entry": {
+        "header": "pages/display_audio/display_audio_page.hpp",
+        "type": "hmi::samples::suite::DisplayAudioPage"
+      },
+      "sources": {
+        "common": [
+          "pages/display_audio/display_audio_page.cpp"
+        ],
+        "windows": [],
+        "hmi": []
+      },
+      "capabilities": [],
+      "verification": [
+        "hmi_sample_suite_basic_interaction",
+        "hmi_settings_level"
+      ],
+      "data_key": "display_audio",
+      "section": "settings"
     }
   ]
 }

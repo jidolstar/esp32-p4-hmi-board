@@ -1,5 +1,6 @@
 #include <cstring>
 
+#include "level_settings_adapter.hpp"
 #include "sdl_lvgl_port.hpp"
 #include "selected_profile.hpp"
 
@@ -10,8 +11,9 @@ int main(int argc, char **argv) {
   if (!port.begin("ESP32-P4 10.1-inch HMI", !smoke)) {
     return 1;
   }
+  hmi::platform::windows::LevelSettingsAdapter settings(port);
   hmi::profiles::generated::SelectedProfileApp app;
-  if (!app.begin({hmi::profiles::generated::kSelectedHostId})) {
+  if (!app.begin({hmi::profiles::generated::kSelectedHostId, settings.port()})) {
     return 2;
   }
   if (smoke) {

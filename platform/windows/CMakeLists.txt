@@ -3,6 +3,7 @@ hmi_load_windows_ui_dependencies()
 target_include_directories(lvgl PUBLIC "${PROJECT_SOURCE_DIR}/include")
 
 add_library(hmi_windows_lvgl OBJECT
+  level_settings_adapter.cpp
   lvgl_mem.cpp
   sdl_lvgl_port.cpp)
 target_compile_features(hmi_windows_lvgl PUBLIC cxx_std_17)

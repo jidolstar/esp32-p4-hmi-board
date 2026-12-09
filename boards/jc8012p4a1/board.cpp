@@ -5,15 +5,44 @@
 #include <utility>
 
 #include "internal/lvgl_port.hpp"
+#include "internal/audio_preview.hpp"
 #include "internal/mipi_dsi_display.hpp"
 #include "internal/touch_controller.hpp"
 
 namespace hmi::boards::jc8012p4a1 {
+namespace {
+
+/** 터치와 코덱이 빌려 쓰는 버스다. 연결 장치들이 먼저 해제된다. */
+struct ControlBus {
+  i2c_master_bus_handle_t handle = nullptr;
+
+  esp_err_t begin() {
+    // 제조사 회로도에서 터치와 ES8311은 GPIO7/8을 공유한다.
+    i2c_master_bus_config_t config{};
+    config.i2c_port = I2C_NUM_0;
+    config.sda_io_num = GPIO_NUM_7;
+    config.scl_io_num = GPIO_NUM_8;
+    config.clk_source = I2C_CLK_SRC_DEFAULT;
+    config.glitch_ignore_cnt = 7;
+    config.flags.enable_internal_pullup = true;
+    return i2c_new_master_bus(&config, &handle);
+  }
+
+  ~ControlBus() {
+    if (handle) {
+      i2c_del_master_bus(handle);
+    }
+  }
+};
+
+}  // namespace
 
 struct Board::Runtime {
+  ControlBus bus;
   internal::MipiDsiDisplay display;
   internal::TouchController touch;
   internal::LvglPort ui{display, touch};
+  internal::AudioPreview audio;
 };
 
 Board::Board() = default;
@@ -35,7 +64,12 @@ bool Board::begin() {
   }
   Serial.println("[board] JD9365 ready");
 
-  const esp_err_t touch = candidate->touch.begin();
+  const esp_err_t i2c = candidate->bus.begin();
+  if (i2c != ESP_OK) {
+    Serial.printf("[board] I2C failed: %s\n", esp_err_to_name(i2c));
+    return false;
+  }
+  const esp_err_t touch = candidate->touch.begin(candidate->bus.handle);
   if (touch != ESP_OK) {
     Serial.printf("[board] GSL3680 failed: %s\n", esp_err_to_name(touch));
     return false;
@@ -57,7 +91,24 @@ bool Board::begin() {
 void Board::tick() {
   if (runtime_) {
     runtime_->ui.tick();
+    runtime_->audio.tick();
   }
+}
+
+bool Board::set_backlight_level(std::uint8_t level) {
+  return runtime_ && runtime_->display.set_backlight_level(level) == ESP_OK;
+}
+
+bool Board::set_output_volume(std::uint8_t level) {
+  return runtime_ && runtime_->audio.set_volume(level);
+}
+
+bool Board::play_audio_preview(hmi::audio::PreviewClip clip) {
+  return runtime_ && runtime_->audio.play(runtime_->bus.handle, clip);
+}
+
+bool Board::stop_audio_preview() {
+  return runtime_ && runtime_->audio.stop();
 }
 
 }  // namespace hmi::boards::jc8012p4a1

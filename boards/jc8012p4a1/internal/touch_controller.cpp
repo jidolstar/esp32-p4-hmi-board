@@ -12,19 +12,10 @@ constexpr char kTag[] = "gsl3680-board";
 
 }  // namespace
 
-esp_err_t TouchController::begin() {
-  i2c_master_bus_config_t bus{};
-  bus.i2c_port = I2C_NUM_0;
-  bus.sda_io_num = GPIO_NUM_7;
-  bus.scl_io_num = GPIO_NUM_8;
-  bus.clk_source = I2C_CLK_SRC_DEFAULT;
-  bus.glitch_ignore_cnt = 7;
-  bus.flags.enable_internal_pullup = true;
-  ESP_RETURN_ON_ERROR(i2c_new_master_bus(&bus, &bus_), kTag, "touch I2C bus");
-
+esp_err_t TouchController::begin(i2c_master_bus_handle_t bus) {
   esp_lcd_panel_io_i2c_config_t io = ESP_LCD_TOUCH_IO_I2C_GSL3680_CONFIG();
   io.scl_speed_hz = 400000;
-  ESP_RETURN_ON_ERROR(esp_lcd_new_panel_io_i2c(bus_, &io, &io_), kTag, "touch IO");
+  ESP_RETURN_ON_ERROR(esp_lcd_new_panel_io_i2c(bus, &io, &io_), kTag, "touch IO");
 
   esp_lcd_touch_config_t config{};
   config.x_max = kPanelWidth;
@@ -46,9 +37,6 @@ TouchController::~TouchController() {
   }
   if (io_ != nullptr) {
     esp_lcd_panel_io_del(io_);
-  }
-  if (bus_ != nullptr) {
-    i2c_del_master_bus(bus_);
   }
 }
 

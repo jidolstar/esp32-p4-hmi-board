@@ -2,6 +2,7 @@
 #include <cstring>
 
 #include "app.hpp"
+#include "level_settings_adapter.hpp"
 #include "sdl_lvgl_port.hpp"
 #include "ui/theme_tokens.hpp"
 
@@ -268,6 +269,45 @@ bool verify_dashboard_theme(SdlLvglPort &port, lv_obj_t *screen) {
          lv_obj_get_style_bg_color(card, LV_PART_MAIN).full == lv_color_hex(tokens.light.elevated).full;
 }
 
+bool verify_display_audio(SdlLvglPort &port, lv_obj_t *screen) {
+  if (!click_label(port, "Display & Audio") || !find_label(screen, "Saved settings loaded.") ||
+      !capture_scene(port, "display-audio") || !click_label(port, "-") ||
+      !find_label(screen, "9 / 10") || !find_label(screen, "Change applied and saved.") ||
+      !click_label(port, "Play Preview") || !find_label(screen, "Playing preview.")) {
+    return false;
+  }
+
+  auto *heading = find_label(screen, "System volume");
+  auto *preview = find_label(screen, "Play Preview");
+  if (!heading || !preview) {
+    return false;
+  }
+  auto *row = lv_obj_get_child(lv_obj_get_parent(heading), 2);
+  auto *slider = lv_obj_get_child(row, 1);
+  lv_obj_update_layout(screen);
+  lv_area_t area{};
+  lv_obj_get_coords(slider, &area);
+  const int y = (area.y1 + area.y2) / 2;
+  const int middle = (area.x1 + area.x2) / 2;
+  if (!click(port, middle, y) ||
+      !pointer(port, SDL_MOUSEBUTTONDOWN, middle, y) ||
+      !pointer(port, SDL_MOUSEMOTION, area.x1 + 2, y) ||
+      !pointer(port, SDL_MOUSEBUTTONUP, area.x1 + 2, y) ||
+      lv_slider_get_value(slider) != 10 ||
+      !pointer(port, SDL_MOUSEBUTTONDOWN, area.x2 - 2, y) ||
+      !pointer(port, SDL_MOUSEMOTION, area.x1 + 2, y) ||
+      !pointer(port, SDL_MOUSEBUTTONUP, area.x1 + 2, y) ||
+      !find_label(screen, "0 / 10") ||
+      !lv_obj_has_state(lv_obj_get_parent(preview), LV_STATE_DISABLED)) {
+    return false;
+  }
+  return click_label(port, "Dark") && capture_scene(port, "display-audio-dark") &&
+         click_label(port, "한국어") && find_label(screen, "화면 밝기") &&
+         click_label(port, "대시보드로 돌아가기") && click_label(port, "화면과 음량") &&
+         find_label(screen, "9 / 10") && find_label(screen, "0 / 10") &&
+         click_label(port, "English") && click_label(port, "Back to Dashboard") && click_label(port, "Light");
+}
+
 bool verify(lv_coord_t width, lv_coord_t height) {
   SdlLvglPort port;
   if (!port.begin("Sample suite interaction test", false, width, height)) {
@@ -275,8 +315,9 @@ bool verify(lv_coord_t width, lv_coord_t height) {
   }
   auto *screen = lv_scr_act();
   {
+    hmi::platform::windows::LevelSettingsAdapter settings(port);
     hmi::samples::suite::SampleSuiteApp app;
-    if (!app.begin({"windows"}) || !find_label(screen, "Sample Dashboard") ||
+    if (!app.begin({"windows", settings.port()}) || !find_label(screen, "Sample Dashboard") ||
         lv_disp_get_hor_res(nullptr) != width || lv_disp_get_ver_res(nullptr) != height ||
         !verify_dashboard_layout(screen) || !capture_scene(port, "dashboard") ||
         !verify_dashboard_theme(port, screen)) {
@@ -298,6 +339,10 @@ bool verify(lv_coord_t width, lv_coord_t height) {
     }
     if (!verify_text_input(port, screen)) {
       std::fputs("Text Input composition, cursor, locale, or review failed.\n", stderr);
+      return false;
+    }
+    if (!verify_display_audio(port, screen)) {
+      std::fputs("Display & Audio navigation, level adjustment or preview failed.\n", stderr);
       return false;
     }
     if (!click_label(port, "Basic") || !find_label(screen, "Count: 0")) {

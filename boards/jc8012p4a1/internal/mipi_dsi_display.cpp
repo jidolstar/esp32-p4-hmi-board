@@ -3,6 +3,7 @@
 #include <algorithm>
 #include <cstring>
 #include <iterator>
+#include <driver/ledc.h>
 #include <esp_attr.h>
 #include <esp_check.h>
 #include <esp_lcd_panel_ops.h>
@@ -16,6 +17,10 @@ namespace {
 constexpr char kTag[] = "jd9365-board";
 constexpr gpio_num_t kReset = GPIO_NUM_27;
 constexpr gpio_num_t kBacklight = GPIO_NUM_23;
+constexpr auto kPwmMode = LEDC_LOW_SPEED_MODE;
+constexpr auto kPwmTimer = LEDC_TIMER_0;
+constexpr auto kPwmChannel = LEDC_CHANNEL_0;
+constexpr unsigned kMaxDuty = (1U << 10) - 1U;
 // ESP-IDF의 DMA 완료 콜백이 다음 프레임의 주소를 고른다. 제출과 경계가 겹칠 수 있어 두 갱신 신호를 기다린다.
 // https://github.com/espressif/esp-idf/blob/v5.5.4/components/esp_lcd/dsi/esp_lcd_panel_dpi.c#L65-L108
 constexpr unsigned kRefreshesBeforeReuse = 2;
@@ -91,6 +96,15 @@ esp_err_t MipiDsiDisplay::begin() {
 }
 
 MipiDsiDisplay::~MipiDsiDisplay() {
+  if (pwm_ready_) {
+    ledc_stop(kPwmMode, kPwmChannel, 0);
+    ledc_timer_pause(kPwmMode, kPwmTimer);
+    ledc_timer_config_t timer{};
+    timer.speed_mode = kPwmMode;
+    timer.timer_num = kPwmTimer;
+    timer.deconfigure = true;
+    ledc_timer_config(&timer);
+  }
   gpio_set_level(kBacklight, 0);
   if (panel_ != nullptr) {
     esp_lcd_panel_del(panel_);
@@ -109,7 +123,44 @@ MipiDsiDisplay::~MipiDsiDisplay() {
   }
 }
 
-esp_err_t MipiDsiDisplay::backlight_on() { return gpio_set_level(kBacklight, 1); }
+esp_err_t MipiDsiDisplay::backlight_on() {
+  // ESP32-P4 저속 LEDC와 10비트 PWM을 구성하고 패널 준비 뒤 점등한다.
+  // https://github.com/espressif/esp-idf/blob/v5.5.4/examples/peripherals/ledc/ledc_basic/main/ledc_basic_example_main.c
+  ledc_timer_config_t timer{};
+  timer.speed_mode = kPwmMode;
+  timer.duty_resolution = LEDC_TIMER_10_BIT;
+  timer.timer_num = kPwmTimer;
+  timer.freq_hz = 5000;
+  timer.clk_cfg = LEDC_AUTO_CLK;
+  ESP_RETURN_ON_ERROR(ledc_timer_config(&timer), kTag, "backlight timer");
+  ledc_channel_config_t channel{};
+  channel.gpio_num = kBacklight;
+  channel.speed_mode = kPwmMode;
+  channel.channel = kPwmChannel;
+  channel.timer_sel = kPwmTimer;
+  channel.duty = kMaxDuty;
+  const esp_err_t result = ledc_channel_config(&channel);
+  pwm_ready_ = result == ESP_OK;
+  if (!pwm_ready_) {
+    ledc_timer_pause(kPwmMode, kPwmTimer);
+    timer.deconfigure = true;
+    ledc_timer_config(&timer);
+  }
+  return result;
+}
+
+esp_err_t MipiDsiDisplay::set_backlight_level(std::uint8_t level) {
+  if (!pwm_ready_ || level < 1 || level > 10) {
+    return ESP_ERR_INVALID_ARG;
+  }
+  // Board 초기화와 LVGL 이벤트는 같은 태스크에서 실행된다. LEDC의 소프트웨어
+  // 갱신 경로로 듀티를 설정한 뒤 다음 PWM 주기부터 반영한다.
+  // https://github.com/espressif/esp-idf/blob/v5.5.4/docs/en/api-reference/peripherals/ledc.rst
+  ESP_RETURN_ON_ERROR(ledc_set_duty(kPwmMode, kPwmChannel, kMaxDuty * level / 10),
+                      kTag, "set backlight duty");
+  ESP_RETURN_ON_ERROR(ledc_update_duty(kPwmMode, kPwmChannel), kTag, "update backlight duty");
+  return ESP_OK;
+}
 
 void MipiDsiDisplay::Region::include(const Region &other) {
   x1 = std::min(x1, other.x1);

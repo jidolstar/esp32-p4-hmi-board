@@ -1,0 +1,22 @@
+#pragma once
+
+#include <cstddef>
+#include <cstdint>
+
+namespace hmi::audio {
+
+/** 프로필의 정적 16 kHz 모노 PCM을 빌려 쓰는 뷰다. 호스트가 재생 중 원본을 유지한다. */
+struct PreviewClip {
+  static constexpr int kSampleRate = 16000;
+
+  const std::int16_t *samples = nullptr;
+  std::size_t frames = 0;
+
+  [[nodiscard]] bool valid() const noexcept { return samples && frames; }
+  [[nodiscard]] std::int16_t sample(std::size_t frame, std::uint8_t level) const noexcept {
+    return frame < frames ? static_cast<std::int16_t>(
+        static_cast<std::int32_t>(samples[frame]) * level / 10) : 0;
+  }
+};
+
+}  // namespace hmi::audio
