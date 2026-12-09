@@ -3,6 +3,10 @@
 #include "level_settings_adapter.hpp"
 #include "sdl_lvgl_port.hpp"
 #include "selected_profile.hpp"
+#if HMI_PROFILE_HAS_CONNECTIVITY
+#include "connectivity/virtual_wifi_sta.hpp"
+#include "hmi/connectivity/wifi_sta_registration.hpp"
+#endif
 
 int main(int argc, char **argv) {
   const bool capture = argc == 3 && std::strcmp(argv[1], "--screenshot") == 0;
@@ -12,8 +16,15 @@ int main(int argc, char **argv) {
     return 1;
   }
   hmi::platform::windows::LevelSettingsAdapter settings(port);
+  hmi::profiles::AppContext context{hmi::profiles::generated::kSelectedHostId, settings.port()};
+#if HMI_PROFILE_HAS_CONNECTIVITY
+  hmi::platform::connectivity::VirtualWifiSta wifi_port;
+  hmi::platform::connectivity::MemoryWifiStationSettingsStore wifi_store;
+  hmi::connectivity::WifiStaRegistration wifi(wifi_port, wifi_store);
+  context.wifi_registration = &wifi;
+#endif
   hmi::profiles::generated::SelectedProfileApp app;
-  if (!app.begin({hmi::profiles::generated::kSelectedHostId, settings.port()})) {
+  if (!app.begin(context)) {
     return 2;
   }
   if (smoke) {

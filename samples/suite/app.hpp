@@ -33,6 +33,8 @@ class SampleSuiteApp {
 
   hmi::ui::UiTheme theme_;
   hmi::settings::LevelSettings levels_;
+  hmi::connectivity::WifiStaRegistration *wifi_registration_ = nullptr;
+  profiles::WifiInputTrace wifi_input_trace_ = nullptr;
   DashboardPage dashboard_;
   std::unique_ptr<SamplePage> page_;
   hmi::i18n::Locale locale_ = hmi::i18n::Locale::en_us;
@@ -46,6 +48,8 @@ class SampleSuiteApp {
   lv_obj_t *root_ = nullptr;
   lv_obj_t *page_shell_ = nullptr;
   lv_timer_t *navigation_timer_ = nullptr;
+  lv_timer_t *wifi_timer_ = nullptr;
+  bool wifi_started_ = false;
 };
 
 }  // namespace hmi::samples::suite

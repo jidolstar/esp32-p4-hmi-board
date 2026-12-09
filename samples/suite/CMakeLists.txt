@@ -20,3 +20,7 @@ foreach(test utf8 editor hangul_composer input_model keyboard_layout)
 endforeach()
 add_suite_module_test(hmi_i18n_format modules/i18n/tests/format_test.cpp)
 add_suite_module_test(hmi_settings_level modules/settings/tests/level_settings_test.cpp)
+add_suite_module_test(hmi_wifi_sta_registration modules/connectivity/tests/wifi_sta_registration_test.cpp)
+target_sources(hmi_wifi_sta_registration PRIVATE
+  "${PROJECT_SOURCE_DIR}/platform/windows/connectivity/virtual_wifi_sta.cpp")
+target_include_directories(hmi_wifi_sta_registration PRIVATE "${PROJECT_SOURCE_DIR}/platform/windows")

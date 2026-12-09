@@ -11,7 +11,7 @@ from pathlib import Path
 from .manifest import Profile, ProfileRegistry, SUPPORTED_HOSTS
 from .pages import check_page_source_isolation, load_page_registry
 
-GENERATOR_VERSION = 33
+GENERATOR_VERSION = 34
 
 MODULE_INPUTS = {
     name: {
@@ -19,12 +19,22 @@ MODULE_INPUTS = {
         "include_dirs": (f"modules/{name}/include",),
     }
     for name, sources in {
+        "connectivity": ("wifi_scan_service", "wifi_sta_registration", "wifi_station_settings"),
         "i18n": ("locale", "format"),
         "settings": ("level_settings",),
         "text": ("utf8", "editor", "hangul_composer", "input_model", "keyboard_layout"),
         "ui": ("components", "theme", "font_repository", "virtual_keyboard",
                "user_text_label", "user_text_input_line"),
     }.items()
+}
+MODULE_HMI_SOURCES = {
+    "connectivity": (
+        "platform/hmi/connectivity/esp_hosted_wifi_sta.cpp",
+        "platform/hmi/connectivity/preferences_wifi_station_settings_store.cpp",
+    ),
+}
+MODULE_WINDOWS_SOURCES = {
+    "connectivity": ("platform/windows/connectivity/virtual_wifi_sta.cpp",),
 }
 
 WINDOWS_INPUTS = {
@@ -176,6 +186,9 @@ def resolve_profile_inputs(
     host_input = WINDOWS_INPUTS if host == "windows" else HMI_INPUTS
     host_sources = list(host_input["sources"])
     host_include_dirs = list(host_input["include_dirs"])
+    module_host_sources = MODULE_WINDOWS_SOURCES if host == "windows" else MODULE_HMI_SOURCES
+    for module in profile.data["modules"]:
+        host_sources.extend(module_host_sources.get(module, ()))
     board_sources: list[str] = []
     board_include_dirs: list[str] = []
     if host == "hmi":
@@ -339,6 +352,7 @@ def _cmake_input(resolved: dict) -> str:
             'get_filename_component(HMI_REPOSITORY_ROOT "${CMAKE_CURRENT_LIST_DIR}/../../.." ABSOLUTE)',
             f'set(HMI_PROFILE_ID "{resolved["profile"]["id"]}")',
             f'set(HMI_PROFILE_ROOT "${{HMI_REPOSITORY_ROOT}}/{profile_root}")',
+            f"set(HMI_PROFILE_HAS_CONNECTIVITY {int('connectivity' in resolved['profile']['modules'])})",
             "set(HMI_PROFILE_HAS_AUDIO "
             + ("1" if "audio" in resolved["profile"]["modules"] else "0")
             + ")",

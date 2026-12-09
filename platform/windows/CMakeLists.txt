@@ -6,6 +6,10 @@ add_library(hmi_windows_lvgl OBJECT
   level_settings_adapter.cpp
   lvgl_mem.cpp
   sdl_lvgl_port.cpp)
+if(HMI_PROFILE_HAS_CONNECTIVITY)
+  target_sources(hmi_windows_lvgl PRIVATE connectivity/virtual_wifi_sta.cpp)
+  target_include_directories(hmi_windows_lvgl PRIVATE ${HMI_INCLUDE_DIRS})
+endif()
 target_compile_features(hmi_windows_lvgl PUBLIC cxx_std_17)
 target_compile_definitions(hmi_windows_lvgl PUBLIC SDL_MAIN_HANDLED)
 target_include_directories(hmi_windows_lvgl PUBLIC "${CMAKE_CURRENT_SOURCE_DIR}"

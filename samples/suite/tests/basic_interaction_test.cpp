@@ -2,6 +2,8 @@
 #include <cstring>
 
 #include "app.hpp"
+#include "connectivity/virtual_wifi_sta.hpp"
+#include "hmi/connectivity/wifi_sta_registration.hpp"
 #include "level_settings_adapter.hpp"
 #include "sdl_lvgl_port.hpp"
 #include "ui/theme_tokens.hpp"
@@ -64,10 +66,10 @@ bool click(SdlLvglPort &port, int x, int y, unsigned hold_ms = 0) {
   return true;
 }
 
-bool click_label(SdlLvglPort &port, const char *text, unsigned hold_ms = 0) {
-  auto *screen = lv_scr_act();
-  lv_obj_update_layout(screen);
-  auto *label = find_label(screen, text);
+bool click_label_on(SdlLvglPort &port, lv_obj_t *root, const char *text,
+                    unsigned hold_ms = 0) {
+  lv_obj_update_layout(root);
+  auto *label = find_label(root, text);
   if (label == nullptr) {
     return false;
   }
@@ -77,6 +79,10 @@ bool click_label(SdlLvglPort &port, const char *text, unsigned hold_ms = 0) {
          bounds.x2 < lv_disp_get_hor_res(nullptr) &&
          bounds.y2 < lv_disp_get_ver_res(nullptr) &&
          click(port, (bounds.x1 + bounds.x2) / 2, (bounds.y1 + bounds.y2) / 2, hold_ms);
+}
+
+bool click_label(SdlLvglPort &port, const char *text, unsigned hold_ms = 0) {
+  return click_label_on(port, lv_scr_act(), text, hold_ms);
 }
 
 bool capture_scene(SdlLvglPort &port, const char *scene) {
@@ -316,6 +322,120 @@ bool verify_display_audio(SdlLvglPort &port, lv_obj_t *screen) {
          click_label(port, "English") && click_label(port, "Back to Dashboard") && click_label(port, "Light");
 }
 
+bool wait_for_wifi_label(SdlLvglPort &port, lv_obj_t *screen, const char *label) {
+  for (unsigned attempt = 0; attempt < 20; ++attempt) {
+    if (find_label(screen, label)) {
+      return true;
+    }
+    pump(port, 100);
+  }
+  std::fprintf(stderr, "Wi-Fi label did not appear: %s\n", label);
+  capture_scene(port, "wifi-failure");
+  return false;
+}
+
+unsigned wifi_submission_count = 0;
+bool wifi_submission_matches = true;
+
+void verify_wifi_submission(std::string_view ssid, std::string_view password) {
+  constexpr std::string_view expected_ssids[] = {
+      "HMI-LAB", "HMI-LAB", "Guest-Network", "Guest-Network"};
+  constexpr std::string_view expected_passwords[] = {
+      "incorrect", "starter123", "", ""};
+  wifi_submission_matches &= wifi_submission_count < 4 &&
+      ssid == expected_ssids[wifi_submission_count] &&
+      password == expected_passwords[wifi_submission_count];
+  ++wifi_submission_count;
+}
+
+bool verify_wifi(SdlLvglPort &port, lv_obj_t *screen,
+                 hmi::platform::connectivity::VirtualWifiSta &wifi_port) {
+  using hmi::platform::connectivity::VirtualWifiScenario;
+  auto *modal_layer = lv_layer_top();
+  wifi_submission_count = 0;
+  wifi_submission_matches = true;
+  if (!click_label(port, "Wi-Fi Settings") ||
+      !wait_for_wifi_label(port, screen, "HMI-LAB") || !capture_scene(port, "wifi-list") ||
+      !click_label(port, "HMI-LAB") || !find_label(modal_layer, "Selected network") ||
+      find_label(modal_layer, "SSID") || !click_label_on(port, modal_layer, "Back to list") ||
+      !click_label(port, "HMI-LAB") || !capture_scene(port, "wifi-editor") ||
+      !click_label_on(port, modal_layer, "i") || !send_text(port, "ncorrect")) {
+    std::fputs("Wi-Fi secured network editor did not open or accept input.\n", stderr);
+    return false;
+  }
+
+  // 가상 드라이버의 완료를 미뤄 진행 모달이 터치와 물리 키를 모두 막는 시간을 확보한다.
+  wifi_port.set_scenario(VirtualWifiScenario::connection_timeout);
+  if (!click_label_on(port, modal_layer, "Connect") || wifi_submission_count != 1 ||
+      !find_label(modal_layer, "Connecting to the network.") ||
+      !capture_scene(port, "wifi-connecting")) {
+    std::fputs("Wi-Fi progress overlay did not open.\n", stderr);
+    return false;
+  }
+  if (!click_label_on(port, modal_layer, "Back to list") ||
+      !click_label(port, "Back to Dashboard") || !click_label(port, "Dark") ||
+      !find_label(screen, "Dark") || !click_label_on(port, modal_layer, "i") ||
+      !send_key(port, SDLK_RETURN) || !send_text(port, "blocked") ||
+      wifi_submission_count != 1 || !find_label(modal_layer, "Connecting to the network.")) {
+    std::fputs("Wi-Fi progress overlay did not block input.\n", stderr);
+    return false;
+  }
+  wifi_port.set_scenario(VirtualWifiScenario::normal);
+  if (!wait_for_wifi_label(port, modal_layer, "The password is incorrect.") ||
+      !send_text(port, "starter123") || !click_label_on(port, modal_layer, "Connect") ||
+      wifi_submission_count != 2 ||
+      !wait_for_wifi_label(port, screen, "Network connected and settings saved.") ||
+      !find_label(screen, "IPv4: 192.168.40.42") || !capture_scene(port, "wifi-connected")) {
+    std::fprintf(stderr, "Wi-Fi authentication retry failed after %u submissions.\n",
+                 wifi_submission_count);
+    return false;
+  }
+
+  if (!click_label(port, "Enter network manually") ||
+      !find_label(modal_layer, "Next") || find_label(modal_layer, "Connect") ||
+      !capture_scene(port, "wifi-manual-ssid") ||
+      !send_key(port, SDLK_RETURN) || !find_label(modal_layer, "Next") ||
+      !send_text(port, "Guest-Network") || !click_label_on(port, modal_layer, "Next") ||
+      wifi_submission_count != 2 || find_label(modal_layer, "Next") ||
+      !find_label(modal_layer, "For an open network, leave the password blank.") ||
+      !capture_scene(port, "wifi-manual-password") || !send_key(port, SDLK_RETURN) ||
+      !wait_for_wifi_label(port, screen, "Network connected and settings saved.") ||
+      wifi_submission_count != 3) {
+    std::fprintf(stderr, "Wi-Fi manual connection failed after %u submissions.\n",
+                 wifi_submission_count);
+    return false;
+  }
+  auto *networks_heading = find_label(screen, "Nearby networks");
+  if (!networks_heading) {
+    return false;
+  }
+  // 이미 연결된 SSID는 왼쪽 상태 카드에도 표시되므로 검색 목록에서 행을 찾는다.
+  auto *networks = lv_obj_get_parent(lv_obj_get_parent(networks_heading));
+  if (!click_label_on(port, networks, "Guest-Network") ||
+      !find_label(modal_layer, "This network does not require a password.") ||
+      find_label(modal_layer, "Password") || find_label(modal_layer, "Next") ||
+      !capture_scene(port, "wifi-open-network")) {
+    std::fputs("Wi-Fi open network editor did not open without a password field.\n", stderr);
+    return false;
+  }
+  if (!click_label_on(port, modal_layer, "Connect") ||
+      !wait_for_wifi_label(port, modal_layer, "Connecting to the network.") ||
+      !wait_for_wifi_label(port, screen, "Network connected and settings saved.") ||
+      wifi_submission_count != 4 || !wifi_submission_matches ||
+      !find_label(screen, "IPv4: 192.168.40.42")) {
+    std::fprintf(stderr, "Wi-Fi open network selection failed after %u submissions.\n",
+                 wifi_submission_count);
+    return false;
+  }
+  return click_label(port, "한국어") &&
+         click_label(port, "네트워크 직접 입력") && send_text(port, "Guest-Network") &&
+         click_label_on(port, modal_layer, "다음") &&
+         find_label(modal_layer, "개방형 네트워크라면 비밀번호를 비워 두세요.") &&
+         capture_scene(port, "wifi-manual-ko") &&
+         click_label_on(port, modal_layer, "목록으로") && click_label(port, "English") &&
+         click_label(port, "Back to Dashboard");
+}
+
 bool verify(lv_coord_t width, lv_coord_t height) {
   SdlLvglPort port;
   if (!port.begin("Sample suite interaction test", false, width, height)) {
@@ -324,8 +444,12 @@ bool verify(lv_coord_t width, lv_coord_t height) {
   auto *screen = lv_scr_act();
   {
     hmi::platform::windows::LevelSettingsAdapter settings(port);
+    hmi::platform::connectivity::VirtualWifiSta wifi_port;
+    hmi::platform::connectivity::MemoryWifiStationSettingsStore wifi_store;
+    hmi::connectivity::WifiStaRegistration wifi(wifi_port, wifi_store);
     hmi::samples::suite::SampleSuiteApp app;
-    if (!app.begin({"windows", settings.port()}) || !find_label(screen, "Sample Dashboard") ||
+    if (!app.begin({"windows", settings.port(), &wifi, verify_wifi_submission}) ||
+        !find_label(screen, "Sample Dashboard") ||
         lv_disp_get_hor_res(nullptr) != width || lv_disp_get_ver_res(nullptr) != height ||
         !verify_dashboard_layout(screen) || !capture_scene(port, "dashboard") ||
         !verify_dashboard_theme(port, screen)) {
@@ -347,6 +471,10 @@ bool verify(lv_coord_t width, lv_coord_t height) {
     }
     if (!verify_text_input(port, screen)) {
       std::fputs("Text Input composition, cursor, locale, or review failed.\n", stderr);
+      return false;
+    }
+    if (!verify_wifi(port, screen, wifi_port) || !wifi.snapshot().has_ip) {
+      std::fputs("Wi-Fi navigation, authentication retry or connection failed.\n", stderr);
       return false;
     }
     if (!verify_display_audio(port, screen)) {

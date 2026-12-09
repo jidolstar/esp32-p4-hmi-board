@@ -25,7 +25,7 @@
   "include_dirs": [
     "."
   ],
-  "modules": ["i18n", "settings", "text", "ui"],
+  "modules": ["connectivity", "i18n", "settings", "text", "ui"],
   "hosts": {
     "windows": {
       "enabled": true
@@ -62,7 +62,8 @@
       "hmi_text_input_model",
       "hmi_text_keyboard_layout",
       "hmi_i18n_format",
-      "hmi_settings_level"
+      "hmi_settings_level",
+      "hmi_wifi_sta_registration"
     ]
   }
 }

@@ -97,6 +97,26 @@
       ],
       "data_key": "display_audio",
       "section": "settings"
+    },
+    {
+      "id": "wifi",
+      "dashboard_title_key": "dashboard.card.wifi.title",
+      "title_key": "page.wifi.title",
+      "description_key": "page.wifi.description",
+      "order": 50,
+      "entry": {
+        "header": "pages/wifi/wifi_settings_page.hpp",
+        "type": "hmi::samples::suite::WifiSettingsPage"
+      },
+      "sources": {
+        "common": ["pages/wifi/wifi_settings_page.cpp"],
+        "windows": [],
+        "hmi": []
+      },
+      "capabilities": [],
+      "verification": ["hmi_wifi_sta_registration", "hmi_sample_suite_basic_interaction"],
+      "data_key": "wifi",
+      "section": "settings"
     }
   ]
 }
