@@ -1,9 +1,11 @@
 # ESP32-P4 10.1인치 HMI 프로젝트 작업 지침
 
 - 이 프로젝트는 7인치 JC1060P470C용 `esp32-p4-hmi-board-main` 앱을 10.1인치 JC8012P4A1 계열 보드로 이식한다. Windows 시뮬레이터와 HMI는 동일한 앱·UI 코드를 실행하는 구조를 유지한다.
+- 신규 구현과 이식은 해당 기능의 기존 7인치 동작·안정성·유지보수성을 최소 기준으로 삼는다. 구현 전에 재사용할 코드와 개선할 항목을 확인하고, 공통 인터페이스와 보드별 차이를 검증한다. 7인치 통합 전에는 기존 코드와 공개 계약을 대조하고, 통합 후에는 두 보드에서 동작을 검증한다.
 - 화면과 정책은 `apps/` 또는 `samples/`, 재사용 가능한 계약과 구현은 `modules/`에 둔다. `hosts/windows/`와 `hosts/hmi/`는 선택 프로필을 조립하고, `platform/`은 호스트별 I/O를 구현한다. 물리 장치 구동과 공개 Board API의 책임은 `boards/jc8012p4a1/`에 둔다.
 - 기존 `main` 및 `sample-suite` 프로필과 `profiles/registry.json`, 각 `profile.json`, `page_registry.json`의 소스·설정·자산 선택 방식을 이식 기준으로 삼는다. 프로젝트 코드와 빌드 진입점은 후속 이식 작업에서 도입한다. 스킬에 적힌 명령은 해당 도구와 프로필이 생긴 뒤 적용한다.
 - LCD·터치와 주변장치 차이는 [하드웨어 참고자료](_doc/README.md)의 사양서, 회로도, BSP 예제에서 확인하고, 개발 계획은 [`_plan/`](_plan/README.md)에 둔다.
+- ESP32-P4 드라이버와 주변장치를 구현할 때 [ESP-IDF 공식 자료 활용 스킬](.agents/skills/esp-idf-reference/SKILL.md)을 적용한다. 외부 구현이나 문서에 근거한 코드는 해당 위치의 주석에 버전이 고정된 GitHub 링크와 참고한 동작을 기록한다.
 - Windows 소스나 빌드 입력을 바꿨으면 영향받은 프로필을 `.\tools\project.bat build --host windows --profile <id>`로 빌드한 뒤 같은 프로필에 `check`를 실행한다. HMI 빌드 범위와 실기기 확인은 아래 검증 스킬을 따른다.
 - 자동 작업은 펌웨어 업로드·플래시와 실제 USB 자산 전송 등 연결된 장치에 쓰는 작업을 실행하지 않는다. 빌드와 로컬 검증은 수행하고 실기기 확인 절차는 사용자에게 안내한다.
 
@@ -20,6 +22,7 @@
 | Windows/HMI 공통 UI와 플랫폼 어댑터 | [cross-platform-ui-development](.agents/skills/cross-platform-ui-development/SKILL.md) |
 | 저장소에 개발 계획 작성 | [development-plan-writer](.agents/skills/development-plan-writer/SKILL.md) |
 | 임베디드 메모리, 버퍼, 수명 | [embedded-memory-safety](.agents/skills/embedded-memory-safety/SKILL.md) |
+| ESP32-P4 드라이버·주변장치의 공식 예제, API 검토 및 출처 기록 | [esp-idf-reference](.agents/skills/esp-idf-reference/SKILL.md) |
 | 폰트 생성과 런타임 폰트 | [font-management-guide](.agents/skills/font-management-guide/SKILL.md) |
 | LVGL 줄바꿈·행간·잘림 | [lvgl-multiline-text-layout](.agents/skills/lvgl-multiline-text-layout/SKILL.md) |
 | 컴파일과 실기기 작업의 경계 | [no-direct-upload](.agents/skills/no-direct-upload/SKILL.md) |

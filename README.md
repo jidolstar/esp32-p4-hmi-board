@@ -1,6 +1,6 @@
 # ESP32-P4 10.1인치 HMI
 
-JC8012P4A1 보드와 Windows 시뮬레이터에서 같은 LVGL 샘플을 실행합니다. `sample-suite`의 기본 화면은 가로 1280×800이며, `Tap` 버튼을 누를 때마다 카운터가 증가합니다.
+JC8012P4A1 보드와 Windows 시뮬레이터에서 같은 LVGL 샘플을 실행합니다. Dashboard에서 `Basic`, `UI Basics`, `Text Input`, `Display & Audio`를 열 수 있습니다. 상단 버튼으로 화면 언어를 바꾸고, `Text Input`의 가상 키보드에서 입력 언어를 별도로 선택합니다.
 
 [하드웨어 참고자료](_doc/README.md) · [첫 샘플 이식 계획](_plan/2026-12/20261208_001_Jc8012p4a1SampleBootstrap.md)
 
@@ -37,9 +37,24 @@ $env:PLATFORMIO_CACHE_DIR = 'C:/p4-pio-cache'
 ```
 
 1. 업로드 후 CH340 포트의 시리얼 모니터를 115200으로 열고 필요하면 RESET을 누릅니다. `sample-suite starting (ESP32-P4 rev3)`, `JD9365 ready`, `GSL3680 ready`, `sample-suite ready`를 확인합니다.
-2. 가로 화면에 `HMI Sample`, `Count: 0`, `Tap`이 표시되는지 확인합니다. 버튼 세 번에 `Count: 3`이 되어야 합니다.
-3. 화면 네 모서리와 중앙을 눌러 로그의 `[touch] x=… y=…`가 누른 위치와 일치하는지 확인합니다. 버튼 밖에서는 카운터가 유지되어야 합니다.
-4. 전원을 다시 켠 뒤 화면이 열리고 카운터가 0부터 시작하는지 확인합니다.
+2. 1280×800 가로 Dashboard에서 `Basic`을 엽니다. `Tap` 세 번에 `Count: 3`이 되는지 확인합니다.
+3. 버튼 밖을 눌렀을 때는 카운터가 유지되는지 확인합니다.
+4. Dashboard로 돌아가 `UI Basics`를 엽니다. 누름·길게 누름, 목록 스크롤, 토스트, 대화상자 취소·확인을 확인합니다.
+5. Dashboard에서 `Text Input`을 열고 이름·메모·값을 한글과 영문으로 입력합니다. 입력 위치를 터치해 커서를 옮기고 글자 삭제, 입력 내용 수정, 검토와 확인을 검사합니다. Windows에서는 PC 키보드와 IME로도 입력할 수 있습니다.
+6. Dashboard에서 `Basic`을 다시 열고 카운터가 0부터 시작하는지 확인합니다. 전원을 다시 켜면 Dashboard가 먼저 표시됩니다.
+7. `Display & Audio`에서 밝기·음량 변경, 스피커 미리 듣기와 재부팅 후 설정 복원을 확인합니다. [화면과 음량 검증 항목](_plan/2026-12/20261209_002_DisplayAudioPort.md)
+
+### 공통 문구와 글꼴
+
+Windows와 HMI는 같은 한·영 카탈로그와 내장 글꼴을 사용합니다. 한글 완성형과 기본 영문·숫자·기호 입력에 필요한 글꼴을 펌웨어에 포함합니다. 기본 빌드는 저장소에 포함된 생성물을 사용합니다.
+
+문구나 글꼴 범위를 바꾼 경우 Node.js와 npm이 설치된 환경에서 `.\samples_generate_fonts.bat`를 실행합니다. 이 배치는 프로젝트의 Python 가상 환경을 사용하고 카탈로그, 고정 글꼴, 사용자 글꼴을 다시 생성합니다. 생성 결과의 검증은 `.\samples_generate_fonts.bat --check`로 실행합니다. [글꼴 도구](tools/assets/typography/README.md) · [원본 글꼴과 라이선스](tools/assets/typography/source/pyeojin-gothic/README.md)
+
+### 화면 스타일
+
+공통 상단바와 3열 Dashboard 카드는 7인치 샘플의 구성을 따릅니다. 상단바의 `Dark` 또는 `다크`를 누르면 다크 모드로, `Light` 또는 `라이트`를 누르면 라이트 모드로 바뀝니다. 페이지를 이동해도 선택한 모드를 유지하며, 다음 부팅은 라이트로 시작합니다.
+
+색상과 모서리 반경은 [샘플 테마 값](samples/suite/ui/theme_tokens.hpp)에 두고, 버튼·카드·대화상자는 [공통 LVGL 테마](modules/ui/include/hmi/ui/theme.hpp)를 적용합니다. 페이지의 배치와 줄바꿈은 부모 영역을 기준으로 계산합니다. [LVGL 스타일](https://lvgl.io/docs/open/8.4/overview/style) · [LVGL Flex](https://lvgl.io/docs/open/8.4/layouts/flex)
 
 ## 프로젝트 구조
 

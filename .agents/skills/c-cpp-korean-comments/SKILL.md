@@ -18,6 +18,7 @@ Use this skill to keep C/C++ comments helpful, accurate, and lightweight. Prefer
 - Prefer Doxygen-style block comments for public classes and public methods in headers.
 - Prefer short `//` comments inside `.cpp` files for complex blocks, performance tradeoffs, or surprising constraints.
 - Keep wording concrete: name who owns what, who may call what, and what must not leak across boundaries.
+- 외부 자료가 구현 판단의 근거라면 해당 블록 옆에 버전 태그나 커밋의 GitHub 파일 링크와 참고한 함수·동작을 적는다. 원본을 프로젝트에 맞게 변경한 부분도 함께 설명한다. 여러 함수가 같은 근거를 공유하면 대표 주석을 한 곳에 둔다. ESP-IDF 자료 선택과 검증은 [esp-idf-reference](../esp-idf-reference/SKILL.md)를 따른다.
 
 ## Header Comments
 
