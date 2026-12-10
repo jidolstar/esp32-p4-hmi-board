@@ -6,6 +6,10 @@
 #include <esp_log.h>
 
 #include "board.hpp"
+#if HMI_SD_WIFI_PROBE
+#include <Arduino.h>
+#include "diagnostics/sd_wifi/probe.hpp"
+#endif
 
 namespace hmi::platform::embedded {
 namespace {
@@ -13,6 +17,11 @@ using boards::jc8012p4a1::CreateFileResult;
 using storage::StorageOperation;
 using storage::StorageResult;
 using storage::StorageSnapshot;
+
+#if HMI_SD_WIFI_PROBE
+constexpr std::uint32_t kProbeBaseline = 0x100;
+constexpr std::uint32_t kProbeMatrix = 0x101;
+#endif
 
 bool verify_file(boards::jc8012p4a1::Storage &card) noexcept {
   constexpr std::array<std::uint8_t, 8> payload{'H', 'M', 'I', 0, 'S', 'D', 0xA5, 0x5A};
@@ -52,14 +61,88 @@ bool BoardStorageAccess::begin() noexcept {
 }
 
 bool BoardStorageAccess::request(StorageOperation operation) noexcept {
-  if (!task_ || snapshot().result == StorageResult::busy) {
+  const auto current = snapshot();
+  if (!task_ || current.result == StorageResult::busy ||
+      (current.usb_active && operation != StorageOperation::reclaim_usb) ||
+      (!current.usb_active && operation == StorageOperation::reclaim_usb)) {
     return false;
   }
-  publish({0, 0, StorageResult::busy});
+  publish({0, 0, StorageResult::busy, current.usb_active});
   // 제출자는 LVGL 태스크 하나다. 완료 전에는 새 요청을 받지 않는다.
   xTaskNotify(task_, static_cast<std::uint32_t>(operation), eSetValueWithOverwrite);
   return true;
 }
+
+#if HMI_SD_WIFI_PROBE
+bool BoardStorageAccess::request_probe(bool matrix) noexcept {
+  const auto current = snapshot();
+  if (!task_ || current.result == StorageResult::busy || current.usb_active) {
+    return false;
+  }
+  publish({0, 0, StorageResult::busy});
+  xTaskNotify(task_, matrix ? kProbeMatrix : kProbeBaseline, eSetValueWithOverwrite);
+  return true;
+}
+
+void BoardStorageAccess::run_probe(bool matrix) noexcept {
+  using namespace hmi::diagnostics::sd_wifi;
+  const struct {
+    const char *name;
+    CardOptions options;
+  } cases[] = {
+      {"normal", {20000, 4, false, true}},
+      {"fat-guard", {20000, 4, true, true}},
+      {"slow", {10000, 4, false, true}},
+      {"one-bit", {10000, 1, false, true}},
+  };
+  const unsigned case_count = matrix ? std::size(cases) : 1;
+  const unsigned repeats = matrix ? 2 : 3;
+  unsigned successes[std::size(cases)]{};
+  unsigned cutoffs[std::size(cases)]{};
+  // 회차마다 조건을 바꿔 온도·트래픽 변화가 한 조건에만 집중되는 것을 줄인다.
+  for (unsigned round = 1; round <= repeats; ++round) {
+    for (unsigned index = 0; index < case_count; ++index) {
+      const auto &test = cases[index];
+      card_options = test.options;
+      Serial.printf("[sd-probe] case=%s round=%u width=%u max_khz=%lu\n", test.name, round,
+                    static_cast<unsigned>(card_options.width),
+                    static_cast<unsigned long>(card_options.max_khz));
+      const auto started = millis();
+      begin_bus_sample();
+      const auto result = run(StorageOperation::inspect);
+      const auto stats = end_bus_sample();
+      const char *outcome = result.result == StorageResult::ready ? "ok" :
+                            result.result == StorageResult::mount_failed ? "mount-failed" : "io-failed";
+      if (stats.guard_budget_exceeded) {
+        outcome = "guard-budget";
+        ++cutoffs[index];
+      } else if (result.result == StorageResult::ready) {
+        ++successes[index];
+      }
+      Serial.printf("[sd-probe] case=%s round=%u result=%s ms=%lu sd_cmds=%lu "
+                    "hosted_slot=%u hosted_cmds=%lu switches=%lu total=%llu free=%llu\n",
+                    test.name, round, outcome, millis() - started,
+                    static_cast<unsigned long>(stats.sd_commands), static_cast<unsigned>(stats.hosted_slot),
+                    static_cast<unsigned long>(stats.hosted_commands),
+                    static_cast<unsigned long>(stats.slot_switches),
+                    static_cast<unsigned long long>(result.total_bytes),
+                    static_cast<unsigned long long>(result.free_bytes));
+      if (stats.data_errors) {
+        Serial.printf("[sd-probe] sd_errors=%lu first_cmd=%lu err=0x%x response=0x%08lx elapsed_us=%lu\n",
+                      static_cast<unsigned long>(stats.data_errors),
+                      static_cast<unsigned long>(stats.first_opcode), stats.first_error,
+                      static_cast<unsigned long>(stats.first_response),
+                      static_cast<unsigned long>(stats.first_elapsed_us));
+      }
+    }
+  }
+  card_options = {};
+  for (unsigned index = 0; index < case_count; ++index) {
+    Serial.printf("[sd-probe] summary case=%s ok=%u/%u guard_budget=%u\n", cases[index].name,
+                  successes[index], repeats, cutoffs[index]);
+  }
+}
+#endif
 
 StorageSnapshot BoardStorageAccess::snapshot() const noexcept {
   taskENTER_CRITICAL(&snapshot_lock_);
@@ -79,20 +162,64 @@ void BoardStorageAccess::worker_entry(void *context) {
 }
 
 void BoardStorageAccess::worker() noexcept {
+  StorageSnapshot current{};
   for (;;) {
     std::uint32_t command = 0;
-    if (xTaskNotifyWait(0, 0, &command, portMAX_DELAY) == pdTRUE) {
-      publish(run(static_cast<StorageOperation>(command)));
+    const auto wait = current.usb_active ? pdMS_TO_TICKS(100) : portMAX_DELAY;
+    if (xTaskNotifyWait(0, 0, &command, wait) == pdTRUE) {
+#if HMI_SD_WIFI_PROBE
+      if (command == kProbeBaseline || command == kProbeMatrix) {
+        run_probe(command == kProbeMatrix);
+        publish(current);
+        continue;
+      }
+#endif
+      current = run(static_cast<StorageOperation>(command));
+      publish(current);
+    } else if (current.usb_active) {
+      const auto usb = board_.storage_usb_status();
+      // UI 요청을 받아 busy를 게시한 직후에는 완료 전까지 그 상태를 덮지 않는다.
+      taskENTER_CRITICAL(&snapshot_lock_);
+      if (snapshot_.result != StorageResult::busy) {
+        current.usb_can_release = usb.can_release;
+        current.usb_io_failed = usb.io_failed;
+        snapshot_ = current;
+      }
+      taskEXIT_CRITICAL(&snapshot_lock_);
     }
   }
 }
 
 StorageSnapshot BoardStorageAccess::run(StorageOperation operation) noexcept {
+  using boards::jc8012p4a1::StorageUsbRelease;
+  using boards::jc8012p4a1::StorageUsbStart;
+  if (operation == StorageOperation::expose_usb) {
+    switch (board_.expose_storage_usb()) {
+      case StorageUsbStart::ready: {
+        const auto usb = board_.storage_usb_status();
+        return {0, 0, StorageResult::usb_shared, true, usb.can_release, usb.io_failed};
+      }
+      case StorageUsbStart::card_failed: return {0, 0, StorageResult::mount_failed};
+      case StorageUsbStart::usb_failed: return {0, 0, StorageResult::usb_failed};
+    }
+  }
+  if (operation == StorageOperation::reclaim_usb) {
+    const auto released = board_.reclaim_storage_usb();
+    if (released == StorageUsbRelease::host_busy || released == StorageUsbRelease::draining) {
+      const auto usb = board_.storage_usb_status();
+      return {0, 0, StorageResult::usb_shared, true, usb.can_release, usb.io_failed};
+    }
+    if (released == StorageUsbRelease::release_failed) {
+      return {0, 0, StorageResult::io_failed};
+    }
+    // 성공하면 새 FAT 마운트로 용량을 다시 확인하고 파일 접근을 복구한다.
+    operation = StorageOperation::inspect;
+  }
   if (!board_.begin_storage()) {
     return {0, 0, StorageResult::mount_failed};
   }
   auto &card = board_.storage();
-  const auto status = card.status();
+  const auto status = card.check_capacity();
   StorageResult result = status.mounted ? StorageResult::ready : StorageResult::io_failed;
   if (status.mounted && operation == StorageOperation::verify_file) {
     result = verify_file(card) ? StorageResult::verified : StorageResult::io_failed;

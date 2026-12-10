@@ -8,7 +8,7 @@
 
 7인치 `boards/jc1060p470c/`가 후속으로 이 저장소에 들어온다는 전제로 첫 샘플부터 설계한다. `sample-suite`의 앱·페이지·레지스트리는 한 벌로 유지한다. 현재 10.1인치 보드와 Windows에서 샘플 개발을 진행하고, 7인치 패키지가 들어오면 같은 샘플을 7인치 대상으로도 빌드·검증한다.
 
-- `main10` 작업 트리의 `samples/suite/page_registry.json`에는 `basic`, `ui-basics`, `text-input`, `display-audio`, `wifi`, `sd-storage`가 등록돼 있다. V3 실기기 기본 구동과 `display-audio`, `wifi` 인수가 끝났다. `sd-storage` 기본 이식은 로컬 검증을 마쳤고 V3 확인을 기다린다.
+- `main10` 작업 트리의 `samples/suite/page_registry.json`에는 `basic`, `ui-basics`, `text-input`, `display-audio`, `wifi`, `sd-storage`가 등록돼 있다. V3 실기기 기본 구동과 `display-audio`, `wifi` 인수가 끝났다. `sd-storage`의 V3 읽기·쓰기와 고속 USB MSC 인식을 확인했다. 카드 재삽입 복구와 PC 파일 복사·안전 제거·반환 확인이 남았다.
 - 7인치판의 기준은 형제 프로젝트 `../esp32-p4-hmi-board-main/`의 `samples/suite/page_registry.json`, `samples/suite/profile.json`, `_plan/2026-11/20261108_001_PageByPageDevelopmentRoadmap.md`다. 가져오는 단위마다 원본 경로와 필요한 계약을 기록한다. 기존 10인치 검증 근거는 [첫 샘플 이식 계획](20261208_001_Jc8012p4a1SampleBootstrap.md)을 따른다.
 
 ## 2. 이식 범위와 역할

@@ -117,4 +117,12 @@ bool Board::begin_storage() noexcept {
 
 bool Board::end_storage() noexcept { return storage_.end(); }
 
+StorageUsbStart Board::expose_storage_usb() noexcept {
+  return runtime_ ? storage_.expose_usb() : StorageUsbStart::card_failed;
+}
+
+StorageUsbRelease Board::reclaim_storage_usb() noexcept { return storage_.reclaim_usb(); }
+
+StorageUsbStatus Board::storage_usb_status() const noexcept { return storage_.usb_status(); }
+
 }  // namespace hmi::boards::jc8012p4a1

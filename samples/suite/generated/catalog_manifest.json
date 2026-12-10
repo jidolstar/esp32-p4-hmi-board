@@ -1,5 +1,5 @@
 {
-  "content_hash": "bacb5fad1ce2e025e5cfa34626f4deccd15f77a0e2b3dcd0fa4771ff5604ef5b",
+  "content_hash": "06f79e25af2753582d65c3510340a68115bc9d4eb0bdfe09caeaf8829ae46e26",
   "cpp_namespace": "hmi::samples::suite::generated",
   "entries": [
     {
@@ -228,7 +228,17 @@
       "role": "page_title"
     },
     {
+      "key": "sd_storage.action.expose",
+      "placeholders": [],
+      "role": "control"
+    },
+    {
       "key": "sd_storage.action.inspect",
+      "placeholders": [],
+      "role": "control"
+    },
+    {
+      "key": "sd_storage.action.reclaim",
       "placeholders": [],
       "role": "control"
     },
@@ -294,6 +304,26 @@
       "key": "sd_storage.status.unavailable",
       "placeholders": [],
       "role": "error"
+    },
+    {
+      "key": "sd_storage.status.usb_eject",
+      "placeholders": [],
+      "role": "status"
+    },
+    {
+      "key": "sd_storage.status.usb_failed",
+      "placeholders": [],
+      "role": "error"
+    },
+    {
+      "key": "sd_storage.status.usb_io_failed",
+      "placeholders": [],
+      "role": "error"
+    },
+    {
+      "key": "sd_storage.status.usb_shared",
+      "placeholders": [],
+      "role": "status"
     },
     {
       "key": "sd_storage.status.verified",
@@ -831,11 +861,11 @@
   "owner_id": "sample-suite",
   "schema_version": 1,
   "sources": {
-    "i18n/catalog.json": "e6b7aec4af6fb6f1a603a8858ee77742031952718c9aa6a0f7b3eaa6b0972ae3",
-    "i18n/en.yaml": "c081cc02f9efe926731978b71dff6817a6db5fd5af2e1a99c726fd10043f130b",
-    "i18n/ko.yaml": "2f0419329ee9276b94046d5b84138b9bcc9478d277dda0026f9e041fdbf15bc1",
-    "i18n/typography.yaml": "1becf96dd3bdd59ef4b3883679f5874e9ad99f6ca0d52d3b9011995525afe80e"
+    "i18n/catalog.json": "a8f1c4ab37d141bb82900c13f75b72107c548b3893ef9aeef4d98f19aff9ab04",
+    "i18n/en.yaml": "1443de2bb530d7445d0dc6babf8537c93eab759452f9f9f2eb95e14ff8e15e12",
+    "i18n/ko.yaml": "f98fcb1062d9b9d38d3e3b0271ceb64949a414bec7795f4e44a5ee1656fc13a8",
+    "i18n/typography.yaml": "8c190a180df2e0deae0d788503f61a8872287bcb95bd42bc14bca641df31fe8e"
   },
   "symbol_prefix": "hmi_sample_suite",
-  "text_count": 148
+  "text_count": 154
 }

@@ -469,6 +469,29 @@ bool verify_storage(SdlLvglPort &port, lv_obj_t *screen,
       !click_label(port, "English")) {
     return false;
   }
+  card.set_usb_host_connected(true);
+  if (!click_label(port, "Share SD with PC") ||
+      !find_label(screen, "SD is shared with the PC. Safely eject it on the PC before returning it to HMI.") ||
+      !capture_scene(port, "sd-storage-usb")) {
+    return false;
+  }
+  for (const auto *caption : {"Return SD to HMI", "Test read and write", "Check card"}) {
+    auto *label = find_label(screen, caption);
+    if (!label || !lv_obj_has_state(lv_obj_get_parent(label), LV_STATE_DISABLED)) {
+      return false;
+    }
+  }
+  if (!click_label(port, "Back to Dashboard") || !click_label(port, "SD Storage") ||
+      !find_label(screen, "Return SD to HMI")) {
+    return false;
+  }
+  card.set_usb_host_connected(false);
+  pump(port, 150);
+  if (!click_label(port, "Return SD to HMI") || !find_label(screen, "Total: 32.0 GiB") ||
+      !click_label(port, "Test read and write") ||
+      !find_label(screen, "File read and write verified.")) {
+    return false;
+  }
   card.set_inserted(false);
   return click_label(port, "Check card") &&
          find_label(screen, "Could not mount the card. Insert a FAT-formatted card and check again.") &&

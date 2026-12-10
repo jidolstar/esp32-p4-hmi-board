@@ -43,6 +43,7 @@ $env:PLATFORMIO_CACHE_DIR = 'C:/p4-pio-cache'
 5. Dashboard에서 `Text Input`을 열고 이름·메모·값을 한글과 영문으로 입력합니다. 입력 위치를 터치해 커서를 옮기고 글자 삭제, 입력 내용 수정, 검토와 확인을 검사합니다. Windows에서는 PC 키보드와 IME로도 입력할 수 있습니다.
 6. Dashboard에서 `Basic`을 다시 열고 카운터가 0부터 시작하는지 확인합니다. 전원을 다시 켜면 Dashboard가 먼저 표시됩니다.
 7. `Display & Audio`에서 밝기·음량 변경, 스피커 미리 듣기와 재부팅 후 설정 복원을 확인합니다. [화면과 음량 검증 항목](_plan/2026-12/20261209_002_DisplayAudioPort.md)
+8. **SD 저장소**에서 카드 용량과 읽기·쓰기 검사를 확인합니다. PC에서 SD를 사용하려면 고속 Type-C **USB P4**에 데이터 케이블을 연결하고 **PC에 SD 공유**를 누릅니다. Windows에서 드라이브를 안전하게 꺼낸 뒤 **HMI로 SD 반환**을 누르면 HMI에서 카드를 다시 확인할 수 있습니다. 업로드와 시리얼 로그는 CH340이 연결된 **USB UART0 P4**를 사용합니다. [SD 저장소와 USB MSC 검증 항목](_plan/2026-12/20261209_004_SdStoragePort.md)
 
 ### 공통 문구와 글꼴
 

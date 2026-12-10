@@ -148,3 +148,9 @@ roles:
   sd_storage.status.unavailable: error
   sd_storage.capacity.total: body
   sd_storage.capacity.free: body
+  sd_storage.action.expose: control
+  sd_storage.action.reclaim: control
+  sd_storage.status.usb_shared: status
+  sd_storage.status.usb_eject: status
+  sd_storage.status.usb_failed: error
+  sd_storage.status.usb_io_failed: error

@@ -63,7 +63,8 @@
       "hmi_text_keyboard_layout",
       "hmi_i18n_format",
       "hmi_settings_level",
-      "hmi_wifi_sta_registration"
+      "hmi_wifi_sta_registration",
+      "hmi_msc_sector_transfer"
     ]
   }
 }

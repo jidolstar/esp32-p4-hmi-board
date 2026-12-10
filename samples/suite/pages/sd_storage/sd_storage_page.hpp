@@ -27,6 +27,7 @@ class SdStoragePage final : public SamplePage {
   lv_obj_t *free_ = nullptr;
   lv_obj_t *inspect_ = nullptr;
   lv_obj_t *verify_ = nullptr;
+  lv_obj_t *usb_ = nullptr;
   lv_timer_t *timer_ = nullptr;
 };
 

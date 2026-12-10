@@ -31,6 +31,11 @@ class Board {
   /** Board가 보유한 파일 서비스다. 파일 접근을 마친 뒤 마운트를 해제한다. */
   Storage &storage() noexcept { return storage_; }
 
+  /** SD의 USB 노출과 회수는 마운트 작업과 같은 태스크에서 호출한다. */
+  StorageUsbStart expose_storage_usb() noexcept;
+  StorageUsbRelease reclaim_storage_usb() noexcept;
+  [[nodiscard]] StorageUsbStatus storage_usb_status() const noexcept;
+
  private:
   struct Runtime;
   std::unique_ptr<Runtime> runtime_;

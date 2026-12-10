@@ -27,6 +27,35 @@ hmi::connectivity::WifiStaRegistration wifi(wifi_port, wifi_store);
 hmi::profiles::generated::SelectedProfileApp app;
 bool running = false;
 
+#if HMI_SD_WIFI_PROBE
+#if !HMI_PROFILE_HAS_STORAGE || !HMI_PROFILE_HAS_CONNECTIVITY || defined(HMI_WIFI_BRINGUP_PROBE) || defined(HMI_WIFI_SERIAL_CREDENTIALS)
+#error SD/Wi-Fi comparison requires storage and Hosted without the other Wi-Fi probes
+#endif
+bool sd_probe_running = false;
+
+void poll_sd_probe() {
+  if (sd_probe_running && storage.snapshot().result != hmi::storage::StorageResult::busy) {
+    sd_probe_running = false;
+    Serial.printf("[sd-probe] finished wifi_ip=%u\n", static_cast<unsigned>(wifi.snapshot().has_ip));
+  }
+  if (!Serial.available()) {
+    return;
+  }
+  const int command = Serial.read();
+  if (command == '?' || command == 'h') {
+    Serial.println("[sd-probe] UART: d=normal x3, m=matrix x2, ?=help");
+  }
+  if (command == 'd' || command == 'm') {
+    if (!storage.request_probe(command == 'm')) {
+      Serial.println("[sd-probe] unavailable: finish the current SD operation or return SD from USB");
+      return;
+    }
+    sd_probe_running = true;
+    Serial.printf("[sd-probe] requested=%c time_ms=%lu wifi_ip=%u\n", command, millis(),
+                  static_cast<unsigned>(wifi.snapshot().has_ip));
+  }
+}
+#endif
 }  // namespace
 
 void setup() {
@@ -44,6 +73,18 @@ void setup() {
     context.storage = &storage;
   }
 #endif
+#if HMI_SD_WIFI_PROBE
+  if (board_ready && storage.request_probe(false)) {
+    Serial.println("[sd-probe] stage=before-wifi expected_hosted_slot=0");
+    // 앱의 첫 LVGL 타이머가 저장된 Wi-Fi를 복원하기 전에 같은 저장소 작업을 실행한다.
+    while (storage.snapshot().result == hmi::storage::StorageResult::busy) {
+      board.tick();
+      delay(5);
+    }
+    Serial.println("[sd-probe] baseline finished; starting sample-suite");
+  }
+  Serial.println("[sd-probe] UART: d=normal x3, m=matrix x2, ?=help");
+#endif
   running = board_ready && app.begin(context);
   Serial.printf("[hmi] %s %s\n", hmi::profiles::generated::kSelectedProfileId,
                 running ? "ready" : "startup failed");
@@ -51,6 +92,9 @@ void setup() {
 
 void loop() {
   if (running) {
+#if HMI_SD_WIFI_PROBE
+    poll_sd_probe();
+#endif
     board.tick();
   }
   delay(5);

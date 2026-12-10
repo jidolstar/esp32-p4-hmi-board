@@ -21,12 +21,19 @@ class BoardStorageAccess final : public storage::StorageAccessPort {
   bool begin() noexcept;
   bool request(storage::StorageOperation operation) noexcept override;
   [[nodiscard]] storage::StorageSnapshot snapshot() const noexcept override;
+#if HMI_SD_WIFI_PROBE
+  /** UART 진단도 같은 작업 태스크와 파일·USB 배타 조건을 사용한다. */
+  bool request_probe(bool matrix) noexcept;
+#endif
 
  private:
   static void worker_entry(void *context);
   void worker() noexcept;
   storage::StorageSnapshot run(storage::StorageOperation operation) noexcept;
   void publish(storage::StorageSnapshot snapshot) noexcept;
+#if HMI_SD_WIFI_PROBE
+  void run_probe(bool matrix) noexcept;
+#endif
 
   boards::jc8012p4a1::Board &board_;
   TaskHandle_t task_ = nullptr;

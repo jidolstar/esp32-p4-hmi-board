@@ -22,6 +22,8 @@ TextId status_text(StorageResult result) {
     case StorageResult::mount_failed: return TextId::sd_storage_status_mount_failed;
     case StorageResult::io_failed: return TextId::sd_storage_status_io_failed;
     case StorageResult::unavailable: return TextId::sd_storage_status_unavailable;
+    case StorageResult::usb_shared: return TextId::sd_storage_status_usb_shared;
+    case StorageResult::usb_failed: return TextId::sd_storage_status_usb_failed;
   }
   return TextId::sd_storage_status_unavailable;
 }
@@ -111,11 +113,17 @@ bool SdStoragePage::mount(lv_obj_t *parent, const PageContext &context) {
   lv_obj_set_flex_flow(actions, LV_FLEX_FLOW_ROW_WRAP);
   inspect_ = make_button(actions, theme, ButtonVariant::kSecondary);
   verify_ = make_button(actions, theme, ButtonVariant::kPrimary);
+  usb_ = make_button(actions, theme, ButtonVariant::kSecondary);
   lv_obj_add_event_cb(inspect_, [](lv_event_t *event) {
     static_cast<SdStoragePage *>(lv_event_get_user_data(event))->request(StorageOperation::inspect);
   }, LV_EVENT_CLICKED, this);
   lv_obj_add_event_cb(verify_, [](lv_event_t *event) {
     static_cast<SdStoragePage *>(lv_event_get_user_data(event))->request(StorageOperation::verify_file);
+  }, LV_EVENT_CLICKED, this);
+  lv_obj_add_event_cb(usb_, [](lv_event_t *event) {
+    auto &page = *static_cast<SdStoragePage *>(lv_event_get_user_data(event));
+    page.request(page.snapshot_.usb_active ? StorageOperation::reclaim_usb
+                                          : StorageOperation::expose_usb);
   }, LV_EVENT_CLICKED, this);
 
   timer_ = lv_timer_create([](lv_timer_t *timer) {
@@ -148,14 +156,27 @@ void SdStoragePage::refresh() {
   const auto next = storage_ ? storage_->snapshot()
                              : storage::StorageSnapshot{0, 0, StorageResult::unavailable};
   if (next.result != snapshot_.result || next.total_bytes != snapshot_.total_bytes ||
-      next.free_bytes != snapshot_.free_bytes) {
+      next.free_bytes != snapshot_.free_bytes || next.usb_active != snapshot_.usb_active ||
+      next.usb_can_release != snapshot_.usb_can_release ||
+      next.usb_io_failed != snapshot_.usb_io_failed) {
     snapshot_ = next;
     render();
   }
 }
 
 void SdStoragePage::render() {
-  suite_text::label(status_, locale_, status_text(snapshot_.result));
+  auto status = status_text(snapshot_.result);
+  if (snapshot_.result == StorageResult::usb_shared) {
+    if (snapshot_.usb_io_failed) {
+      status = TextId::sd_storage_status_usb_io_failed;
+    } else if (!snapshot_.usb_can_release) {
+      status = TextId::sd_storage_status_usb_eject;
+    }
+  }
+  suite_text::label(status_, locale_, status);
+  suite_text::label(lv_obj_get_child(usb_, 0), locale_,
+                    snapshot_.usb_active ? TextId::sd_storage_action_reclaim
+                                         : TextId::sd_storage_action_expose);
   const bool has_capacity = snapshot_.total_bytes != 0;
   for (auto *label : {total_, free_}) {
     if (has_capacity) {
@@ -170,8 +191,10 @@ void SdStoragePage::render() {
   }
   const bool available = storage_ && snapshot_.result != StorageResult::busy &&
                          snapshot_.result != StorageResult::unavailable;
-  set_enabled(inspect_, available);
-  set_enabled(verify_, available && has_capacity);
+  set_enabled(inspect_, available && !snapshot_.usb_active);
+  set_enabled(verify_, available && !snapshot_.usb_active && has_capacity);
+  set_enabled(usb_, available &&
+                   (snapshot_.usb_active ? snapshot_.usb_can_release : has_capacity));
 }
 
 }  // namespace hmi::samples::suite

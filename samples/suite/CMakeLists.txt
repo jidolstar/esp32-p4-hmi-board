@@ -24,3 +24,5 @@ add_suite_module_test(hmi_wifi_sta_registration modules/connectivity/tests/wifi_
 target_sources(hmi_wifi_sta_registration PRIVATE
   "${PROJECT_SOURCE_DIR}/platform/windows/connectivity/virtual_wifi_sta.cpp")
 target_include_directories(hmi_wifi_sta_registration PRIVATE "${PROJECT_SOURCE_DIR}/platform/windows")
+
+add_suite_module_test(hmi_msc_sector_transfer boards/jc8012p4a1/tests/msc_sector_transfer_test.cpp)

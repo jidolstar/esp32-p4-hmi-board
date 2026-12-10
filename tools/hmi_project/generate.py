@@ -11,7 +11,7 @@ from pathlib import Path
 from .manifest import Profile, ProfileRegistry, SUPPORTED_HOSTS
 from .pages import check_page_source_isolation, load_page_registry
 
-GENERATOR_VERSION = 36
+GENERATOR_VERSION = 39
 
 # ESP32-P4의 슬롯 0(TF)과 슬롯 1(Hosted)이 쓰는 공통 SDK 경계.
 JC8012P4A1_SDMMC_WRAPPERS = (
@@ -77,6 +77,7 @@ BOARD_INPUTS = {
             "boards/jc8012p4a1/internal/vendor/touch/esp_lcd_touch.c",
             "boards/jc8012p4a1/internal/vendor/touch/gsl_point_id.c",
         ),
+        "storage_sources": ("boards/jc8012p4a1/internal/usb_msc_driver.cpp",),
         "include_dirs": ("boards/jc8012p4a1",),
     }
 }
@@ -209,6 +210,8 @@ def resolve_profile_inputs(
                 "unsupported-board", f"generator has no input map for board '{board_id}'"
             )
         board_sources.extend(BOARD_INPUTS[board_id]["sources"])
+        if "storage" in profile.data["modules"]:
+            board_sources.extend(BOARD_INPUTS[board_id].get("storage_sources", ()))
         board_include_dirs.extend(BOARD_INPUTS[board_id]["include_dirs"])
 
     all_sources = _unique(
