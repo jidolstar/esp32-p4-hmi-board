@@ -137,6 +137,26 @@
       "verification": ["hmi_sample_suite_basic_interaction"],
       "data_key": "sd_storage",
       "section": "settings"
+    },
+    {
+      "id": "date-time",
+      "dashboard_title_key": "dashboard.card.date_time.title",
+      "title_key": "page.date_time.title",
+      "description_key": "page.date_time.description",
+      "order": 70,
+      "entry": {
+        "header": "pages/date_time/date_time_page.hpp",
+        "type": "hmi::samples::suite::DateTimePage"
+      },
+      "sources": {
+        "common": ["pages/date_time/date_time_page.cpp"],
+        "windows": [],
+        "hmi": []
+      },
+      "capabilities": [],
+      "verification": ["hmi_sample_suite_basic_interaction", "hmi_date_time", "hmi_time_sync_controller"],
+      "data_key": "date_time",
+      "section": "settings"
     }
   ]
 }

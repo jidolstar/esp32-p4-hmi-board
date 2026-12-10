@@ -18,6 +18,9 @@ constexpr hmi::audio::PreviewClip kPreview{kVolumePreview,
 }  // namespace
 
 SampleSuiteApp::~SampleSuiteApp() {
+  if (time_timer_) {
+    lv_timer_del(time_timer_);
+  }
   if (wifi_timer_) {
     lv_timer_del(wifi_timer_);
   }
@@ -125,6 +128,26 @@ bool SampleSuiteApp::begin(const profiles::AppContext &context) {
       return false;
     }
   }
+  if (context.time_ports) {
+    auto time_ports = *context.time_ports;
+    time_ports.update = hmi::time::date_time_model_sink(time_model_);
+    const auto now = lv_tick_get();
+    time_model_.begin(now);
+    hmi::time::TimeSyncPolicy policy;
+    policy.update_rtc_from_network = time_ports.rtc.write != nullptr;
+    if (!time_controller_.begin(time_ports, now, policy)) {
+      return false;
+    }
+    time_timer_ = lv_timer_create([](lv_timer_t *timer) {
+      auto &app = *static_cast<SampleSuiteApp *>(timer->user_data);
+      const auto tick = lv_tick_get();
+      app.time_controller_.tick(tick);
+      app.time_model_.tick(tick);
+    }, 100, this);
+    if (!time_timer_) {
+      return false;
+    }
+  }
   return dashboard_.mount(root_, locale_, theme_, generated::page_descriptors(),
                           generated::page_descriptor_count(), on_select, this);
 }
@@ -229,7 +252,8 @@ void SampleSuiteApp::open_page(const PageDescriptor &descriptor) {
   lv_obj_clear_flag(page_shell_, LV_OBJ_FLAG_SCROLLABLE);
 
   if (!page_->mount(page_shell_,
-                    {locale_, &theme_, &levels_, wifi_registration_, wifi_input_trace_, storage_})) {
+                    {locale_, &theme_, &levels_, wifi_registration_, wifi_input_trace_, storage_,
+                     time_timer_ ? &time_runtime_ : nullptr})) {
     close_page();
     dashboard_.set_visible(true);
     return;

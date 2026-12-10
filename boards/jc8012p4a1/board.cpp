@@ -8,16 +8,19 @@
 #include "internal/audio_preview.hpp"
 #include "internal/mipi_dsi_display.hpp"
 #include "internal/touch_controller.hpp"
+#if HMI_PROFILE_HAS_TIME
+#include "internal/rx8025t.hpp"
+#endif
 
 namespace hmi::boards::jc8012p4a1 {
 namespace {
 
-/** 터치와 코덱이 빌려 쓰는 버스다. 연결 장치들이 먼저 해제된다. */
+/** 터치, 코덱, RTC가 빌려 쓰는 버스다. 연결 장치들이 먼저 해제된다. */
 struct ControlBus {
   i2c_master_bus_handle_t handle = nullptr;
 
   esp_err_t begin() {
-    // 제조사 회로도에서 터치와 ES8311은 GPIO7/8을 공유한다.
+    // 제조사 회로도에서 터치, ES8311, RX8025T는 GPIO7/8을 공유한다.
     i2c_master_bus_config_t config{};
     config.i2c_port = I2C_NUM_0;
     config.sda_io_num = GPIO_NUM_7;
@@ -43,6 +46,9 @@ struct Board::Runtime {
   internal::TouchController touch;
   internal::LvglPort ui{display, touch};
   internal::AudioPreview audio;
+#if HMI_PROFILE_HAS_TIME
+  internal::Rx8025t rtc;
+#endif
 };
 
 Board::Board() = default;
@@ -110,6 +116,16 @@ bool Board::play_audio_preview(hmi::audio::PreviewClip clip) {
 bool Board::stop_audio_preview() {
   return runtime_ && runtime_->audio.stop();
 }
+
+#if HMI_PROFILE_HAS_TIME
+hmi::time::RtcStatus Board::read_rtc(hmi::time::DateTimeValue &value) noexcept {
+  return runtime_ ? runtime_->rtc.read(runtime_->bus.handle, value) : hmi::time::RtcStatus::not_detected;
+}
+
+hmi::time::RtcStatus Board::write_rtc(const hmi::time::DateTimeValue &value) noexcept {
+  return runtime_ ? runtime_->rtc.write(runtime_->bus.handle, value) : hmi::time::RtcStatus::not_detected;
+}
+#endif
 
 bool Board::begin_storage() noexcept {
   return runtime_ && storage_.begin();

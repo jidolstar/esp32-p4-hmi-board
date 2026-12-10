@@ -4,6 +4,7 @@
 
 #include "dashboard/dashboard_page.hpp"
 #include "hmi/settings/level_settings.hpp"
+#include "hmi/time/time_sync_controller.hpp"
 #include "hmi/ui/theme.hpp"
 #include "page_contract.hpp"
 #include "profiles/runtime/app_contract.hpp"
@@ -33,6 +34,11 @@ class SampleSuiteApp {
 
   hmi::ui::UiTheme theme_;
   hmi::settings::LevelSettings levels_;
+  // 페이지를 닫아도 시각과 동기화 정책은 앱 수명 동안 유지된다.
+  hmi::time::DateTimeModel time_model_;
+  hmi::time::TimeSyncController time_controller_;
+  hmi::time::TimeRuntime time_runtime_{&time_model_, &time_controller_};
+  lv_timer_t *time_timer_ = nullptr;
   hmi::connectivity::WifiStaRegistration *wifi_registration_ = nullptr;
   hmi::storage::StorageAccessPort *storage_ = nullptr;
   profiles::WifiInputTrace wifi_input_trace_ = nullptr;

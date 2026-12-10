@@ -5,6 +5,11 @@
 #include "hmi/audio/preview_clip.hpp"
 #include "storage.hpp"
 
+namespace hmi::time {
+struct DateTimeValue;
+enum class RtcStatus : std::uint8_t;
+}
+
 namespace hmi::boards::jc8012p4a1 {
 
 /**
@@ -24,6 +29,9 @@ class Board {
   bool set_output_volume(std::uint8_t level);
   bool play_audio_preview(hmi::audio::PreviewClip clip);
   bool stop_audio_preview();
+  /** 보드 시작 후 같은 태스크에서 RTC의 로컬 시각을 읽거나 기록한다. */
+  hmi::time::RtcStatus read_rtc(hmi::time::DateTimeValue &value) noexcept;
+  hmi::time::RtcStatus write_rtc(const hmi::time::DateTimeValue &value) noexcept;
   /** 저장소 작업 태스크가 보드 시작 후 TF 마운트와 해제를 직렬로 호출한다. */
   bool begin_storage() noexcept;
   bool end_storage() noexcept;

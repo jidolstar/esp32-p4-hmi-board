@@ -25,4 +25,11 @@ target_sources(hmi_wifi_sta_registration PRIVATE
   "${PROJECT_SOURCE_DIR}/platform/windows/connectivity/virtual_wifi_sta.cpp")
 target_include_directories(hmi_wifi_sta_registration PRIVATE "${PROJECT_SOURCE_DIR}/platform/windows")
 
+add_suite_module_test(hmi_date_time modules/time/tests/date_time_test.cpp)
+add_suite_module_test(hmi_rx8025t_calendar boards/jc8012p4a1/tests/rx8025t_calendar_test.cpp)
 add_suite_module_test(hmi_msc_sector_transfer boards/jc8012p4a1/tests/msc_sector_transfer_test.cpp)
+add_suite_module_test(hmi_time_sync_controller modules/time/tests/time_sync_controller_test.cpp)
+add_suite_module_test(hmi_virtual_time_sync_ports platform/windows/time/tests/virtual_time_sync_ports_test.cpp)
+target_sources(hmi_virtual_time_sync_ports PRIVATE
+  "${PROJECT_SOURCE_DIR}/platform/windows/time/virtual_time_sync_ports.cpp")
+target_include_directories(hmi_virtual_time_sync_ports PRIVATE "${PROJECT_SOURCE_DIR}/platform/windows")

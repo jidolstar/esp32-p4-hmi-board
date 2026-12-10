@@ -11,7 +11,7 @@ from pathlib import Path
 from .manifest import Profile, ProfileRegistry, SUPPORTED_HOSTS
 from .pages import check_page_source_isolation, load_page_registry
 
-GENERATOR_VERSION = 39
+GENERATOR_VERSION = 40
 
 # ESP32-P4의 슬롯 0(TF)과 슬롯 1(Hosted)이 쓰는 공통 SDK 경계.
 JC8012P4A1_SDMMC_WRAPPERS = (
@@ -31,6 +31,7 @@ MODULE_INPUTS = {
         "settings": ("level_settings",),
         "storage": (),
         "text": ("utf8", "editor", "hangul_composer", "input_model", "keyboard_layout"),
+        "time": ("date_time", "date_time_model", "time_sync_controller"),
         "ui": ("components", "theme", "font_repository", "virtual_keyboard",
                "user_text_label", "user_text_input_line"),
     }.items()
@@ -41,9 +42,11 @@ MODULE_HMI_SOURCES = {
         "platform/hmi/connectivity/preferences_wifi_station_settings_store.cpp",
     ),
     "storage": ("platform/hmi/storage/board_storage_access.cpp",),
+    "time": ("platform/hmi/time/esp_network_time.cpp",),
 }
 MODULE_WINDOWS_SOURCES = {
     "connectivity": ("platform/windows/connectivity/virtual_wifi_sta.cpp",),
+    "time": ("platform/windows/time/virtual_time_sync_ports.cpp",),
 }
 
 WINDOWS_INPUTS = {
@@ -78,6 +81,7 @@ BOARD_INPUTS = {
             "boards/jc8012p4a1/internal/vendor/touch/gsl_point_id.c",
         ),
         "storage_sources": ("boards/jc8012p4a1/internal/usb_msc_driver.cpp",),
+        "time_sources": ("boards/jc8012p4a1/internal/rx8025t.cpp",),
         "include_dirs": ("boards/jc8012p4a1",),
     }
 }
@@ -210,6 +214,8 @@ def resolve_profile_inputs(
                 "unsupported-board", f"generator has no input map for board '{board_id}'"
             )
         board_sources.extend(BOARD_INPUTS[board_id]["sources"])
+        if "time" in profile.data["modules"]:
+            board_sources.extend(BOARD_INPUTS[board_id].get("time_sources", ()))
         if "storage" in profile.data["modules"]:
             board_sources.extend(BOARD_INPUTS[board_id].get("storage_sources", ()))
         board_include_dirs.extend(BOARD_INPUTS[board_id]["include_dirs"])

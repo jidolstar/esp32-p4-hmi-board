@@ -6,6 +6,7 @@
 
 namespace hmi::connectivity { class WifiStaRegistration; }
 namespace hmi::storage { class StorageAccessPort; }
+namespace hmi::time { struct TimeSyncPorts; }
 
 namespace hmi::profiles {
 
@@ -22,6 +23,8 @@ struct AppContext {
   WifiInputTrace wifi_input_trace = nullptr;
   // 저장소 서비스는 호스트가 앱보다 오래 보유한다.
   hmi::storage::StorageAccessPort *storage = nullptr;
+  // 앱이 시작할 때 계약을 복사한다. 콜백의 context는 앱보다 오래 유지한다.
+  const hmi::time::TimeSyncPorts *time_ports = nullptr;
 };
 
 }  // namespace hmi::profiles

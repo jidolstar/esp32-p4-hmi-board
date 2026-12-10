@@ -6,6 +6,10 @@
 #if HMI_PROFILE_HAS_STORAGE
 #include "storage/board_storage_access.hpp"
 #endif
+#if HMI_PROFILE_HAS_TIME
+#include "time/board_rtc_time.hpp"
+#include "time/esp_network_time.hpp"
+#endif
 #if HMI_PROFILE_HAS_CONNECTIVITY
 #include "connectivity/esp_hosted_wifi_sta.hpp"
 #include "connectivity/preferences_wifi_station_settings_store.hpp"
@@ -23,6 +27,9 @@ hmi::platform::embedded::LevelSettingsAdapter settings(board, hmi::profiles::gen
 hmi::platform::connectivity::EspHostedWifiSta wifi_port;
 hmi::platform::connectivity::PreferencesWifiStationSettingsStore wifi_store(hmi::profiles::generated::kSelectedNvsNamespace);
 hmi::connectivity::WifiStaRegistration wifi(wifi_port, wifi_store);
+#endif
+#if HMI_PROFILE_HAS_TIME
+hmi::platform::hmi_host::time::EspNetworkTime network_time;
 #endif
 hmi::profiles::generated::SelectedProfileApp app;
 bool running = false;
@@ -63,6 +70,20 @@ void setup() {
   Serial.printf("[hmi] %s starting (ESP32-P4 rev3)\n",
                 hmi::profiles::generated::kSelectedProfileId);
   hmi::profiles::AppContext context{hmi::profiles::generated::kSelectedHostId, settings.port()};
+#if HMI_PROFILE_HAS_TIME
+  hmi::time::TimeSyncPorts time_ports;
+  time_ports.rtc = hmi::platform::hmi_host::time::board_rtc_port(board);
+  time_ports.system = network_time.system_port();
+  time_ports.network = network_time.network_port();
+  time_ports.connectivity = {nullptr, [](void *) {
+#if HMI_PROFILE_HAS_CONNECTIVITY
+    return wifi.snapshot().has_ip;
+#else
+    return false;
+#endif
+  }};
+  context.time_ports = &time_ports;
+#endif
 #if HMI_PROFILE_HAS_CONNECTIVITY
   context.wifi_registration = &wifi;
 #endif

@@ -7,6 +7,7 @@
 #include "level_settings_adapter.hpp"
 #include "sdl_lvgl_port.hpp"
 #include "storage/virtual_storage_access.hpp"
+#include "time/virtual_time_sync_ports.hpp"
 #include "ui/theme_tokens.hpp"
 
 namespace {
@@ -499,6 +500,55 @@ bool verify_storage(SdlLvglPort &port, lv_obj_t *screen,
          find_label(screen, "Sample Dashboard");
 }
 
+bool verify_date_time(SdlLvglPort &port, lv_obj_t *screen,
+                      hmi::platform::windows::time::VirtualTimeSyncPorts &time,
+                      hmi::connectivity::WifiStaRegistration &wifi) {
+  if (!wifi.suspend_for_power() || !click_label(port, "Date & Time") ||
+      !find_label(screen, "Wi-Fi is off") || !capture_scene(port, "date-time-wifi-off") ||
+      !wifi.resume_after_power(lv_tick_get())) {
+    return false;
+  }
+  for (unsigned attempt = 0; attempt < 10 && wifi.busy(); ++attempt) {
+    pump(port, 105);
+  }
+  if (!wifi.forget()) {
+    return false;
+  }
+  pump(port, 220);
+  if (!find_label(screen, "No Wi-Fi network configured") ||
+      !click_label(port, "+") || !find_label(screen, "2027") ||
+      !click_label(port, "한국어") || !find_label(screen, "2027") ||
+      !find_label(screen, "설정된 Wi-Fi 네트워크 없음") ||
+      !click_label(port, "다크") || !find_label(screen, "2027") ||
+      !capture_scene(port, "date-time-ko-dark") || !click_label(port, "English") ||
+      !click_label(port, "Light")) {
+    std::fputs("Time settings navigation or translation failed.\n", stderr);
+    return false;
+  }
+  if (!click_label(port, "Apply Date & Time") ||
+      !find_label(screen, "2027-01-01") ||
+      !find_label(screen, "System time updated. Could not save to RTC.")) {
+    capture_scene(port, "date-time-apply-failure");
+    std::fputs("Manual time did not apply.\n", stderr);
+    return false;
+  }
+  time.set_network_time({2028U, 2U, 29U, 13U, 14U, 15U});
+  time.set_has_ip(true);
+  for (unsigned attempt = 0; attempt < 20 &&
+       !find_label(screen, "Network time synchronized"); ++attempt) {
+    time.tick();
+    pump(port, 35);
+  }
+  if (!find_label(screen, "2028-02-29") ||
+      !find_label(screen, "Network time synchronized") || !capture_scene(port, "date-time")) {
+    capture_scene(port, "date-time-network-failure");
+    std::fputs("The virtual NTP result did not reach the page.\n", stderr);
+    return false;
+  }
+  return click_label(port, "Back to Dashboard") && click_label(port, "Date & Time") &&
+         find_label(screen, "2028-02-29") && click_label(port, "Back to Dashboard");
+}
+
 bool verify(lv_coord_t width, lv_coord_t height) {
   SdlLvglPort port;
   if (!port.begin("Sample suite interaction test", false, width, height)) {
@@ -511,8 +561,11 @@ bool verify(lv_coord_t width, lv_coord_t height) {
     hmi::platform::connectivity::MemoryWifiStationSettingsStore wifi_store;
     hmi::connectivity::WifiStaRegistration wifi(wifi_port, wifi_store);
     hmi::platform::windows::VirtualStorageAccess card;
+    hmi::platform::windows::time::VirtualTimeSyncPorts time;
+    auto time_ports = time.ports();
+    time_ports.rtc = {};
     hmi::samples::suite::SampleSuiteApp app;
-    if (!app.begin({"windows", settings.port(), &wifi, verify_wifi_submission, &card}) ||
+    if (!app.begin({"windows", settings.port(), &wifi, verify_wifi_submission, &card, &time_ports}) ||
         !find_label(screen, "Sample Dashboard") ||
         lv_disp_get_hor_res(nullptr) != width || lv_disp_get_ver_res(nullptr) != height ||
         !verify_dashboard_layout(screen) || !capture_scene(port, "dashboard") ||
@@ -549,7 +602,17 @@ bool verify(lv_coord_t width, lv_coord_t height) {
       std::fputs("SD Storage mount, file verification, locale or recovery failed.\n", stderr);
       return false;
     }
+    if (!verify_date_time(port, screen, time, wifi)) {
+      std::fputs("Date & Time editing, locale, theme or network synchronization failed.\n", stderr);
+      return false;
+    }
+    auto *basic = find_label(screen, "Basic");
+    if (basic) {
+      // 날짜 카드가 세 번째 행에 있으면 Dashboard가 마지막 스크롤 위치를 유지한다.
+      lv_obj_scroll_to_view(lv_obj_get_parent(basic), LV_ANIM_OFF);
+    }
     if (!click_label(port, "Basic") || !find_label(screen, "Count: 0")) {
+      std::fputs("Basic navigation after returning to Dashboard failed.\n", stderr);
       return false;
     }
   }

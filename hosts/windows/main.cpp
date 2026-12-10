@@ -6,6 +6,9 @@
 #if HMI_PROFILE_HAS_STORAGE
 #include "storage/virtual_storage_access.hpp"
 #endif
+#if HMI_PROFILE_HAS_TIME
+#include "time/virtual_time_sync_ports.hpp"
+#endif
 #if HMI_PROFILE_HAS_CONNECTIVITY
 #include "connectivity/virtual_wifi_sta.hpp"
 #include "hmi/connectivity/wifi_sta_registration.hpp"
@@ -30,6 +33,12 @@ int main(int argc, char **argv) {
   hmi::connectivity::WifiStaRegistration wifi(wifi_port, wifi_store);
   context.wifi_registration = &wifi;
 #endif
+#if HMI_PROFILE_HAS_TIME
+  hmi::platform::windows::time::VirtualTimeSyncPorts time;
+  auto time_ports = time.ports();
+  time_ports.rtc = {};
+  context.time_ports = &time_ports;
+#endif
   hmi::profiles::generated::SelectedProfileApp app;
   if (!app.begin(context)) {
     return 2;
@@ -45,6 +54,12 @@ int main(int argc, char **argv) {
       [](void *context, hmi::profiles::AppKey key) { static_cast<App *>(context)->handle_key(key); },
   });
   while (port.process_events()) {
+#if HMI_PROFILE_HAS_TIME
+#if HMI_PROFILE_HAS_CONNECTIVITY
+    time.set_has_ip(wifi_port.has_ip());
+#endif
+    time.tick();
+#endif
     port.tick();
     SDL_Delay(5);
   }

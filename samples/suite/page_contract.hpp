@@ -7,6 +7,7 @@
 
 namespace hmi::ui { class UiTheme; }
 namespace hmi::settings { class LevelSettings; }
+namespace hmi::time { struct TimeRuntime; }
 
 namespace hmi::samples::suite {
 
@@ -18,6 +19,7 @@ struct PageContext {
   hmi::connectivity::WifiStaRegistration *wifi_registration = nullptr;
   profiles::WifiInputTrace wifi_input_trace = nullptr;
   hmi::storage::StorageAccessPort *storage = nullptr;
+  const hmi::time::TimeRuntime *time_runtime = nullptr;
 };
 
 /**

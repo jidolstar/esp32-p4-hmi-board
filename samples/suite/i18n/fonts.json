@@ -20,7 +20,7 @@
         "roles": [
           "page_title"
         ],
-        "extra_characters": "0123456789.-,"
+        "extra_characters": "0123456789.:-,"
       },
       {
         "id": "card_title_24_bold",

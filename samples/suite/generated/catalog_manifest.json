@@ -1,5 +1,5 @@
 {
-  "content_hash": "06f79e25af2753582d65c3510340a68115bc9d4eb0bdfe09caeaf8829ae46e26",
+  "content_hash": "0ece6f6444d40853b67387cea96e7b6ee497ba501b9dfbc7d0366b005ae6cc68",
   "cpp_namespace": "hmi::samples::suite::generated",
   "entries": [
     {
@@ -33,6 +33,11 @@
       "role": "card_title"
     },
     {
+      "key": "dashboard.card.date_time.title",
+      "placeholders": [],
+      "role": "card_title"
+    },
+    {
       "key": "dashboard.card.display_audio.title",
       "placeholders": [],
       "role": "card_title"
@@ -61,6 +66,211 @@
       "key": "dashboard.title",
       "placeholders": [],
       "role": "page_title"
+    },
+    {
+      "key": "date_time.action.apply",
+      "placeholders": [],
+      "role": "control"
+    },
+    {
+      "key": "date_time.action.decrease",
+      "placeholders": [],
+      "role": "control"
+    },
+    {
+      "key": "date_time.action.increase",
+      "placeholders": [],
+      "role": "control"
+    },
+    {
+      "key": "date_time.action.reset",
+      "placeholders": [],
+      "role": "control"
+    },
+    {
+      "key": "date_time.apply.invalid",
+      "placeholders": [],
+      "role": "error"
+    },
+    {
+      "key": "date_time.apply.partial",
+      "placeholders": [],
+      "role": "error"
+    },
+    {
+      "key": "date_time.apply.ready",
+      "placeholders": [],
+      "role": "status"
+    },
+    {
+      "key": "date_time.apply.success",
+      "placeholders": [],
+      "role": "status"
+    },
+    {
+      "key": "date_time.apply.system_error",
+      "placeholders": [],
+      "role": "error"
+    },
+    {
+      "key": "date_time.current.date_format",
+      "placeholders": [],
+      "role": "page_title"
+    },
+    {
+      "key": "date_time.current.time_format",
+      "placeholders": [],
+      "role": "page_title"
+    },
+    {
+      "key": "date_time.current.title",
+      "placeholders": [],
+      "role": "page_title"
+    },
+    {
+      "key": "date_time.editor.note",
+      "placeholders": [],
+      "role": "body"
+    },
+    {
+      "key": "date_time.editor.title",
+      "placeholders": [],
+      "role": "page_title"
+    },
+    {
+      "key": "date_time.field.day",
+      "placeholders": [],
+      "role": "field_label"
+    },
+    {
+      "key": "date_time.field.hour",
+      "placeholders": [],
+      "role": "field_label"
+    },
+    {
+      "key": "date_time.field.minute",
+      "placeholders": [],
+      "role": "field_label"
+    },
+    {
+      "key": "date_time.field.month",
+      "placeholders": [],
+      "role": "field_label"
+    },
+    {
+      "key": "date_time.field.second",
+      "placeholders": [],
+      "role": "field_label"
+    },
+    {
+      "key": "date_time.field.year",
+      "placeholders": [],
+      "role": "field_label"
+    },
+    {
+      "key": "date_time.network.idle",
+      "placeholders": [],
+      "role": "status"
+    },
+    {
+      "key": "date_time.network.retry",
+      "placeholders": [],
+      "role": "error"
+    },
+    {
+      "key": "date_time.network.synced",
+      "placeholders": [],
+      "role": "status"
+    },
+    {
+      "key": "date_time.network.syncing",
+      "placeholders": [],
+      "role": "status"
+    },
+    {
+      "key": "date_time.network.title",
+      "placeholders": [],
+      "role": "field_label"
+    },
+    {
+      "key": "date_time.network.waiting",
+      "placeholders": [],
+      "role": "status"
+    },
+    {
+      "key": "date_time.network.wifi_disconnected",
+      "placeholders": [],
+      "role": "status"
+    },
+    {
+      "key": "date_time.network.wifi_off",
+      "placeholders": [],
+      "role": "status"
+    },
+    {
+      "key": "date_time.network.wifi_unconfigured",
+      "placeholders": [],
+      "role": "status"
+    },
+    {
+      "key": "date_time.rtc.invalid",
+      "placeholders": [],
+      "role": "error"
+    },
+    {
+      "key": "date_time.rtc.read_error",
+      "placeholders": [],
+      "role": "error"
+    },
+    {
+      "key": "date_time.rtc.ready",
+      "placeholders": [],
+      "role": "status"
+    },
+    {
+      "key": "date_time.rtc.title",
+      "placeholders": [],
+      "role": "field_label"
+    },
+    {
+      "key": "date_time.rtc.unsupported",
+      "placeholders": [],
+      "role": "status"
+    },
+    {
+      "key": "date_time.rtc.write_error",
+      "placeholders": [],
+      "role": "error"
+    },
+    {
+      "key": "date_time.source.manual",
+      "placeholders": [],
+      "role": "status"
+    },
+    {
+      "key": "date_time.source.network",
+      "placeholders": [],
+      "role": "status"
+    },
+    {
+      "key": "date_time.source.rtc",
+      "placeholders": [],
+      "role": "status"
+    },
+    {
+      "key": "date_time.source.title",
+      "placeholders": [],
+      "role": "field_label"
+    },
+    {
+      "key": "date_time.source.unset",
+      "placeholders": [],
+      "role": "status"
+    },
+    {
+      "key": "date_time.value.unset",
+      "placeholders": [],
+      "role": "status"
     },
     {
       "key": "display_audio.action.decrease",
@@ -174,6 +384,16 @@
     },
     {
       "key": "page.basic.title",
+      "placeholders": [],
+      "role": "page_title"
+    },
+    {
+      "key": "page.date_time.description",
+      "placeholders": [],
+      "role": "body"
+    },
+    {
+      "key": "page.date_time.title",
       "placeholders": [],
       "role": "page_title"
     },
@@ -862,10 +1082,10 @@
   "schema_version": 1,
   "sources": {
     "i18n/catalog.json": "a8f1c4ab37d141bb82900c13f75b72107c548b3893ef9aeef4d98f19aff9ab04",
-    "i18n/en.yaml": "1443de2bb530d7445d0dc6babf8537c93eab759452f9f9f2eb95e14ff8e15e12",
-    "i18n/ko.yaml": "f98fcb1062d9b9d38d3e3b0271ceb64949a414bec7795f4e44a5ee1656fc13a8",
-    "i18n/typography.yaml": "8c190a180df2e0deae0d788503f61a8872287bcb95bd42bc14bca641df31fe8e"
+    "i18n/en.yaml": "4d27346beb55286bca9d57b964b671bd987e6952f3d474b253a905ed72a55fc0",
+    "i18n/ko.yaml": "46332db02e297f4393f029d18255b09a10db80681690a6f1155266e6dfa9f01c",
+    "i18n/typography.yaml": "ee56aa71335bbbb3aecabd8abad712c68638ca58839a7c7e7a21fa2dc4959f7b"
   },
   "symbol_prefix": "hmi_sample_suite",
-  "text_count": 154
+  "text_count": 198
 }
