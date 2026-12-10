@@ -2,6 +2,8 @@
 
 #include <cstdint>
 
+#include "hmi/storage/wav_stream.hpp"
+
 namespace hmi::storage {
 
 enum class StorageOperation : std::uint8_t { inspect, verify_file, expose_usb, reclaim_usb };
@@ -28,6 +30,11 @@ class StorageAccessPort {
   virtual ~StorageAccessPort() = default;
   virtual bool request(StorageOperation operation) noexcept = 0;
   [[nodiscard]] virtual StorageSnapshot snapshot() const noexcept = 0;
+  /** 취소·새 요청 전에는 소비자가 먼저 오디오 출력을 정지한다. */
+  virtual WavStatus request_wav(const char *) noexcept { return WavStatus::no_card; }
+  virtual void cancel_wav() noexcept {}
+  virtual WavStatus wav_status() noexcept { return WavStatus::idle; }
+  virtual hmi::audio::PcmStream wav_stream() noexcept { return {}; }
 };
 
 }  // namespace hmi::storage

@@ -2,7 +2,7 @@
 
 #include <memory>
 #include <cstdint>
-#include "hmi/audio/preview_clip.hpp"
+#include "hmi/audio/clip_playback_port.hpp"
 #include "storage.hpp"
 
 namespace hmi::time {
@@ -29,6 +29,11 @@ class Board {
   bool set_output_volume(std::uint8_t level);
   bool play_audio_preview(hmi::audio::PreviewClip clip);
   bool stop_audio_preview();
+  /** 재생 중인 정적 PCM의 전송을 일시정지하고 같은 클립을 이어 재생한다. */
+  bool play_audio_stream(hmi::audio::PcmStream stream);
+  bool pause_audio_clip();
+  bool resume_audio_clip();
+  [[nodiscard]] hmi::audio::ClipPlaybackSnapshot audio_clip_snapshot() const noexcept;
   /** 보드 시작 후 같은 태스크에서 RTC의 로컬 시각을 읽거나 기록한다. */
   hmi::time::RtcStatus read_rtc(hmi::time::DateTimeValue &value) noexcept;
   hmi::time::RtcStatus write_rtc(const hmi::time::DateTimeValue &value) noexcept;

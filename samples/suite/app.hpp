@@ -41,6 +41,7 @@ class SampleSuiteApp {
   lv_timer_t *time_timer_ = nullptr;
   hmi::connectivity::WifiStaRegistration *wifi_registration_ = nullptr;
   hmi::storage::StorageAccessPort *storage_ = nullptr;
+  hmi::audio::ClipPlaybackPort clip_playback_{};
   profiles::WifiInputTrace wifi_input_trace_ = nullptr;
   DashboardPage dashboard_;
   std::unique_ptr<SamplePage> page_;

@@ -1,5 +1,7 @@
 #include <cstdio>
 #include <cstring>
+#include <filesystem>
+#include <fstream>
 
 #include "app.hpp"
 #include "connectivity/virtual_wifi_sta.hpp"
@@ -549,6 +551,129 @@ bool verify_date_time(SdlLvglPort &port, lv_obj_t *screen,
          find_label(screen, "2028-02-29") && click_label(port, "Back to Dashboard");
 }
 
+bool reveal_dashboard_card(lv_obj_t *screen, const char *title) {
+  auto *label = find_label(screen, title);
+  if (!label) {
+    return false;
+  }
+  lv_obj_scroll_to_view(lv_obj_get_parent(label), LV_ANIM_OFF);
+  return true;
+}
+
+bool verify_wav_sounds(SdlLvglPort &port, lv_obj_t *screen, hmi::audio::ClipPlaybackPort audio) {
+  using hmi::audio::ClipState;
+  const auto snapshot = [&] { return audio.snapshot(audio.context); };
+  if (!reveal_dashboard_card(screen, "WAV Sounds") || !click_label(port, "WAV Sounds") ||
+      !find_label(screen, "Registered sounds") || !capture_scene(port, "wav-sounds") ||
+      !click_label(port, "Key stage started") || snapshot().state != ClipState::playing ||
+      !click_label(port, "Pause") || snapshot().state != ClipState::paused) {
+    return false;
+  }
+  const auto paused = snapshot().position_frames;
+  pump(port, 200);
+  if (paused == 0 || snapshot().position_frames != paused ||
+      !click_label(port, "한국어") || !click_label(port, "다크") ||
+      !find_label(screen, "계속 재생") || !capture_scene(port, "wav-sounds-ko-dark") ||
+      snapshot().position_frames != paused || !click_label(port, "계속 재생")) {
+    return false;
+  }
+  pump(port, 150);
+  if (snapshot().position_frames <= paused || !click_label(port, "중지") ||
+      snapshot().state != ClipState::stopped || snapshot().position_frames != 0 ||
+      !click_label(port, "English") || !click_label(port, "Light") ||
+      !click_label(port, "Lid opened")) {
+    return false;
+  }
+  const auto deadline = SDL_GetTicks64() + 4000U;
+  while (snapshot().state == ClipState::playing && SDL_GetTicks64() < deadline) {
+    pump(port, 40);
+  }
+  pump(port, 60);
+  return snapshot().state == ClipState::completed && find_label(screen, "Playback complete") &&
+         click_label(port, "Play again") && snapshot().state == ClipState::playing &&
+         click_label(port, "Back to Dashboard") && snapshot().state == ClipState::stopped &&
+         reveal_dashboard_card(screen, "Display & Audio");
+}
+
+// 이 테스트가 새로 만든 모의 카드 폴더만 정리한다.
+struct WavTestCard {
+  explicit WavTestCard(int width) : path("wav-test-card-" + std::to_string(width)) {
+    std::error_code error;
+    owned = std::filesystem::create_directory(path, error);
+  }
+  ~WavTestCard() {
+    if (owned) {
+      std::error_code error;
+      std::filesystem::remove(std::filesystem::path(path) / "HMI.WAV", error);
+      std::filesystem::remove(path, error);
+    }
+  }
+  bool write(bool valid) const {
+    auto file = std::ofstream(std::filesystem::path(path) / "HMI.WAV", std::ios::binary);
+    if (!valid) {
+      file << "RIFF";
+    } else {
+      // 4초 PCM 16 kHz, 16-bit mono. SD 큐보다 길어서 소비 중에 데이터를 다시 읽는다.
+      constexpr unsigned char header[] = {
+          'R','I','F','F', 0x24,0xF4,0x01,0, 'W','A','V','E', 'f','m','t',' ',
+          16,0,0,0, 1,0, 1,0, 0x80,0x3E,0,0, 0,0x7D,0,0, 2,0, 16,0,
+          'd','a','t','a', 0,0xF4,0x01,0};
+      file.write(reinterpret_cast<const char *>(header), sizeof(header));
+      char waveform[1024]{};
+      for (int i = 0; i < 125; ++i) {
+        file.write(waveform, sizeof(waveform));
+      }
+    }
+    file.close();
+    return static_cast<bool>(file);
+  }
+  std::string path;
+  bool owned = false;
+};
+
+bool verify_sd_wav(SdlLvglPort &port, lv_obj_t *screen, hmi::audio::ClipPlaybackPort audio,
+                   hmi::platform::windows::VirtualStorageAccess &card, const WavTestCard &fixture) {
+  using hmi::audio::ClipState;
+  using hmi::storage::StorageOperation;
+  const auto snapshot = [&] { return audio.snapshot(audio.context); };
+  const auto wait_playing = [&] {
+    for (int tries = 0; tries < 10 && snapshot().state != ClipState::playing; ++tries) {
+      pump(port, 60);
+    }
+    return snapshot().state == ClipState::playing;
+  };
+  if (!reveal_dashboard_card(screen, "WAV Sounds") || !click_label(port, "WAV Sounds") ||
+      !click_label(port, "SD: HMI.WAV") || !find_label(screen, "Place HMI.WAV in the root of the SD card.") ||
+      !fixture.write(false) || !click_label(port, "Play") ||
+      !find_label(screen, "The WAV file is damaged or incomplete.") ||
+      !fixture.write(true) || !card.request(StorageOperation::expose_usb) ||
+      !click_label(port, "Play") || !find_label(screen, "The SD card is busy. End USB sharing or try again shortly.") ||
+      !card.request(StorageOperation::reclaim_usb) || !click_label(port, "Play") ||
+      !wait_playing() || card.request(StorageOperation::expose_usb) ||
+      !click_label(port, "Pause") || snapshot().state != ClipState::paused) {
+    return false;
+  }
+  const auto paused = snapshot().position_frames;
+  pump(port, 120);
+  if (snapshot().position_frames != paused || !click_label(port, "Resume")) {
+    return false;
+  }
+  pump(port, 400);
+  if (snapshot().position_frames <= paused || !capture_scene(port, "wav-sd-playing")) {
+    return false;
+  }
+  card.set_inserted(false);
+  pump(port, 70);
+  if (!find_label(screen, "Could not read the WAV file from the SD card.") ||
+      snapshot().state != ClipState::stopped) {
+    return false;
+  }
+  card.set_inserted(true);
+  return click_label(port, "Play") && wait_playing() && click_label(port, "Back to Dashboard") &&
+         snapshot().state == ClipState::stopped && card.request(StorageOperation::inspect) &&
+         reveal_dashboard_card(screen, "Display & Audio");
+}
+
 bool verify(lv_coord_t width, lv_coord_t height) {
   SdlLvglPort port;
   if (!port.begin("Sample suite interaction test", false, width, height)) {
@@ -560,12 +685,17 @@ bool verify(lv_coord_t width, lv_coord_t height) {
     hmi::platform::connectivity::VirtualWifiSta wifi_port;
     hmi::platform::connectivity::MemoryWifiStationSettingsStore wifi_store;
     hmi::connectivity::WifiStaRegistration wifi(wifi_port, wifi_store);
-    hmi::platform::windows::VirtualStorageAccess card;
+    WavTestCard fixture(width);
+    if (!fixture.owned) {
+      return false;
+    }
+    hmi::platform::windows::VirtualStorageAccess card(fixture.path);
     hmi::platform::windows::time::VirtualTimeSyncPorts time;
     auto time_ports = time.ports();
     time_ports.rtc = {};
     hmi::samples::suite::SampleSuiteApp app;
-    if (!app.begin({"windows", settings.port(), &wifi, verify_wifi_submission, &card, &time_ports}) ||
+    if (!app.begin({"windows", settings.port(), &wifi, verify_wifi_submission, &card, &time_ports,
+                    settings.clip_playback_port()}) ||
         !find_label(screen, "Sample Dashboard") ||
         lv_disp_get_hor_res(nullptr) != width || lv_disp_get_ver_res(nullptr) != height ||
         !verify_dashboard_layout(screen) || !capture_scene(port, "dashboard") ||
@@ -594,6 +724,14 @@ bool verify(lv_coord_t width, lv_coord_t height) {
       std::fputs("Wi-Fi navigation, authentication retry or connection failed.\n", stderr);
       return false;
     }
+    if (!verify_wav_sounds(port, screen, settings.clip_playback_port())) {
+      std::fputs("WAV Sounds playback, progress, locale, theme or cleanup failed.\n", stderr);
+      return false;
+    }
+    if (!verify_sd_wav(port, screen, settings.clip_playback_port(), card, fixture)) {
+      std::fputs("SD WAV playback, errors or storage cleanup failed.\n", stderr);
+      return false;
+    }
     if (!verify_display_audio(port, screen)) {
       std::fputs("Display & Audio navigation, level adjustment or preview failed.\n", stderr);
       return false;
@@ -606,12 +744,8 @@ bool verify(lv_coord_t width, lv_coord_t height) {
       std::fputs("Date & Time editing, locale, theme or network synchronization failed.\n", stderr);
       return false;
     }
-    auto *basic = find_label(screen, "Basic");
-    if (basic) {
-      // 날짜 카드가 세 번째 행에 있으면 Dashboard가 마지막 스크롤 위치를 유지한다.
-      lv_obj_scroll_to_view(lv_obj_get_parent(basic), LV_ANIM_OFF);
-    }
-    if (!click_label(port, "Basic") || !find_label(screen, "Count: 0")) {
+    if (!reveal_dashboard_card(screen, "Basic") || !click_label(port, "Basic") ||
+        !find_label(screen, "Count: 0")) {
       std::fputs("Basic navigation after returning to Dashboard failed.\n", stderr);
       return false;
     }

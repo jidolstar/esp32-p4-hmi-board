@@ -2,6 +2,7 @@
 
 #include <string_view>
 
+#include "hmi/audio/clip_playback_port.hpp"
 #include "hmi/settings/level_settings_port.hpp"
 
 namespace hmi::connectivity { class WifiStaRegistration; }
@@ -25,6 +26,7 @@ struct AppContext {
   hmi::storage::StorageAccessPort *storage = nullptr;
   // 앱이 시작할 때 계약을 복사한다. 콜백의 context는 앱보다 오래 유지한다.
   const hmi::time::TimeSyncPorts *time_ports = nullptr;
+  hmi::audio::ClipPlaybackPort clip_playback{};
 };
 
 }  // namespace hmi::profiles

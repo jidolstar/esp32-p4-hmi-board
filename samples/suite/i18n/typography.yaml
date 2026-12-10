@@ -198,3 +198,35 @@ roles:
   date_time.apply.partial: error
   date_time.apply.invalid: error
   date_time.apply.system_error: error
+  dashboard.card.wav_sounds.title: card_title
+  page.wav_sounds.title: page_title
+  page.wav_sounds.description: body
+  wav_sounds.list.title: page_title
+  wav_sounds.player.empty_title: page_title
+  wav_sounds.time.progress: body
+  wav_sounds.item.start.title: control
+  wav_sounds.item.complete.title: control
+  wav_sounds.item.open.title: control
+  wav_sounds.item.close.title: control
+  wav_sounds.item.highlight.title: control
+  wav_sounds.action.play: control
+  wav_sounds.action.pause: control
+  wav_sounds.action.resume: control
+  wav_sounds.action.replay: control
+  wav_sounds.action.stop: control
+  wav_sounds.status.ready: status
+  wav_sounds.status.starting: status
+  wav_sounds.status.playing: status
+  wav_sounds.status.pausing: status
+  wav_sounds.status.paused: status
+  wav_sounds.status.completed: status
+  wav_sounds.status.stopped: status
+  wav_sounds.status.unavailable: error
+  wav_sounds.status.output: error
+  wav_sounds.sd.play: control
+  wav_sounds.sd.busy: error
+  wav_sounds.sd.no_card: error
+  wav_sounds.sd.missing: error
+  wav_sounds.sd.invalid: error
+  wav_sounds.sd.unsupported: error
+  wav_sounds.sd.io_failed: error

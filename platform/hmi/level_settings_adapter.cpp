@@ -61,4 +61,21 @@ hmi::settings::LevelSettingsPort LevelSettingsAdapter::port() noexcept {
   };
 }
 
+hmi::audio::ClipPlaybackPort LevelSettingsAdapter::clip_playback_port() noexcept {
+  using boards::jc8012p4a1::Board;
+  return {
+      &board_,
+      [](void *board, hmi::audio::PreviewClip clip) {
+        return static_cast<Board *>(board)->play_audio_preview(clip);
+      },
+      [](void *board) { return static_cast<Board *>(board)->pause_audio_clip(); },
+      [](void *board) { return static_cast<Board *>(board)->resume_audio_clip(); },
+      [](void *board) { return static_cast<Board *>(board)->stop_audio_preview(); },
+      [](void *board) { return static_cast<Board *>(board)->audio_clip_snapshot(); },
+      [](void *board, hmi::audio::PcmStream stream) {
+        return static_cast<Board *>(board)->play_audio_stream(stream);
+      },
+  };
+}
+
 }  // namespace hmi::platform::embedded

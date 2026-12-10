@@ -70,6 +70,7 @@ void setup() {
   Serial.printf("[hmi] %s starting (ESP32-P4 rev3)\n",
                 hmi::profiles::generated::kSelectedProfileId);
   hmi::profiles::AppContext context{hmi::profiles::generated::kSelectedHostId, settings.port()};
+  context.clip_playback = settings.clip_playback_port();
 #if HMI_PROFILE_HAS_TIME
   hmi::time::TimeSyncPorts time_ports;
   time_ports.rtc = hmi::platform::hmi_host::time::board_rtc_port(board);

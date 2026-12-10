@@ -2,6 +2,7 @@
 
 #include <cstddef>
 #include <cstdint>
+#include <cstdio>
 
 namespace hmi::boards::jc8012p4a1 {
 
@@ -40,6 +41,8 @@ class Storage {
                                   std::size_t size) noexcept;
   bool read_file_at(const char *path, std::uint64_t offset, std::uint8_t *buffer,
                     std::size_t capacity, std::size_t &bytes_read) const noexcept;
+  /** 저장소 작업 태스크가 연 읽기 핸들이다. FAT를 해제하기 전에 호출자가 닫는다. */
+  std::FILE *open_read_file(const char *path) const noexcept;
   bool remove_file(const char *path) noexcept;
 
  private:

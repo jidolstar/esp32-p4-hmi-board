@@ -1,12 +1,15 @@
 #include "audio_preview.hpp"
 
 #include <Arduino.h>
+#include <algorithm>
 #include <array>
 #include <driver/gpio.h>
 #include <esp_check.h>
 
 namespace hmi::boards::jc8012p4a1::internal {
 namespace {
+
+using hmi::audio::ClipState;
 
 constexpr int kSampleRate = hmi::audio::PreviewClip::kSampleRate;
 constexpr char kTag[] = "jc8012-audio";
@@ -82,60 +85,151 @@ bool AudioPreview::set_volume(std::uint8_t level) {
 }
 
 bool AudioPreview::play(i2c_master_bus_handle_t bus, hmi::audio::PreviewClip clip) {
-  if (!volume_ || !clip.valid()) {
+  if (!prepare(bus, clip.valid())) {
+    return false;
+  }
+  clip_ = clip;
+  return true;
+}
+
+bool AudioPreview::play_stream(i2c_master_bus_handle_t bus, hmi::audio::PcmStream stream) {
+  if (!prepare(bus, stream.valid())) {
+    return false;
+  }
+  stream_ = stream;
+  return true;
+}
+
+bool AudioPreview::prepare(i2c_master_bus_handle_t bus, bool valid) {
+  if (!stop()) {
+    return false;
+  }
+  if (!volume_ || !valid) {
+    state_ = ClipState::error;
     return false;
   }
   if (!tx_) {
     const auto result = begin(bus);
     if (result != ESP_OK) {
-      ESP_LOGW(kTag, "preview unavailable: %s", esp_err_to_name(result));
+      ESP_LOGW(kTag, "playback unavailable: %s", esp_err_to_name(result));
       release();
+      state_ = ClipState::error;
       return false;
     }
   }
-  if (!stop()) {
-    return false;
-  }
-  clip_ = clip;
   // 이전 DMA 조각이 모두 지나갈 동안 앰프를 끈 채 새 재생을 보류한다.
   ready_at_ = millis() + kDrainMs;
-  pending_ = true;
+  state_ = ClipState::starting;
   return true;
 }
 
+bool AudioPreview::pause() {
+  if (state_ == ClipState::starting) {
+    return mute(ClipState::paused);
+  }
+  if (state_ != ClipState::playing) {
+    return false;
+  }
+  // 새 조각의 제출을 멈추고 이미 DMA에 넘긴 샘플까지 출력한다.
+  // https://github.com/espressif/esp-idf/blob/v5.5.4/components/esp_driver_i2s/i2s_common.c
+  // i2s_channel_write는 DMA에 복사한 바이트 수를 돌려준다. 전송 완료까지 최대 DMA 링 길이만큼 기다린다.
+  ready_at_ = millis() + kDrainMs;
+  state_ = ClipState::pausing;
+  return true;
+}
+
+bool AudioPreview::resume() {
+  if (state_ != ClipState::paused) {
+    return false;
+  }
+  resume_frame_ = frame_;
+  ready_at_ = millis() + kDrainMs;
+  state_ = ClipState::starting;
+  return true;
+}
+
+bool AudioPreview::mute(ClipState next) {
+  const bool muted = !amplifier_configured_ || gpio_set_level(kAmplifier, 0) == ESP_OK;
+  state_ = muted ? next : ClipState::error;
+  return muted;
+}
+
 bool AudioPreview::stop() {
-  pending_ = false;
-  playing_ = false;
   clip_ = {};
-  return !amplifier_configured_ || gpio_set_level(kAmplifier, 0) == ESP_OK;
+  stream_ = {};
+  frame_ = resume_frame_ = 0;
+  return mute(ClipState::stopped);
+}
+
+hmi::audio::ClipPlaybackSnapshot AudioPreview::snapshot() const noexcept {
+  std::size_t audible = frame_;
+  if (state_ == ClipState::playing || state_ == ClipState::pausing) {
+    audible = frame_ > kDrainFrames ? frame_ - kDrainFrames : 0;
+    audible = std::max(audible, resume_frame_);
+  }
+  return {state_, audio_position(audible)};
+}
+
+std::size_t AudioPreview::audio_position(std::size_t frame) const noexcept {
+  const auto total = stream_.valid() ? stream_.frames : clip_.frames;
+  return frame > kLeadFrames ? std::min(frame - kLeadFrames, total) : 0;
 }
 
 void AudioPreview::tick() {
-  if (pending_ && static_cast<std::int32_t>(millis() - ready_at_) >= 0) {
-    pending_ = false;
-    frame_ = 0;
-    playing_ = gpio_set_level(kAmplifier, 1) == ESP_OK;
+  const bool ready = static_cast<std::int32_t>(millis() - ready_at_) >= 0;
+  const bool streaming = stream_.valid();
+  const auto frames = streaming ? stream_.frames : clip_.frames;
+  if (state_ == ClipState::pausing && ready) {
+    mute(frame_ >= kLeadFrames + frames ? ClipState::completed : ClipState::paused);
   }
-  if (!playing_) {
+  if (state_ == ClipState::starting && ready) {
+    state_ = gpio_set_level(kAmplifier, 1) == ESP_OK ? ClipState::playing : ClipState::error;
+  }
+  if (state_ != ClipState::playing) {
     return;
   }
   // UI 태스크에서는 DMA를 기다리지 않는다. 부분 전송이면 다음 tick에서 이어 쓴다.
   std::array<std::int16_t, kBlockFrames * 2> stereo{};
-  for (unsigned block = 0; block < kDmaBlocks && playing_; ++block) {
-    for (std::size_t index = 0; index < kBlockFrames; ++index) {
-      const std::size_t frame = frame_ + index;
-      const std::int16_t sample = frame >= kLeadFrames ? clip_.sample(frame - kLeadFrames, volume_) : 0;
+  std::array<std::int16_t, kBlockFrames> mono{};
+  for (unsigned block = 0; block < kDmaBlocks; ++block) {
+    std::size_t count = kBlockFrames;
+    const auto position = audio_position(frame_);
+    const auto lead = frame_ < kLeadFrames ? std::min<std::size_t>(count, kLeadFrames - frame_) : 0;
+    std::size_t buffered = 0;
+    if (streaming && position < frames) {
+      buffered = stream_.peek(stream_.context, mono.data(), count - lead);
+      count = lead + buffered;
+      if (!count) {
+        return;
+      }
+    }
+    for (std::size_t index = 0; index < count; ++index) {
+      std::int16_t sample = 0;
+      if (streaming) {
+        if (index >= lead && index - lead < buffered) {
+          sample = hmi::audio::PreviewClip::scale(mono[index - lead], volume_);
+        }
+      } else if (frame_ + index >= kLeadFrames) {
+        sample = clip_.sample(frame_ + index - kLeadFrames, volume_);
+      }
       stereo[2 * index] = stereo[2 * index + 1] = sample;
     }
     std::size_t bytes = 0;
-    const auto result = i2s_channel_write(tx_, stereo.data(), sizeof(stereo), &bytes, 0);
-    frame_ += bytes / (2 * sizeof(std::int16_t));
-    if ((result != ESP_OK && result != ESP_ERR_TIMEOUT) ||
-        frame_ >= kLeadFrames + clip_.frames + kDrainFrames) {
-      stop();
+    const auto result = i2s_channel_write(tx_, stereo.data(), count * 2 * sizeof(stereo[0]), &bytes, 0);
+    frame_ += bytes / (2 * sizeof(stereo[0]));
+    if (streaming) {
+      stream_.consume(stream_.context, audio_position(frame_) - position);
     }
-    if (result != ESP_OK) {
-      break;
+    if (result != ESP_OK && result != ESP_ERR_TIMEOUT) {
+      mute(ClipState::error);
+      return;
+    }
+    if (frame_ >= kLeadFrames + frames + kDrainFrames) {
+      mute(ClipState::completed);
+      return;
+    }
+    if (result == ESP_ERR_TIMEOUT) {
+      return;
     }
   }
 }

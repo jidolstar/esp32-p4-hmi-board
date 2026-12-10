@@ -29,7 +29,7 @@ MODULE_INPUTS = {
         "connectivity": ("wifi_scan_service", "wifi_sta_registration", "wifi_station_settings"),
         "i18n": ("locale", "format"),
         "settings": ("level_settings",),
-        "storage": (),
+        "storage": ("wav_reader", "wav_stream"),
         "text": ("utf8", "editor", "hangul_composer", "input_model", "keyboard_layout"),
         "time": ("date_time", "date_time_model", "time_sync_controller"),
         "ui": ("components", "theme", "font_repository", "virtual_keyboard",

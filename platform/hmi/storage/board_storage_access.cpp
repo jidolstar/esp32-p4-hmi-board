@@ -2,6 +2,8 @@
 
 #include <array>
 #include <cstdio>
+#include <cerrno>
+#include <cstring>
 
 #include <esp_log.h>
 
@@ -17,6 +19,8 @@ using boards::jc8012p4a1::CreateFileResult;
 using storage::StorageOperation;
 using storage::StorageResult;
 using storage::StorageSnapshot;
+using storage::WavStatus;
+constexpr std::uint32_t kStreamWav = 0x102;
 
 #if HMI_SD_WIFI_PROBE
 constexpr std::uint32_t kProbeBaseline = 0x100;
@@ -71,6 +75,55 @@ bool BoardStorageAccess::request(StorageOperation operation) noexcept {
   // 제출자는 LVGL 태스크 하나다. 완료 전에는 새 요청을 받지 않는다.
   xTaskNotify(task_, static_cast<std::uint32_t>(operation), eSetValueWithOverwrite);
   return true;
+}
+
+WavStatus BoardStorageAccess::request_wav(const char *path) noexcept {
+  const auto current = snapshot();
+  if (!task_) {
+    return WavStatus::no_card;
+  }
+  if (current.result == StorageResult::busy || current.usb_active) {
+    return WavStatus::busy;
+  }
+  if (!path || std::strlen(path) >= sizeof(wav_path_)) {
+    return WavStatus::missing;
+  }
+  std::strcpy(wav_path_, path);
+  wav_.reset();
+  cancel_wav_.store(false, std::memory_order_relaxed);
+  publish({0, 0, StorageResult::busy});
+  xTaskNotify(task_, kStreamWav, eSetValueWithOverwrite);
+  return WavStatus::loading;
+}
+
+void BoardStorageAccess::cancel_wav() noexcept {
+  cancel_wav_.store(true, std::memory_order_release);
+}
+
+void BoardStorageAccess::stream_wav() noexcept {
+  if (cancel_wav_.load(std::memory_order_acquire)) {
+    return;
+  }
+  if (!board_.begin_storage()) {
+    wav_.fail(WavStatus::no_card);
+    return;
+  }
+  errno = 0;
+  auto *file = board_.storage().open_read_file(wav_path_);
+  if (!file && errno != ENOENT) {
+    wav_.fail(WavStatus::read_failed);
+  } else {
+    wav_.open(file);
+  }
+  while (wav_.reading() && !cancel_wav_.load(std::memory_order_acquire)) {
+    wav_.fill();
+    // SD와 Wi-Fi가 같은 컨트롤러를 쓰므로 연속 읽기 사이에 다른 작업에 실행을 넘긴다.
+    vTaskDelay(pdMS_TO_TICKS(10) ? pdMS_TO_TICKS(10) : 1);
+  }
+  wav_.close();
+  if (!board_.end_storage() && !cancel_wav_.load(std::memory_order_acquire)) {
+    wav_.fail(WavStatus::read_failed);
+  }
 }
 
 #if HMI_SD_WIFI_PROBE
@@ -174,6 +227,11 @@ void BoardStorageAccess::worker() noexcept {
         continue;
       }
 #endif
+      if (command == kStreamWav) {
+        stream_wav();
+        publish(current);
+        continue;
+      }
       current = run(static_cast<StorageOperation>(command));
       publish(current);
     } else if (current.usb_active) {

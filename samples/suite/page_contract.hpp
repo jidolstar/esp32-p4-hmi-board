@@ -20,6 +20,7 @@ struct PageContext {
   profiles::WifiInputTrace wifi_input_trace = nullptr;
   hmi::storage::StorageAccessPort *storage = nullptr;
   const hmi::time::TimeRuntime *time_runtime = nullptr;
+  hmi::audio::ClipPlaybackPort clip_playback{};
 };
 
 /**

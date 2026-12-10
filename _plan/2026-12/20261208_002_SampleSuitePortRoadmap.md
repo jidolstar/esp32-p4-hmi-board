@@ -8,7 +8,7 @@
 
 7인치 `boards/jc1060p470c/`가 후속으로 이 저장소에 들어온다는 전제로 첫 샘플부터 설계한다. `sample-suite`의 앱·페이지·레지스트리는 한 벌로 유지한다. 현재 10.1인치 보드와 Windows에서 샘플 개발을 진행하고, 7인치 패키지가 들어오면 같은 샘플을 7인치 대상으로도 빌드·검증한다.
 
-- `main10` 작업 트리의 `samples/suite/page_registry.json`에는 `basic`, `ui-basics`, `text-input`, `display-audio`, `wifi`, `sd-storage`, `date-time`이 등록돼 있다. V3 실기기 기본 구동과 `display-audio`, `wifi` 인수가 끝났다. `sd-storage`의 V3 읽기·쓰기와 고속 USB MSC 인식을 확인했다. 카드 재삽입 복구와 PC 파일 복사·안전 제거·반환 확인이 남았다. `date-time`은 V3에서 RTC 시각 복원과 인터넷 동기화를 확인했다.
+- `main10` 작업 트리의 `samples/suite/page_registry.json`에는 `basic`, `ui-basics`, `text-input`, `display-audio`, `wifi`, `sd-storage`, `date-time`, `wav-sounds`가 등록돼 있다. V3 실기기 기본 구동과 `display-audio`, `wifi` 인수가 끝났다. `sd-storage`의 V3 읽기·쓰기와 고속 USB MSC 인식을 확인했다. SD 저장소 기본 인수와 WAV 재생·카드 재삽입·USB 공유 중 차단을 확인했다. USB MSC의 별도 인수 항목은 SD 저장소 계획에 기록한다. `date-time`은 V3에서 RTC 시각 복원과 인터넷 동기화를 확인했다.
 - 7인치판의 기준은 형제 프로젝트 `../esp32-p4-hmi-board-main/`의 `samples/suite/page_registry.json`, `samples/suite/profile.json`, `_plan/2026-11/20261108_001_PageByPageDevelopmentRoadmap.md`다. 가져오는 단위마다 원본 경로와 필요한 계약을 기록한다. 기존 10인치 검증 근거는 [첫 샘플 이식 계획](20261208_001_Jc8012p4a1SampleBootstrap.md)을 따른다.
 
 ## 2. 이식 범위와 역할
@@ -97,13 +97,13 @@
 
 ### 3단계 · 주변장치 샘플을 기능 경계별로 이식
 
-첫 샘플 `display-audio`는 Windows 검증과 HMI 빌드를 마쳤고 2026-12-09 사용자 실기기 확인과 완료 승인으로 마감했다. `wifi`는 2026-12-09 사용자가 모든 수동 검증 항목의 정상 동작과 인수 완료를 확인했다. 다음 샘플은 [`sd-storage`](20261209_004_SdStoragePort.md)다. Board 기능 자체의 의존성은 Board 패키지 계획을 따른다. 샘플 페이지의 통합 검증에는 1단계 탐색 기반과 해당 Board 서비스가 필요하다. 2단계 입력·글꼴 작업은 이를 실제로 사용하는 페이지의 의존성으로 적용한다. 표의 우선순위는 샘플 연결 순서다.
+첫 샘플 `display-audio`는 Windows 검증과 HMI 빌드를 마쳤고 2026-12-09 사용자 실기기 확인과 완료 승인으로 마감했다. `wifi`는 2026-12-09 사용자가 모든 수동 검증 항목의 정상 동작과 인수 완료를 확인했다. [`wav-sounds`](20261210_002_WavSoundsPort.md)의 내장 음원과 SD WAV 재생을 인수했다. Board 기능 자체의 의존성은 Board 패키지 계획을 따른다. 샘플 페이지의 통합 검증에는 1단계 탐색 기반과 해당 Board 서비스가 필요하다. 2단계 입력·글꼴 작업은 이를 실제로 사용하는 페이지의 의존성으로 적용한다. 표의 우선순위는 샘플 연결 순서다.
 
 | 우선순위 | 기존 Page ID | 이식 의존성과 완료 근거 |
 | --- | --- | --- |
 | 1 | [`display-audio`](20261209_002_DisplayAudioPort.md) | PWM 백라이트, 밝기·음량 저장, 스피커가 장착된 보드용 ES8311 미리 듣기를 이식한다. 실기기에서 밝기 범위, 음소거, 재부팅 후 복원을 확인한다. |
 | 2 | [`wifi`](20261209_003_WifiStationPort.md) | 공통 STA 상태와 Windows 가상 어댑터를 재사용하고 실제 ESP32-P4↔C6 통신을 검증한다. 검색, 연결, 인증 실패 후 재입력을 확인한다. |
-| 3 | [`sd-storage`](20261209_004_SdStoragePort.md), `wav-sounds` | SD 읽기·복구부터 확인한다. USB MSC는 PC와 HMI의 소유권 전환, WAV는 오디오 경로와 자산 준비가 확인된 뒤 추가한다. |
+| 3 | [`sd-storage`](20261209_004_SdStoragePort.md), [`wav-sounds`](20261210_002_WavSoundsPort.md) | SD 읽기·복구와 USB MSC 소유권 전환을 확인한다. 내장 WAV는 검증한 오디오 경로를 재사용하고, SD WAV는 저장소 실기기 인수 뒤 연결한다. |
 | 4 | [`date-time`](20261210_001_DateTimePort.md), `wifi-ap-web`, `camera-gallery` | 각각 Wi-Fi/SNTP, AP+STA, 카메라·SD가 필요하다. `date-time`은 SD 카드 인수를 기다리는 동안 진행한다. 시간 동기화, AP 웹 조작, 촬영·저장 중 해당 페이지의 실기기 흐름을 확인한다. |
 | 후순위 | `interfaces-info`, `mqtt-data`, `power-saving`, `polylink`, `polylink2` | 실제 보드 인터페이스, 연결성, 백라이트·깨우기, 외부 서비스 계약을 확인한 뒤 별도 페이지 계획을 작성한다. |
 

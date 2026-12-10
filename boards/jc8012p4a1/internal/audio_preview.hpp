@@ -5,11 +5,11 @@
 #include <driver/i2c_master.h>
 #include <driver/i2s_std.h>
 
-#include "hmi/audio/preview_clip.hpp"
+#include "hmi/audio/clip_playback_port.hpp"
 
 namespace hmi::boards::jc8012p4a1::internal {
 
-/** ES8311과 I²S 송신 채널을 소유한다. 미리 듣기 외에는 앰프를 끈다. */
+/** ES8311과 I²S 송신 채널을 소유한다. 재생 및 DMA 배출 구간에만 앰프를 켠다. */
 class AudioPreview {
  public:
   AudioPreview() = default;
@@ -19,23 +19,31 @@ class AudioPreview {
 
   bool set_volume(std::uint8_t level);
   bool play(i2c_master_bus_handle_t bus, hmi::audio::PreviewClip clip);
+  bool play_stream(i2c_master_bus_handle_t bus, hmi::audio::PcmStream stream);
+  bool pause();
+  bool resume();
   bool stop();
+  [[nodiscard]] hmi::audio::ClipPlaybackSnapshot snapshot() const noexcept;
   void tick();
 
  private:
   esp_err_t begin(i2c_master_bus_handle_t bus);
   esp_err_t configure_codec();
   void release();
+  bool mute(hmi::audio::ClipState next);
+  bool prepare(i2c_master_bus_handle_t bus, bool valid);
+  std::size_t audio_position(std::size_t frame) const noexcept;
 
   i2c_master_dev_handle_t codec_ = nullptr;
   i2s_chan_handle_t tx_ = nullptr;
   bool tx_enabled_ = false;
   bool amplifier_configured_ = false;
-  bool pending_ = false;
-  bool playing_ = false;
+  hmi::audio::ClipState state_ = hmi::audio::ClipState::idle;
   std::uint32_t ready_at_ = 0;
   std::size_t frame_ = 0;
+  std::size_t resume_frame_ = 0;
   hmi::audio::PreviewClip clip_{};
+  hmi::audio::PcmStream stream_{};
   std::uint8_t volume_ = 10;
 };
 

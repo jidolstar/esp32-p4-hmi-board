@@ -40,6 +40,16 @@
     "page_registry.json",
     "assets/sounds/volume_preview.wav",
     "generated/volume_preview.inc",
+    "assets/sounds/cook_start.wav",
+    "generated/cook_start.inc",
+    "assets/sounds/cook_end.wav",
+    "generated/cook_end.inc",
+    "assets/sounds/lid_open.wav",
+    "generated/lid_open.inc",
+    "assets/sounds/lid_close.wav",
+    "generated/lid_close.inc",
+    "assets/sounds/cooktech_start.wav",
+    "generated/cooktech_start.inc",
     "i18n/catalog.json",
     "generated/catalog_manifest.json",
     "i18n/en.yaml",
@@ -68,7 +78,8 @@
       "hmi_rx8025t_calendar",
       "hmi_msc_sector_transfer",
       "hmi_time_sync_controller",
-      "hmi_virtual_time_sync_ports"
+      "hmi_virtual_time_sync_ports",
+      "hmi_wav_stream"
     ]
   }
 }

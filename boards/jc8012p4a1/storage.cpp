@@ -310,6 +310,11 @@ CreateFileResult Storage::write_new_file(const char *path, const std::uint8_t *d
   return CreateFileResult::failed;
 }
 
+std::FILE *Storage::open_read_file(const char *path) const noexcept {
+  char full[kPathCapacity];
+  return ready() && resolve_path(path, full) ? std::fopen(full, "rb") : nullptr;
+}
+
 bool Storage::read_file_at(const char *path, std::uint64_t offset, std::uint8_t *buffer,
                            std::size_t capacity, std::size_t &bytes_read) const noexcept {
   bytes_read = 0;

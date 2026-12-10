@@ -117,6 +117,19 @@ bool Board::stop_audio_preview() {
   return runtime_ && runtime_->audio.stop();
 }
 
+bool Board::play_audio_stream(hmi::audio::PcmStream stream) {
+  return runtime_ && runtime_->audio.play_stream(runtime_->bus.handle, stream);
+}
+
+bool Board::pause_audio_clip() { return runtime_ && runtime_->audio.pause(); }
+
+bool Board::resume_audio_clip() { return runtime_ && runtime_->audio.resume(); }
+
+hmi::audio::ClipPlaybackSnapshot Board::audio_clip_snapshot() const noexcept {
+  return runtime_ ? runtime_->audio.snapshot()
+                  : hmi::audio::ClipPlaybackSnapshot{hmi::audio::ClipState::error, 0};
+}
+
 #if HMI_PROFILE_HAS_TIME
 hmi::time::RtcStatus Board::read_rtc(hmi::time::DateTimeValue &value) noexcept {
   return runtime_ ? runtime_->rtc.read(runtime_->bus.handle, value) : hmi::time::RtcStatus::not_detected;

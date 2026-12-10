@@ -23,6 +23,7 @@ int main(int argc, char **argv) {
   }
   hmi::platform::windows::LevelSettingsAdapter settings(port);
   hmi::profiles::AppContext context{hmi::profiles::generated::kSelectedHostId, settings.port()};
+  context.clip_playback = settings.clip_playback_port();
 #if HMI_PROFILE_HAS_STORAGE
   hmi::platform::windows::VirtualStorageAccess storage;
   context.storage = &storage;

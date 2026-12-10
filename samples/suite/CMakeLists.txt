@@ -33,3 +33,4 @@ add_suite_module_test(hmi_virtual_time_sync_ports platform/windows/time/tests/vi
 target_sources(hmi_virtual_time_sync_ports PRIVATE
   "${PROJECT_SOURCE_DIR}/platform/windows/time/virtual_time_sync_ports.cpp")
 target_include_directories(hmi_virtual_time_sync_ports PRIVATE "${PROJECT_SOURCE_DIR}/platform/windows")
+add_suite_module_test(hmi_wav_stream modules/storage/tests/wav_stream_test.cpp)

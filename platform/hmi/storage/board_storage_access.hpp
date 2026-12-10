@@ -21,6 +21,10 @@ class BoardStorageAccess final : public storage::StorageAccessPort {
   bool begin() noexcept;
   bool request(storage::StorageOperation operation) noexcept override;
   [[nodiscard]] storage::StorageSnapshot snapshot() const noexcept override;
+  storage::WavStatus request_wav(const char *path) noexcept override;
+  void cancel_wav() noexcept override;
+  storage::WavStatus wav_status() noexcept override { return wav_.status(); }
+  hmi::audio::PcmStream wav_stream() noexcept override { return wav_.stream(); }
 #if HMI_SD_WIFI_PROBE
   /** UART 진단도 같은 작업 태스크와 파일·USB 배타 조건을 사용한다. */
   bool request_probe(bool matrix) noexcept;
@@ -29,6 +33,7 @@ class BoardStorageAccess final : public storage::StorageAccessPort {
  private:
   static void worker_entry(void *context);
   void worker() noexcept;
+  void stream_wav() noexcept;
   storage::StorageSnapshot run(storage::StorageOperation operation) noexcept;
   void publish(storage::StorageSnapshot snapshot) noexcept;
 #if HMI_SD_WIFI_PROBE
@@ -39,6 +44,9 @@ class BoardStorageAccess final : public storage::StorageAccessPort {
   TaskHandle_t task_ = nullptr;
   mutable portMUX_TYPE snapshot_lock_ = portMUX_INITIALIZER_UNLOCKED;
   storage::StorageSnapshot snapshot_{};
+  storage::WavStream wav_;
+  std::atomic<bool> cancel_wav_{false};
+  char wav_path_[128]{};
 };
 
 }  // namespace hmi::platform::embedded

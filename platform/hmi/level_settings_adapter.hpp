@@ -1,5 +1,6 @@
 #pragma once
 
+#include "hmi/audio/clip_playback_port.hpp"
 #include "hmi/settings/level_settings_port.hpp"
 
 namespace hmi::boards::jc8012p4a1 { class Board; }
@@ -12,6 +13,7 @@ class LevelSettingsAdapter {
   LevelSettingsAdapter(boards::jc8012p4a1::Board &board, const char *nvs_namespace)
       : board_(board), namespace_(nvs_namespace) {}
   hmi::settings::LevelSettingsPort port() noexcept;
+  hmi::audio::ClipPlaybackPort clip_playback_port() noexcept;
 
  private:
   bool load(std::uint8_t &brightness, std::uint8_t &volume,

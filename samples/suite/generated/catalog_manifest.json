@@ -1,5 +1,5 @@
 {
-  "content_hash": "0ece6f6444d40853b67387cea96e7b6ee497ba501b9dfbc7d0366b005ae6cc68",
+  "content_hash": "da0c16e05447b2fc2fec4b9ea2ba761f6e8509ae70053b78cf245d883ba986e1",
   "cpp_namespace": "hmi::samples::suite::generated",
   "entries": [
     {
@@ -54,6 +54,11 @@
     },
     {
       "key": "dashboard.card.ui_basics.title",
+      "placeholders": [],
+      "role": "card_title"
+    },
+    {
+      "key": "dashboard.card.wav_sounds.title",
       "placeholders": [],
       "role": "card_title"
     },
@@ -434,6 +439,16 @@
     },
     {
       "key": "page.ui_basics.title",
+      "placeholders": [],
+      "role": "page_title"
+    },
+    {
+      "key": "page.wav_sounds.description",
+      "placeholders": [],
+      "role": "body"
+    },
+    {
+      "key": "page.wav_sounds.title",
       "placeholders": [],
       "role": "page_title"
     },
@@ -833,6 +848,160 @@
       "role": "status"
     },
     {
+      "key": "wav_sounds.action.pause",
+      "placeholders": [],
+      "role": "control"
+    },
+    {
+      "key": "wav_sounds.action.play",
+      "placeholders": [],
+      "role": "control"
+    },
+    {
+      "key": "wav_sounds.action.replay",
+      "placeholders": [],
+      "role": "control"
+    },
+    {
+      "key": "wav_sounds.action.resume",
+      "placeholders": [],
+      "role": "control"
+    },
+    {
+      "key": "wav_sounds.action.stop",
+      "placeholders": [],
+      "role": "control"
+    },
+    {
+      "key": "wav_sounds.item.close.title",
+      "placeholders": [],
+      "role": "control"
+    },
+    {
+      "key": "wav_sounds.item.complete.title",
+      "placeholders": [],
+      "role": "control"
+    },
+    {
+      "key": "wav_sounds.item.highlight.title",
+      "placeholders": [],
+      "role": "control"
+    },
+    {
+      "key": "wav_sounds.item.open.title",
+      "placeholders": [],
+      "role": "control"
+    },
+    {
+      "key": "wav_sounds.item.start.title",
+      "placeholders": [],
+      "role": "control"
+    },
+    {
+      "key": "wav_sounds.list.title",
+      "placeholders": [],
+      "role": "page_title"
+    },
+    {
+      "key": "wav_sounds.player.empty_title",
+      "placeholders": [],
+      "role": "page_title"
+    },
+    {
+      "key": "wav_sounds.sd.busy",
+      "placeholders": [],
+      "role": "error"
+    },
+    {
+      "key": "wav_sounds.sd.invalid",
+      "placeholders": [],
+      "role": "error"
+    },
+    {
+      "key": "wav_sounds.sd.io_failed",
+      "placeholders": [],
+      "role": "error"
+    },
+    {
+      "key": "wav_sounds.sd.missing",
+      "placeholders": [],
+      "role": "error"
+    },
+    {
+      "key": "wav_sounds.sd.no_card",
+      "placeholders": [],
+      "role": "error"
+    },
+    {
+      "key": "wav_sounds.sd.play",
+      "placeholders": [],
+      "role": "control"
+    },
+    {
+      "key": "wav_sounds.sd.unsupported",
+      "placeholders": [],
+      "role": "error"
+    },
+    {
+      "key": "wav_sounds.status.completed",
+      "placeholders": [],
+      "role": "status"
+    },
+    {
+      "key": "wav_sounds.status.output",
+      "placeholders": [],
+      "role": "error"
+    },
+    {
+      "key": "wav_sounds.status.paused",
+      "placeholders": [],
+      "role": "status"
+    },
+    {
+      "key": "wav_sounds.status.pausing",
+      "placeholders": [],
+      "role": "status"
+    },
+    {
+      "key": "wav_sounds.status.playing",
+      "placeholders": [],
+      "role": "status"
+    },
+    {
+      "key": "wav_sounds.status.ready",
+      "placeholders": [],
+      "role": "status"
+    },
+    {
+      "key": "wav_sounds.status.starting",
+      "placeholders": [],
+      "role": "status"
+    },
+    {
+      "key": "wav_sounds.status.stopped",
+      "placeholders": [],
+      "role": "status"
+    },
+    {
+      "key": "wav_sounds.status.unavailable",
+      "placeholders": [],
+      "role": "error"
+    },
+    {
+      "key": "wav_sounds.time.progress",
+      "placeholders": [
+        {
+          "name": "elapsed",
+          "type": "string"
+        },
+        {
+          "name": "total",
+          "type": "string"
+        }
+      ],
+      "role": "body"
+    },
+    {
       "key": "wifi.action.cancel",
       "placeholders": [],
       "role": "control"
@@ -1082,10 +1251,10 @@
   "schema_version": 1,
   "sources": {
     "i18n/catalog.json": "a8f1c4ab37d141bb82900c13f75b72107c548b3893ef9aeef4d98f19aff9ab04",
-    "i18n/en.yaml": "4d27346beb55286bca9d57b964b671bd987e6952f3d474b253a905ed72a55fc0",
-    "i18n/ko.yaml": "46332db02e297f4393f029d18255b09a10db80681690a6f1155266e6dfa9f01c",
-    "i18n/typography.yaml": "ee56aa71335bbbb3aecabd8abad712c68638ca58839a7c7e7a21fa2dc4959f7b"
+    "i18n/en.yaml": "7f7073ad798572f7de28904e46ea9c869d948aa1e7d17975d14403ff3b3dead6",
+    "i18n/ko.yaml": "ad6fad04076569624e7780583c93256638548ba54af012f7b09363f183ddaa72",
+    "i18n/typography.yaml": "f3641c9c44192d1dbe4e3b154ba68a3beab78b17658541e8e977da109a31c580"
   },
   "symbol_prefix": "hmi_sample_suite",
-  "text_count": 198
+  "text_count": 230
 }
