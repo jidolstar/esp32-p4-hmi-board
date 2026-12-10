@@ -111,4 +111,10 @@ bool Board::stop_audio_preview() {
   return runtime_ && runtime_->audio.stop();
 }
 
+bool Board::begin_storage() noexcept {
+  return runtime_ && storage_.begin();
+}
+
+bool Board::end_storage() noexcept { return storage_.end(); }
+
 }  // namespace hmi::boards::jc8012p4a1

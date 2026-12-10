@@ -5,6 +5,7 @@
 #include "hmi/settings/level_settings_port.hpp"
 
 namespace hmi::connectivity { class WifiStaRegistration; }
+namespace hmi::storage { class StorageAccessPort; }
 
 namespace hmi::profiles {
 
@@ -19,6 +20,8 @@ struct AppContext {
   hmi::connectivity::WifiStaRegistration *wifi_registration = nullptr;
   // 진단 호스트가 연결 버튼을 누른 순간에만 편집 버퍼의 비소유 뷰를 받는다.
   WifiInputTrace wifi_input_trace = nullptr;
+  // 저장소 서비스는 호스트가 앱보다 오래 보유한다.
+  hmi::storage::StorageAccessPort *storage = nullptr;
 };
 
 }  // namespace hmi::profiles

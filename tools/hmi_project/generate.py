@@ -11,7 +11,14 @@ from pathlib import Path
 from .manifest import Profile, ProfileRegistry, SUPPORTED_HOSTS
 from .pages import check_page_source_isolation, load_page_registry
 
-GENERATOR_VERSION = 34
+GENERATOR_VERSION = 36
+
+# ESP32-P4의 슬롯 0(TF)과 슬롯 1(Hosted)이 쓰는 공통 SDK 경계.
+JC8012P4A1_SDMMC_WRAPPERS = (
+    "init", "init_slot", "deinit", "deinit_slot", "do_transaction",
+    "set_bus_width", "set_card_clk", "set_bus_ddr_mode", "set_cclk_always_on",
+    "set_input_delay", "io_int_enable",
+)
 
 MODULE_INPUTS = {
     name: {
@@ -22,6 +29,7 @@ MODULE_INPUTS = {
         "connectivity": ("wifi_scan_service", "wifi_sta_registration", "wifi_station_settings"),
         "i18n": ("locale", "format"),
         "settings": ("level_settings",),
+        "storage": (),
         "text": ("utf8", "editor", "hangul_composer", "input_model", "keyboard_layout"),
         "ui": ("components", "theme", "font_repository", "virtual_keyboard",
                "user_text_label", "user_text_input_line"),
@@ -32,6 +40,7 @@ MODULE_HMI_SOURCES = {
         "platform/hmi/connectivity/esp_hosted_wifi_sta.cpp",
         "platform/hmi/connectivity/preferences_wifi_station_settings_store.cpp",
     ),
+    "storage": ("platform/hmi/storage/board_storage_access.cpp",),
 }
 MODULE_WINDOWS_SOURCES = {
     "connectivity": ("platform/windows/connectivity/virtual_wifi_sta.cpp",),
@@ -57,6 +66,8 @@ BOARD_INPUTS = {
     "jc8012p4a1": {
         "sources": (
             "boards/jc8012p4a1/board.cpp",
+            "boards/jc8012p4a1/storage.cpp",
+            "boards/jc8012p4a1/internal/sdmmc_bus.cpp",
             "boards/jc8012p4a1/internal/lvgl_port.cpp",
             "boards/jc8012p4a1/internal/mipi_dsi_display.cpp",
             "boards/jc8012p4a1/internal/touch_controller.cpp",
@@ -353,6 +364,7 @@ def _cmake_input(resolved: dict) -> str:
             f'set(HMI_PROFILE_ID "{resolved["profile"]["id"]}")',
             f'set(HMI_PROFILE_ROOT "${{HMI_REPOSITORY_ROOT}}/{profile_root}")',
             f"set(HMI_PROFILE_HAS_CONNECTIVITY {int('connectivity' in resolved['profile']['modules'])})",
+            f"set(HMI_PROFILE_HAS_STORAGE {int('storage' in resolved['profile']['modules'])})",
             "set(HMI_PROFILE_HAS_AUDIO "
             + ("1" if "audio" in resolved["profile"]["modules"] else "0")
             + ")",
@@ -385,6 +397,7 @@ def _platformio_profile_input(
     resolved: dict,
     *,
     output_relative: str,
+    board_id: str,
 ) -> str:
     sources = list(resolved["all_sources"])
     if resolved["pages"]:
@@ -413,6 +426,12 @@ def _platformio_profile_input(
         "  -D HMI_PROFILE_HAS_STORAGE="
         f"{1 if 'storage' in resolved['profile']['modules'] else 0}"
     )
+    profile = resolved["profile"]
+    if board_id == "jc8012p4a1" and {"storage", "connectivity"}.issubset(profile["modules"]):
+        build_flags.extend(
+            f"  -Wl,--wrap=sdmmc_host_{name}" for name in JC8012P4A1_SDMMC_WRAPPERS
+        )
+        build_flags.append("  -Wl,--wrap=hosted_sdio_init")
     build_flags.append(
         "  -D HMI_PROFILE_HAS_TIME="
         f"{1 if 'time' in resolved['profile']['modules'] else 0}"
@@ -613,6 +632,7 @@ def render_generated_files(
         files["profile.ini"] = _platformio_profile_input(
             resolved,
             output_relative=output_relative,
+            board_id=profile.data["hosts"]["hmi"]["board"],
         )
         files["selection.ini"] = _platformio_selection_input(
             resolved,

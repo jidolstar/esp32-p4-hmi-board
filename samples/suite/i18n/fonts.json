@@ -39,7 +39,7 @@
           "body",
           "placeholder"
         ],
-        "extra_characters": ""
+        "extra_characters": "0123456789"
       },
       {
         "id": "control_18_bold",

@@ -17,6 +17,7 @@ struct PageContext {
   hmi::settings::LevelSettings *levels = nullptr;
   hmi::connectivity::WifiStaRegistration *wifi_registration = nullptr;
   profiles::WifiInputTrace wifi_input_trace = nullptr;
+  hmi::storage::StorageAccessPort *storage = nullptr;
 };
 
 /**

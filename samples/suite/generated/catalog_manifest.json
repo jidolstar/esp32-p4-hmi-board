@@ -1,5 +1,5 @@
 {
-  "content_hash": "bf62dc03ec523c283b2b3155772099867dd7900917f255c27a22f913b1801bdd",
+  "content_hash": "bacb5fad1ce2e025e5cfa34626f4deccd15f77a0e2b3dcd0fa4771ff5604ef5b",
   "cpp_namespace": "hmi::samples::suite::generated",
   "entries": [
     {
@@ -34,6 +34,11 @@
     },
     {
       "key": "dashboard.card.display_audio.title",
+      "placeholders": [],
+      "role": "card_title"
+    },
+    {
+      "key": "dashboard.card.sd_storage.title",
       "placeholders": [],
       "role": "card_title"
     },
@@ -183,6 +188,16 @@
       "role": "page_title"
     },
     {
+      "key": "page.sd_storage.description",
+      "placeholders": [],
+      "role": "body"
+    },
+    {
+      "key": "page.sd_storage.title",
+      "placeholders": [],
+      "role": "page_title"
+    },
+    {
       "key": "page.text_input.description",
       "placeholders": [],
       "role": "body"
@@ -211,6 +226,79 @@
       "key": "page.wifi.title",
       "placeholders": [],
       "role": "page_title"
+    },
+    {
+      "key": "sd_storage.action.inspect",
+      "placeholders": [],
+      "role": "control"
+    },
+    {
+      "key": "sd_storage.action.verify",
+      "placeholders": [],
+      "role": "control"
+    },
+    {
+      "key": "sd_storage.capacity.free",
+      "placeholders": [
+        {
+          "name": "decimal",
+          "type": "u32"
+        },
+        {
+          "name": "whole",
+          "type": "u32"
+        }
+      ],
+      "role": "body"
+    },
+    {
+      "key": "sd_storage.capacity.total",
+      "placeholders": [
+        {
+          "name": "decimal",
+          "type": "u32"
+        },
+        {
+          "name": "whole",
+          "type": "u32"
+        }
+      ],
+      "role": "body"
+    },
+    {
+      "key": "sd_storage.status.busy",
+      "placeholders": [],
+      "role": "status"
+    },
+    {
+      "key": "sd_storage.status.idle",
+      "placeholders": [],
+      "role": "status"
+    },
+    {
+      "key": "sd_storage.status.io_failed",
+      "placeholders": [],
+      "role": "error"
+    },
+    {
+      "key": "sd_storage.status.mount_failed",
+      "placeholders": [],
+      "role": "error"
+    },
+    {
+      "key": "sd_storage.status.ready",
+      "placeholders": [],
+      "role": "status"
+    },
+    {
+      "key": "sd_storage.status.unavailable",
+      "placeholders": [],
+      "role": "error"
+    },
+    {
+      "key": "sd_storage.status.verified",
+      "placeholders": [],
+      "role": "status"
     },
     {
       "key": "text_input.action.clear",
@@ -744,10 +832,10 @@
   "schema_version": 1,
   "sources": {
     "i18n/catalog.json": "e6b7aec4af6fb6f1a603a8858ee77742031952718c9aa6a0f7b3eaa6b0972ae3",
-    "i18n/en.yaml": "9bcf6ccc58b225b622224b136cd43070221d34284535c1e5e4b366ffc994c656",
-    "i18n/ko.yaml": "3d1f4fd8b5d4a9280728b848a832e6bd978633cf268aa54085344d2c8f73cb30",
-    "i18n/typography.yaml": "34edadfb6195712b727dcf8a8bb8381ac2d6e9bb9c15ace4c8f8e8586e138bf0"
+    "i18n/en.yaml": "c081cc02f9efe926731978b71dff6817a6db5fd5af2e1a99c726fd10043f130b",
+    "i18n/ko.yaml": "2f0419329ee9276b94046d5b84138b9bcc9478d277dda0026f9e041fdbf15bc1",
+    "i18n/typography.yaml": "1becf96dd3bdd59ef4b3883679f5874e9ad99f6ca0d52d3b9011995525afe80e"
   },
   "symbol_prefix": "hmi_sample_suite",
-  "text_count": 134
+  "text_count": 148
 }

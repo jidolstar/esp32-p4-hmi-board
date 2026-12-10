@@ -34,6 +34,7 @@ class SampleSuiteApp {
   hmi::ui::UiTheme theme_;
   hmi::settings::LevelSettings levels_;
   hmi::connectivity::WifiStaRegistration *wifi_registration_ = nullptr;
+  hmi::storage::StorageAccessPort *storage_ = nullptr;
   profiles::WifiInputTrace wifi_input_trace_ = nullptr;
   DashboardPage dashboard_;
   std::unique_ptr<SamplePage> page_;

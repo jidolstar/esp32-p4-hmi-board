@@ -3,6 +3,7 @@
 #include <memory>
 #include <cstdint>
 #include "hmi/audio/preview_clip.hpp"
+#include "storage.hpp"
 
 namespace hmi::boards::jc8012p4a1 {
 
@@ -23,10 +24,17 @@ class Board {
   bool set_output_volume(std::uint8_t level);
   bool play_audio_preview(hmi::audio::PreviewClip clip);
   bool stop_audio_preview();
+  /** 저장소 작업 태스크가 보드 시작 후 TF 마운트와 해제를 직렬로 호출한다. */
+  bool begin_storage() noexcept;
+  bool end_storage() noexcept;
+  [[nodiscard]] bool storage_ready() const noexcept { return storage_.ready(); }
+  /** Board가 보유한 파일 서비스다. 파일 접근을 마친 뒤 마운트를 해제한다. */
+  Storage &storage() noexcept { return storage_; }
 
  private:
   struct Runtime;
   std::unique_ptr<Runtime> runtime_;
+  Storage storage_;
 };
 
 }  // namespace hmi::boards::jc8012p4a1

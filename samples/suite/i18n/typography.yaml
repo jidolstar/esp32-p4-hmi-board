@@ -134,3 +134,17 @@ roles:
   wifi.detail.selected: status
   wifi.detail.connected: status
   wifi.detail.ipv4: status
+  dashboard.card.sd_storage.title: card_title
+  page.sd_storage.title: page_title
+  page.sd_storage.description: body
+  sd_storage.action.inspect: control
+  sd_storage.action.verify: control
+  sd_storage.status.idle: status
+  sd_storage.status.busy: status
+  sd_storage.status.ready: status
+  sd_storage.status.verified: status
+  sd_storage.status.mount_failed: error
+  sd_storage.status.io_failed: error
+  sd_storage.status.unavailable: error
+  sd_storage.capacity.total: body
+  sd_storage.capacity.free: body

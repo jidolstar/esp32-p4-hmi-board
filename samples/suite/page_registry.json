@@ -117,6 +117,26 @@
       "verification": ["hmi_wifi_sta_registration", "hmi_sample_suite_basic_interaction"],
       "data_key": "wifi",
       "section": "settings"
+    },
+    {
+      "id": "sd-storage",
+      "dashboard_title_key": "dashboard.card.sd_storage.title",
+      "title_key": "page.sd_storage.title",
+      "description_key": "page.sd_storage.description",
+      "order": 60,
+      "entry": {
+        "header": "pages/sd_storage/sd_storage_page.hpp",
+        "type": "hmi::samples::suite::SdStoragePage"
+      },
+      "sources": {
+        "common": ["pages/sd_storage/sd_storage_page.cpp"],
+        "windows": [],
+        "hmi": []
+      },
+      "capabilities": [],
+      "verification": ["hmi_sample_suite_basic_interaction"],
+      "data_key": "sd_storage",
+      "section": "settings"
     }
   ]
 }

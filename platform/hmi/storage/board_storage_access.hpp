@@ -1,0 +1,37 @@
+#pragma once
+
+#include <freertos/FreeRTOS.h>
+#include <freertos/task.h>
+
+#include "hmi/storage/storage_access_port.hpp"
+
+namespace hmi::boards::jc8012p4a1 { class Board; }
+
+namespace hmi::platform::embedded {
+
+/**
+ * 펌웨어 실행 동안 유지되는 작업 태스크가 Board의 SD 파일 서비스를 직렬 호출한다.
+ * UI는 요청과 작은 결과 값만 공유하며 카드를 직접 접근하지 않는다.
+ */
+class BoardStorageAccess final : public storage::StorageAccessPort {
+ public:
+  explicit BoardStorageAccess(boards::jc8012p4a1::Board &board) noexcept : board_(board) {}
+
+  /** Board 시작 뒤 한 번 호출한다. 태스크 수명은 펌웨어와 같다. */
+  bool begin() noexcept;
+  bool request(storage::StorageOperation operation) noexcept override;
+  [[nodiscard]] storage::StorageSnapshot snapshot() const noexcept override;
+
+ private:
+  static void worker_entry(void *context);
+  void worker() noexcept;
+  storage::StorageSnapshot run(storage::StorageOperation operation) noexcept;
+  void publish(storage::StorageSnapshot snapshot) noexcept;
+
+  boards::jc8012p4a1::Board &board_;
+  TaskHandle_t task_ = nullptr;
+  mutable portMUX_TYPE snapshot_lock_ = portMUX_INITIALIZER_UNLOCKED;
+  storage::StorageSnapshot snapshot_{};
+};
+
+}  // namespace hmi::platform::embedded

@@ -3,6 +3,9 @@
 #include "level_settings_adapter.hpp"
 #include "sdl_lvgl_port.hpp"
 #include "selected_profile.hpp"
+#if HMI_PROFILE_HAS_STORAGE
+#include "storage/virtual_storage_access.hpp"
+#endif
 #if HMI_PROFILE_HAS_CONNECTIVITY
 #include "connectivity/virtual_wifi_sta.hpp"
 #include "hmi/connectivity/wifi_sta_registration.hpp"
@@ -17,6 +20,10 @@ int main(int argc, char **argv) {
   }
   hmi::platform::windows::LevelSettingsAdapter settings(port);
   hmi::profiles::AppContext context{hmi::profiles::generated::kSelectedHostId, settings.port()};
+#if HMI_PROFILE_HAS_STORAGE
+  hmi::platform::windows::VirtualStorageAccess storage;
+  context.storage = &storage;
+#endif
 #if HMI_PROFILE_HAS_CONNECTIVITY
   hmi::platform::connectivity::VirtualWifiSta wifi_port;
   hmi::platform::connectivity::MemoryWifiStationSettingsStore wifi_store;

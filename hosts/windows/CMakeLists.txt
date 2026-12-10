@@ -2,7 +2,9 @@ add_executable(hmi_profile_windows
   main.cpp)
 
 target_compile_features(hmi_profile_windows PRIVATE cxx_std_17)
-target_compile_definitions(hmi_profile_windows PRIVATE HMI_PROFILE_HAS_CONNECTIVITY=${HMI_PROFILE_HAS_CONNECTIVITY})
+target_compile_definitions(hmi_profile_windows PRIVATE
+  HMI_PROFILE_HAS_CONNECTIVITY=${HMI_PROFILE_HAS_CONNECTIVITY}
+  HMI_PROFILE_HAS_STORAGE=${HMI_PROFILE_HAS_STORAGE})
 target_link_libraries(hmi_profile_windows PRIVATE
   hmi_selected_app
   hmi_windows_lvgl)

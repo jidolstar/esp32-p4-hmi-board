@@ -6,6 +6,7 @@
 #include "hmi/connectivity/wifi_sta_registration.hpp"
 #include "level_settings_adapter.hpp"
 #include "sdl_lvgl_port.hpp"
+#include "storage/virtual_storage_access.hpp"
 #include "ui/theme_tokens.hpp"
 
 namespace {
@@ -436,6 +437,45 @@ bool verify_wifi(SdlLvglPort &port, lv_obj_t *screen,
          click_label(port, "Back to Dashboard");
 }
 
+bool verify_storage(SdlLvglPort &port, lv_obj_t *screen,
+                    hmi::platform::windows::VirtualStorageAccess &card) {
+  card.set_inserted(false);
+  if (!click_label(port, "SD Storage") ||
+      !find_label(screen, "Could not mount the card. Insert a FAT-formatted card and check again.") ||
+      find_label(screen, "Total: 32.0 GiB") || !capture_scene(port, "sd-storage-missing")) {
+    return false;
+  }
+  auto *verify = find_label(screen, "Test read and write");
+  if (!verify || !lv_obj_has_state(lv_obj_get_parent(verify), LV_STATE_DISABLED)) {
+    return false;
+  }
+  card.set_inserted(true);
+  if (!click_label(port, "Check card") || !find_label(screen, "SD card recognized.") ||
+      !find_label(screen, "Total: 32.0 GiB") || !find_label(screen, "Free: 24.0 GiB")) {
+    return false;
+  }
+  const auto *font = lv_obj_get_style_text_font(find_label(screen, "Total: 32.0 GiB"), 0);
+  for (std::uint32_t digit = '0'; digit <= '9'; ++digit) {
+    lv_font_glyph_dsc_t glyph{};
+    if (!lv_font_get_glyph_dsc(font, &glyph, digit, 0) || glyph.is_placeholder) {
+      return false;
+    }
+  }
+  if (!click_label(port, "Test read and write") ||
+      !find_label(screen, "File read and write verified.") ||
+      !capture_scene(port, "sd-storage-verified") || !click_label(port, "한국어") ||
+      !find_label(screen, "파일 읽기와 쓰기를 확인했습니다.") ||
+      !find_label(screen, "남은 용량: 24.0 GiB") || !capture_scene(port, "sd-storage-ko") ||
+      !click_label(port, "English")) {
+    return false;
+  }
+  card.set_inserted(false);
+  return click_label(port, "Check card") &&
+         find_label(screen, "Could not mount the card. Insert a FAT-formatted card and check again.") &&
+         !find_label(screen, "Free: 24.0 GiB") && click_label(port, "Back to Dashboard") &&
+         find_label(screen, "Sample Dashboard");
+}
+
 bool verify(lv_coord_t width, lv_coord_t height) {
   SdlLvglPort port;
   if (!port.begin("Sample suite interaction test", false, width, height)) {
@@ -447,8 +487,9 @@ bool verify(lv_coord_t width, lv_coord_t height) {
     hmi::platform::connectivity::VirtualWifiSta wifi_port;
     hmi::platform::connectivity::MemoryWifiStationSettingsStore wifi_store;
     hmi::connectivity::WifiStaRegistration wifi(wifi_port, wifi_store);
+    hmi::platform::windows::VirtualStorageAccess card;
     hmi::samples::suite::SampleSuiteApp app;
-    if (!app.begin({"windows", settings.port(), &wifi, verify_wifi_submission}) ||
+    if (!app.begin({"windows", settings.port(), &wifi, verify_wifi_submission, &card}) ||
         !find_label(screen, "Sample Dashboard") ||
         lv_disp_get_hor_res(nullptr) != width || lv_disp_get_ver_res(nullptr) != height ||
         !verify_dashboard_layout(screen) || !capture_scene(port, "dashboard") ||
@@ -479,6 +520,10 @@ bool verify(lv_coord_t width, lv_coord_t height) {
     }
     if (!verify_display_audio(port, screen)) {
       std::fputs("Display & Audio navigation, level adjustment or preview failed.\n", stderr);
+      return false;
+    }
+    if (!verify_storage(port, screen, card)) {
+      std::fputs("SD Storage mount, file verification, locale or recovery failed.\n", stderr);
       return false;
     }
     if (!click_label(port, "Basic") || !find_label(screen, "Count: 0")) {

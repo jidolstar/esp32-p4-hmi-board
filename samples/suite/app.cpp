@@ -107,6 +107,7 @@ bool SampleSuiteApp::begin(const profiles::AppContext &context) {
     return false;
   }
   lv_timer_pause(navigation_timer_);
+  storage_ = context.storage;
   if (context.wifi_registration) {
     wifi_registration_ = context.wifi_registration;
     wifi_input_trace_ = context.wifi_input_trace;
@@ -227,7 +228,8 @@ void SampleSuiteApp::open_page(const PageDescriptor &descriptor) {
   lv_obj_set_flex_grow(page_shell_, 1);
   lv_obj_clear_flag(page_shell_, LV_OBJ_FLAG_SCROLLABLE);
 
-  if (!page_->mount(page_shell_, {locale_, &theme_, &levels_, wifi_registration_, wifi_input_trace_})) {
+  if (!page_->mount(page_shell_,
+                    {locale_, &theme_, &levels_, wifi_registration_, wifi_input_trace_, storage_})) {
     close_page();
     dashboard_.set_visible(true);
     return;
