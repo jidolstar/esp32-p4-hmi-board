@@ -5,7 +5,7 @@
 #include "hmi/audio/clip_playback_port.hpp"
 #include "hmi/settings/level_settings_port.hpp"
 
-namespace hmi::connectivity { class WifiStaRegistration; }
+namespace hmi::connectivity { class WifiStaRegistration; class WifiApWebController; }
 namespace hmi::storage { class StorageAccessPort; }
 namespace hmi::time { struct TimeSyncPorts; }
 
@@ -27,6 +27,8 @@ struct AppContext {
   // 앱이 시작할 때 계약을 복사한다. 콜백의 context는 앱보다 오래 유지한다.
   const hmi::time::TimeSyncPorts *time_ports = nullptr;
   hmi::audio::ClipPlaybackPort clip_playback{};
+  // AP 제어 서비스와 그 포트는 호스트가 소유한다.
+  hmi::connectivity::WifiApWebController *ap_control = nullptr;
 };
 
 }  // namespace hmi::profiles

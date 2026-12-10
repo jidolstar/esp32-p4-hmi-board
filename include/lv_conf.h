@@ -23,4 +23,7 @@
 #define LV_FONT_MONTSERRAT_24 1
 #define LV_FONT_MONTSERRAT_32 1
 #define LV_FONT_DEFAULT &lv_font_montserrat_16
+
+/* Wi-Fi 접속과 로컬 웹 주소를 같은 LVGL QR 위젯으로 표시한다. */
+#define LV_USE_QRCODE 1
 #endif  // LV_CONF_H

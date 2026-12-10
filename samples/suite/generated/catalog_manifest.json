@@ -1,5 +1,5 @@
 {
-  "content_hash": "da0c16e05447b2fc2fec4b9ea2ba761f6e8509ae70053b78cf245d883ba986e1",
+  "content_hash": "7eb083f4b4703bcc44287cb998cc6b25d7dbad5dc0ee48e0127bcbcbc052e3fe",
   "cpp_namespace": "hmi::samples::suite::generated",
   "entries": [
     {
@@ -64,6 +64,11 @@
     },
     {
       "key": "dashboard.card.wifi.title",
+      "placeholders": [],
+      "role": "card_title"
+    },
+    {
+      "key": "dashboard.card.wifi_ap_web.title",
       "placeholders": [],
       "role": "card_title"
     },
@@ -459,6 +464,16 @@
     },
     {
       "key": "page.wifi.title",
+      "placeholders": [],
+      "role": "page_title"
+    },
+    {
+      "key": "page.wifi_ap_web.description",
+      "placeholders": [],
+      "role": "body"
+    },
+    {
+      "key": "page.wifi_ap_web.title",
       "placeholders": [],
       "role": "page_title"
     },
@@ -1240,6 +1255,211 @@
       "key": "wifi.status.selected",
       "placeholders": [],
       "role": "status"
+    },
+    {
+      "key": "wifi_ap.action.cancel",
+      "placeholders": [],
+      "role": "control"
+    },
+    {
+      "key": "wifi_ap.action.confirm_stop",
+      "placeholders": [],
+      "role": "control"
+    },
+    {
+      "key": "wifi_ap.action.retry",
+      "placeholders": [],
+      "role": "control"
+    },
+    {
+      "key": "wifi_ap.action.show_web",
+      "placeholders": [],
+      "role": "control"
+    },
+    {
+      "key": "wifi_ap.action.show_wifi",
+      "placeholders": [],
+      "role": "control"
+    },
+    {
+      "key": "wifi_ap.action.start",
+      "placeholders": [],
+      "role": "control"
+    },
+    {
+      "key": "wifi_ap.action.stop",
+      "placeholders": [],
+      "role": "control"
+    },
+    {
+      "key": "wifi_ap.dialog.stop.body",
+      "placeholders": [],
+      "role": "body"
+    },
+    {
+      "key": "wifi_ap.dialog.stop.title",
+      "placeholders": [],
+      "role": "page_title"
+    },
+    {
+      "key": "wifi_ap.error.invalid",
+      "placeholders": [],
+      "role": "error"
+    },
+    {
+      "key": "wifi_ap.error.radio_busy",
+      "placeholders": [],
+      "role": "error"
+    },
+    {
+      "key": "wifi_ap.error.restore",
+      "placeholders": [],
+      "role": "error"
+    },
+    {
+      "key": "wifi_ap.error.start",
+      "placeholders": [],
+      "role": "error"
+    },
+    {
+      "key": "wifi_ap.error.timeout",
+      "placeholders": [],
+      "role": "error"
+    },
+    {
+      "key": "wifi_ap.label.endpoint",
+      "placeholders": [],
+      "role": "field_label"
+    },
+    {
+      "key": "wifi_ap.label.password",
+      "placeholders": [],
+      "role": "field_label"
+    },
+    {
+      "key": "wifi_ap.label.ssid",
+      "placeholders": [],
+      "role": "field_label"
+    },
+    {
+      "key": "wifi_ap.message.control",
+      "placeholders": [],
+      "role": "body"
+    },
+    {
+      "key": "wifi_ap.message.failed",
+      "placeholders": [],
+      "role": "body"
+    },
+    {
+      "key": "wifi_ap.message.no_internet",
+      "placeholders": [],
+      "role": "body"
+    },
+    {
+      "key": "wifi_ap.message.off",
+      "placeholders": [],
+      "role": "body"
+    },
+    {
+      "key": "wifi_ap.message.ready",
+      "placeholders": [],
+      "role": "body"
+    },
+    {
+      "key": "wifi_ap.message.reconnecting",
+      "placeholders": [],
+      "role": "body"
+    },
+    {
+      "key": "wifi_ap.message.web",
+      "placeholders": [],
+      "role": "body"
+    },
+    {
+      "key": "wifi_ap.message.working",
+      "placeholders": [],
+      "role": "body"
+    },
+    {
+      "key": "wifi_ap.probe.note",
+      "placeholders": [],
+      "role": "body"
+    },
+    {
+      "key": "wifi_ap.status.connected",
+      "placeholders": [],
+      "role": "status"
+    },
+    {
+      "key": "wifi_ap.status.off",
+      "placeholders": [],
+      "role": "status"
+    },
+    {
+      "key": "wifi_ap.status.preparing",
+      "placeholders": [],
+      "role": "status"
+    },
+    {
+      "key": "wifi_ap.status.reconnecting",
+      "placeholders": [],
+      "role": "status"
+    },
+    {
+      "key": "wifi_ap.status.restoring",
+      "placeholders": [],
+      "role": "status"
+    },
+    {
+      "key": "wifi_ap.status.starting",
+      "placeholders": [],
+      "role": "status"
+    },
+    {
+      "key": "wifi_ap.status.stopping",
+      "placeholders": [],
+      "role": "status"
+    },
+    {
+      "key": "wifi_ap.status.waiting_web",
+      "placeholders": [],
+      "role": "status"
+    },
+    {
+      "key": "wifi_ap.status.waiting_wifi",
+      "placeholders": [],
+      "role": "status"
+    },
+    {
+      "key": "wifi_ap.switch.four",
+      "placeholders": [],
+      "role": "control"
+    },
+    {
+      "key": "wifi_ap.switch.off",
+      "placeholders": [],
+      "role": "status"
+    },
+    {
+      "key": "wifi_ap.switch.on",
+      "placeholders": [],
+      "role": "status"
+    },
+    {
+      "key": "wifi_ap.switch.one",
+      "placeholders": [],
+      "role": "control"
+    },
+    {
+      "key": "wifi_ap.switch.three",
+      "placeholders": [],
+      "role": "control"
+    },
+    {
+      "key": "wifi_ap.switch.two",
+      "placeholders": [],
+      "role": "control"
     }
   ],
   "generator_version": 2,
@@ -1250,11 +1470,11 @@
   "owner_id": "sample-suite",
   "schema_version": 1,
   "sources": {
-    "i18n/catalog.json": "a8f1c4ab37d141bb82900c13f75b72107c548b3893ef9aeef4d98f19aff9ab04",
-    "i18n/en.yaml": "7f7073ad798572f7de28904e46ea9c869d948aa1e7d17975d14403ff3b3dead6",
-    "i18n/ko.yaml": "ad6fad04076569624e7780583c93256638548ba54af012f7b09363f183ddaa72",
-    "i18n/typography.yaml": "f3641c9c44192d1dbe4e3b154ba68a3beab78b17658541e8e977da109a31c580"
+    "i18n/catalog.json": "e6b7aec4af6fb6f1a603a8858ee77742031952718c9aa6a0f7b3eaa6b0972ae3",
+    "i18n/en.yaml": "dafb3a9a8b31a93bbd4f877933be39da16ccf249f7a01fe083719b72e4d2ba9a",
+    "i18n/ko.yaml": "f30de9402dc9a5c0a38fb408b6945c384b54846a4f92f14ee0aeb1748ce4d48a",
+    "i18n/typography.yaml": "86fb1ae95bd64c7ad86c46d34450227d96311609f1d057ab963764b83ea38fe6"
   },
   "symbol_prefix": "hmi_sample_suite",
-  "text_count": 230
+  "text_count": 274
 }

@@ -34,3 +34,17 @@ target_sources(hmi_virtual_time_sync_ports PRIVATE
   "${PROJECT_SOURCE_DIR}/platform/windows/time/virtual_time_sync_ports.cpp")
 target_include_directories(hmi_virtual_time_sync_ports PRIVATE "${PROJECT_SOURCE_DIR}/platform/windows")
 add_suite_module_test(hmi_wav_stream modules/storage/tests/wav_stream_test.cpp)
+
+foreach(test wifi_ap_runtime wifi_ap_web_controller)
+  add_suite_module_test(hmi_${test} modules/connectivity/tests/${test}_test.cpp)
+  target_sources(hmi_${test} PRIVATE
+    "${PROJECT_SOURCE_DIR}/platform/windows/connectivity/virtual_wifi_sta.cpp"
+    "${PROJECT_SOURCE_DIR}/platform/windows/connectivity/virtual_wifi_ap.cpp")
+  target_include_directories(hmi_${test} PRIVATE "${PROJECT_SOURCE_DIR}/platform/windows")
+endforeach()
+add_suite_module_test(hmi_wifi_ap_web_qr samples/suite/pages/wifi_ap_web/tests/wifi_ap_web_qr_test.cpp)
+add_suite_module_test(hmi_wifi_ap_web_interaction samples/suite/pages/wifi_ap_web/tests/wifi_ap_web_interaction_test.cpp)
+target_link_libraries(hmi_wifi_ap_web_interaction PRIVATE hmi_windows_lvgl)
+add_test(NAME hmi_wifi_ap_web_interaction_1024 COMMAND hmi_wifi_ap_web_interaction --compact)
+set_tests_properties(hmi_wifi_ap_web_interaction hmi_wifi_ap_web_interaction_1024 PROPERTIES
+  ENVIRONMENT "SDL_VIDEODRIVER=dummy;SDL_AUDIODRIVER=dummy")

@@ -38,6 +38,11 @@
   "assets": [],
   "config": [
     "page_registry.json",
+    "pages/wifi_ap_web/web_bundle.json",
+    "pages/wifi_ap_web/web/index.html",
+    "pages/wifi_ap_web/web/app.css",
+    "pages/wifi_ap_web/web/app.js",
+    "pages/wifi_ap_web/generated/web_bundle.hpp",
     "assets/sounds/volume_preview.wav",
     "generated/volume_preview.inc",
     "assets/sounds/cook_start.wav",
@@ -79,7 +84,12 @@
       "hmi_msc_sector_transfer",
       "hmi_time_sync_controller",
       "hmi_virtual_time_sync_ports",
-      "hmi_wav_stream"
+      "hmi_wav_stream",
+      "hmi_wifi_ap_runtime",
+      "hmi_wifi_ap_web_controller",
+      "hmi_wifi_ap_web_qr",
+      "hmi_wifi_ap_web_interaction",
+      "hmi_wifi_ap_web_interaction_1024"
     ]
   }
 }

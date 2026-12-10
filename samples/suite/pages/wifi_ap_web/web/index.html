@@ -1,0 +1,46 @@
+<!doctype html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+  <meta name="color-scheme" content="light dark">
+  <title>HMI Control</title>
+  <style>{{STYLE}}</style>
+</head>
+<body>
+  <main class="shell">
+    <header class="hero">
+      <h1 id="switch-title" data-copy="title">기기 스위치</h1>
+    </header>
+    <section class="connection" aria-live="polite">
+      <span class="state-mark" aria-hidden="true"></span>
+      <div>
+        <strong id="connection-title">연결 확인 중</strong>
+        <span id="connection-detail">HMI에 연결하고 있습니다.</span>
+      </div>
+    </section>
+    <section class="controls" aria-labelledby="switch-title">
+      <button class="control" type="button" data-switch="1" aria-pressed="false" disabled>
+        <span class="control-name" data-copy="switch1">스위치 1</span>
+        <span class="control-value" data-copy="off">꺼짐</span>
+      </button>
+      <button class="control" type="button" data-switch="2" aria-pressed="false" disabled>
+        <span class="control-name" data-copy="switch2">스위치 2</span>
+        <span class="control-value" data-copy="off">꺼짐</span>
+      </button>
+      <button class="control" type="button" data-switch="3" aria-pressed="false" disabled>
+        <span class="control-name" data-copy="switch3">스위치 3</span>
+        <span class="control-value" data-copy="off">꺼짐</span>
+      </button>
+      <button class="control" type="button" data-switch="4" aria-pressed="false" disabled>
+        <span class="control-name" data-copy="switch4">스위치 4</span>
+        <span class="control-value" data-copy="off">꺼짐</span>
+      </button>
+    </section>
+    <footer>
+      <span data-copy="local">로컬 연결 전용</span>
+    </footer>
+  </main>
+  <script>{{SCRIPT}}</script>
+</body>
+</html>

@@ -275,6 +275,17 @@ bool WifiStaRegistration::forget() noexcept {
   return true;
 }
 
+void WifiStaRegistration::retry_saved_connection(const std::uint32_t now_ms) noexcept {
+  if (suspended() || busy() || temporary_ || !snapshot_.has_saved_credential ||
+      current_.empty() || snapshot_.state != WifiRegistrationState::failed ||
+      snapshot_.error == WifiRegistrationError::authentication_failed || port_.has_ip()) {
+    return;
+  }
+  cancelled_ = false;
+  snapshot_.error = WifiRegistrationError::none;
+  start_connection(now_ms, false);
+}
+
 void WifiStaRegistration::enter_suspend() noexcept {
   state_before_suspend_ = snapshot_.state;
   reconnect_after_suspend_ = snapshot_.has_ip && current_.ssid_length != 0U;

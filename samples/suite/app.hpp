@@ -22,6 +22,7 @@ class SampleSuiteApp {
  private:
   static void on_select(void *context, const PageDescriptor &page);
   static void on_back(lv_event_t *event);
+  static void request_dashboard(void *context);
   static void on_locale(lv_event_t *event);
   static void on_theme(lv_event_t *event);
   static void apply_navigation(lv_timer_t *timer);
@@ -40,6 +41,7 @@ class SampleSuiteApp {
   hmi::time::TimeRuntime time_runtime_{&time_model_, &time_controller_};
   lv_timer_t *time_timer_ = nullptr;
   hmi::connectivity::WifiStaRegistration *wifi_registration_ = nullptr;
+  hmi::connectivity::WifiApWebController *ap_control_ = nullptr;
   hmi::storage::StorageAccessPort *storage_ = nullptr;
   hmi::audio::ClipPlaybackPort clip_playback_{};
   profiles::WifiInputTrace wifi_input_trace_ = nullptr;

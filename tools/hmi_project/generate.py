@@ -26,7 +26,10 @@ MODULE_INPUTS = {
         "include_dirs": (f"modules/{name}/include",),
     }
     for name, sources in {
-        "connectivity": ("wifi_scan_service", "wifi_sta_registration", "wifi_station_settings"),
+        "connectivity": (
+            "wifi_ap_runtime", "wifi_ap_web_controller", "wifi_ap_web_protocol",
+            "wifi_scan_service", "wifi_sta_registration", "wifi_station_settings",
+        ),
         "i18n": ("locale", "format"),
         "settings": ("level_settings",),
         "storage": ("wav_reader", "wav_stream"),
@@ -38,6 +41,7 @@ MODULE_INPUTS = {
 }
 MODULE_HMI_SOURCES = {
     "connectivity": (
+        "platform/hmi/connectivity/esp_hosted_wifi_ap.cpp",
         "platform/hmi/connectivity/esp_hosted_wifi_sta.cpp",
         "platform/hmi/connectivity/preferences_wifi_station_settings_store.cpp",
     ),
@@ -45,7 +49,10 @@ MODULE_HMI_SOURCES = {
     "time": ("platform/hmi/time/esp_network_time.cpp",),
 }
 MODULE_WINDOWS_SOURCES = {
-    "connectivity": ("platform/windows/connectivity/virtual_wifi_sta.cpp",),
+    "connectivity": (
+        "platform/windows/connectivity/virtual_wifi_sta.cpp",
+        "platform/windows/connectivity/virtual_wifi_ap.cpp",
+    ),
     "time": ("platform/windows/time/virtual_time_sync_ports.cpp",),
 }
 

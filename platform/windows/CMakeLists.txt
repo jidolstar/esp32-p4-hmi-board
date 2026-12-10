@@ -7,7 +7,8 @@ add_library(hmi_windows_lvgl OBJECT
   lvgl_mem.cpp
   sdl_lvgl_port.cpp)
 if(HMI_PROFILE_HAS_CONNECTIVITY)
-  target_sources(hmi_windows_lvgl PRIVATE connectivity/virtual_wifi_sta.cpp)
+  target_sources(hmi_windows_lvgl PRIVATE
+    connectivity/virtual_wifi_sta.cpp connectivity/virtual_wifi_ap.cpp)
   target_include_directories(hmi_windows_lvgl PRIVATE ${HMI_INCLUDE_DIRS})
 endif()
 if(HMI_PROFILE_HAS_TIME)

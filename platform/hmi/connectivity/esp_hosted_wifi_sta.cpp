@@ -38,7 +38,8 @@ bool ensure_station() {
   // Arduino STA의 자체 저장을 끄고 IP 확인 후 프로필 저장소만 기록한다.
   // https://github.com/espressif/arduino-esp32/blob/3.3.9/libraries/WiFi/src/WiFiGeneric.cpp
   WiFi.persistent(false);
-  if (!WiFi.mode(WIFI_STA)) {
+  // AP가 먼저 시작된 경우에도 STA 비트만 설정해 휴대폰 연결을 유지한다.
+  if (!WiFi.enableSTA(true)) {
     Serial.println("[wifi] station mode start failed");
     return false;
   }

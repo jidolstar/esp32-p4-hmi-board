@@ -21,6 +21,10 @@ struct PageContext {
   hmi::storage::StorageAccessPort *storage = nullptr;
   const hmi::time::TimeRuntime *time_runtime = nullptr;
   hmi::audio::ClipPlaybackPort clip_playback{};
+  hmi::connectivity::WifiApWebController *ap_control = nullptr;
+  // 화면 종료를 다음 LVGL 순회에 예약한다. 페이지는 콜백 안에서 파괴되지 않는다.
+  void (*request_dashboard)(void *) = nullptr;
+  void *navigation_context = nullptr;
 };
 
 /**
@@ -34,6 +38,8 @@ class SamplePage {
   virtual void set_locale(hmi::i18n::Locale) {}
   // 공유 스타일을 갱신한 뒤, 자체 렌더링 색을 가진 위젯만 다시 칠한다.
   virtual void theme_changed() {}
+  /** 종료 확인처럼 비동기 정리가 필요한 페이지는 복귀 요청을 직접 처리한다. */
+  virtual bool handle_back() noexcept { return false; }
   virtual bool handle_utf8_input(const char *) noexcept { return false; }
   virtual bool handle_key(profiles::AppKey) noexcept { return false; }
 };

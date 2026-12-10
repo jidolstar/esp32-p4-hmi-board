@@ -11,9 +11,14 @@
 #include "time/esp_network_time.hpp"
 #endif
 #if HMI_PROFILE_HAS_CONNECTIVITY
+#include <esp_random.h>
+#include <cstdio>
+#include <optional>
+#include "connectivity/esp_hosted_wifi_ap.hpp"
 #include "connectivity/esp_hosted_wifi_sta.hpp"
 #include "connectivity/preferences_wifi_station_settings_store.hpp"
 #include "hmi/connectivity/wifi_sta_registration.hpp"
+#include "hmi/connectivity/wifi_ap_web_controller.hpp"
 #endif
 
 namespace {
@@ -27,6 +32,25 @@ hmi::platform::embedded::LevelSettingsAdapter settings(board, hmi::profiles::gen
 hmi::platform::connectivity::EspHostedWifiSta wifi_port;
 hmi::platform::connectivity::PreferencesWifiStationSettingsStore wifi_store(hmi::profiles::generated::kSelectedNvsNamespace);
 hmi::connectivity::WifiStaRegistration wifi(wifi_port, wifi_store);
+hmi::platform::connectivity::EspHostedWifiAp ap_port;
+hmi::connectivity::WifiApRuntime access_point(
+    wifi, ap_port, hmi::connectivity::WifiApStationPolicy::keep_connected);
+
+// 앱보다 먼저 선언해 페이지 해제 중에도 컨트롤러를 사용할 수 있게 한다.
+std::optional<hmi::connectivity::WifiApWebController> ap_control;
+
+hmi::connectivity::WifiApWebSessionSource ap_session_source() {
+  hmi::connectivity::WifiApWebSessionSource session{};
+  session.random = {nullptr, [](void *, std::uint8_t *out, std::size_t size) noexcept {
+    // ESP32-P4에서는 부트로더가 앱 시작 시 하드웨어 난수용 내부 엔트로피를 유지한다.
+    // https://github.com/espressif/esp-idf/blob/v5.5.4/components/bootloader_support/src/esp32p4/bootloader_esp32p4.c
+    esp_fill_random(out, size);
+    return true;
+  }};
+  std::snprintf(session.device_suffix, sizeof(session.device_suffix), "%04X",
+                static_cast<unsigned>(ESP.getEfuseMac() & 0xFFFFU));
+  return session;
+}
 #endif
 #if HMI_PROFILE_HAS_TIME
 hmi::platform::hmi_host::time::EspNetworkTime network_time;
@@ -87,6 +111,11 @@ void setup() {
 #endif
 #if HMI_PROFILE_HAS_CONNECTIVITY
   context.wifi_registration = &wifi;
+  if (ap_port.ready()) {
+    auto &control = ap_control.emplace(access_point, ap_session_source());
+    ap_port.attach_web_controller(&control);
+    context.ap_control = &control;
+  }
 #endif
   const bool board_ready = board.begin();
 #if HMI_PROFILE_HAS_STORAGE
@@ -116,6 +145,11 @@ void loop() {
   if (running) {
 #if HMI_SD_WIFI_PROBE
     poll_sd_probe();
+#endif
+#if HMI_PROFILE_HAS_CONNECTIVITY
+    if (ap_control) {
+      ap_control->tick(lv_tick_get());
+    }
 #endif
     board.tick();
   }

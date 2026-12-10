@@ -83,6 +83,8 @@ class WifiStaRegistration {
                         std::size_t password_length) noexcept;
   void cancel() noexcept;
   bool retry_save() noexcept;
+  /** 연결이 끊긴 저장 네트워크를 재시도한다. 진행 중인 검색이나 유효한 연결에는 영향이 없다. */
+  void retry_saved_connection(std::uint32_t now_ms) noexcept;
   bool forget() noexcept;
   bool suspend_for_ap() noexcept;
   bool resume_after_ap(std::uint32_t now_ms) noexcept;

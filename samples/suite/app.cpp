@@ -46,6 +46,7 @@ bool SampleSuiteApp::begin(const profiles::AppContext &context) {
   // 복원 실패 시에도 Dashboard와 다른 샘플은 사용할 수 있다.
   levels_.begin(context.level_settings);
   clip_playback_ = context.clip_playback;
+  ap_control_ = context.ap_control;
   root_ = lv_obj_create(lv_scr_act());
   lv_obj_remove_style_all(root_);
   lv_obj_set_size(root_, lv_pct(100), lv_pct(100));
@@ -215,7 +216,14 @@ void SampleSuiteApp::on_select(void *context, const PageDescriptor &page) {
 }
 
 void SampleSuiteApp::on_back(lv_event_t *event) {
-  auto &app = *static_cast<SampleSuiteApp *>(lv_event_get_user_data(event));
+  auto *app = static_cast<SampleSuiteApp *>(lv_event_get_user_data(event));
+  if (!app->page_ || !app->page_->handle_back()) {
+    request_dashboard(app);
+  }
+}
+
+void SampleSuiteApp::request_dashboard(void *context) {
+  auto &app = *static_cast<SampleSuiteApp *>(context);
   app.pending_page_ = nullptr;
   lv_timer_resume(app.navigation_timer_);
 }
@@ -254,7 +262,8 @@ void SampleSuiteApp::open_page(const PageDescriptor &descriptor) {
 
   if (!page_->mount(page_shell_,
                     {locale_, &theme_, &levels_, wifi_registration_, wifi_input_trace_, storage_,
-                     time_timer_ ? &time_runtime_ : nullptr, clip_playback_})) {
+                     time_timer_ ? &time_runtime_ : nullptr, clip_playback_,
+                     ap_control_, request_dashboard, this})) {
     close_page();
     dashboard_.set_visible(true);
     return;
