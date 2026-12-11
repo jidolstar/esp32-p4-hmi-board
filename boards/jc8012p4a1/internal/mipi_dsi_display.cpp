@@ -7,9 +7,14 @@
 #include <esp_attr.h>
 #include <esp_check.h>
 #include <esp_lcd_panel_ops.h>
+#if HMI_LCD_SCROLL_PROBE
+#include <esp_timer.h>
+#endif
 
 #include "jd9365_v3_init.hpp"
+#include "rgb565_rotation.hpp"
 #include "vendor/lcd/esp_lcd_jd9365.h"
+
 
 namespace hmi::boards::jc8012p4a1::internal {
 namespace {
@@ -21,6 +26,7 @@ constexpr auto kPwmMode = LEDC_LOW_SPEED_MODE;
 constexpr auto kPwmTimer = LEDC_TIMER_0;
 constexpr auto kPwmChannel = LEDC_CHANNEL_0;
 constexpr unsigned kMaxDuty = (1U << 10) - 1U;
+constexpr auto kFrameBytes = kPanelWidth * kPanelHeight * sizeof(std::uint16_t);
 // ESP-IDF의 DMA 완료 콜백이 다음 프레임의 주소를 고른다. 제출과 경계가 겹칠 수 있어 두 갱신 신호를 기다린다.
 // https://github.com/espressif/esp-idf/blob/v5.5.4/components/esp_lcd/dsi/esp_lcd_panel_dpi.c#L65-L108
 constexpr unsigned kRefreshesBeforeReuse = 2;
@@ -28,6 +34,15 @@ constexpr TickType_t kRefreshTimeout = pdMS_TO_TICKS(100);
 
 bool IRAM_ATTR on_refresh_done(esp_lcd_panel_handle_t,
                                esp_lcd_dpi_panel_event_data_t *, void *context) {
+  BaseType_t awakened = pdFALSE;
+  xSemaphoreGiveFromISR(static_cast<SemaphoreHandle_t>(context), &awakened);
+  return awakened == pdTRUE;
+}
+
+bool IRAM_ATTR on_rotation_done(ppa_client_handle_t, ppa_event_data_t *, void *context) {
+  if (context == nullptr) {
+    return false;
+  }
   BaseType_t awakened = pdFALSE;
   xSemaphoreGiveFromISR(static_cast<SemaphoreHandle_t>(context), &awakened);
   return awakened == pdTRUE;
@@ -67,7 +82,7 @@ esp_err_t MipiDsiDisplay::begin() {
   dpi.video_timing.hsync_front_porch = 166;
   dpi.video_timing.vsync_back_porch = 10;
   dpi.video_timing.vsync_front_porch = 30;
-  // LVGL의 회전 결과는 CPU로 뒤 버퍼에 모으고 DPI에는 완성된 버퍼의 주소를 전달한다.
+  // PPA로 가로 렌더링 조각을 뒤 버퍼에 모으고 DPI에는 완성된 버퍼 주소를 전달한다.
   dpi.num_fbs = 2;
   dpi.flags.use_dma2d = false;
   jd9365_vendor_config_t vendor{};
@@ -92,10 +107,39 @@ esp_err_t MipiDsiDisplay::begin() {
   ESP_RETURN_ON_FALSE(refresh_events_ != nullptr, ESP_ERR_NO_MEM, kTag, "DPI refresh events");
   esp_lcd_dpi_panel_event_callbacks_t callbacks{};
   callbacks.on_refresh_done = on_refresh_done;
-  return esp_lcd_dpi_panel_register_event_callbacks(panel_, &callbacks, refresh_events_);
+  ESP_RETURN_ON_ERROR(esp_lcd_dpi_panel_register_event_callbacks(panel_, &callbacks, refresh_events_),
+                      kTag, "DPI refresh callback");
+  // LCD 스캔아웃이 PSRAM 대역폭을 함께 쓰므로 최대 버스트보다 작은 64바이트를 사용한다.
+  // https://github.com/espressif/esp-idf/blob/v5.5.4/components/esp_driver_ppa/include/driver/ppa.h
+  ppa_client_config_t ppa_config{};
+  ppa_config.oper_type = PPA_OPERATION_SRM;
+  ppa_config.max_pending_trans_num = 1;
+  ppa_config.data_burst_length = PPA_DATA_BURST_LENGTH_64;
+  if (const auto result = ppa_register_client(&ppa_config, &ppa_); result != ESP_OK) {
+    ppa_ = nullptr;
+    ESP_LOGW(kTag, "PPA unavailable, using CPU: %s", esp_err_to_name(result));
+  }
+  if (ppa_ != nullptr) {
+    rotation_done_ = xSemaphoreCreateBinary();
+    if (rotation_done_ != nullptr) {
+      const ppa_event_callbacks_t ppa_callbacks{on_rotation_done};
+      if (ppa_client_register_event_callbacks(ppa_, &ppa_callbacks) != ESP_OK) {
+        vSemaphoreDelete(rotation_done_);
+        rotation_done_ = nullptr;
+      }
+    }
+  }
+  return ESP_OK;
 }
 
 MipiDsiDisplay::~MipiDsiDisplay() {
+  wait_for_rotation();
+  if (ppa_ != nullptr) {
+    ppa_unregister_client(ppa_);
+  }
+  if (rotation_done_ != nullptr) {
+    vSemaphoreDelete(rotation_done_);
+  }
   if (pwm_ready_) {
     ledc_stop(kPwmMode, kPwmChannel, 0);
     ledc_timer_pause(kPwmMode, kPwmTimer);
@@ -162,35 +206,128 @@ esp_err_t MipiDsiDisplay::set_backlight_level(std::uint8_t level) {
   return ESP_OK;
 }
 
-void MipiDsiDisplay::Region::include(const Region &other) {
-  x1 = std::min(x1, other.x1);
-  y1 = std::min(y1, other.y1);
-  x_end = std::max(x_end, other.x_end);
-  y_end = std::max(y_end, other.y_end);
+bool MipiDsiDisplay::redraw_covers_previous(int x1, int y1, int x_end, int y_end) const {
+  return landscape_to_panel(x1, y1, x_end, y_end).covers(last_presented_);
+}
+
+bool MipiDsiDisplay::transfer_with_ppa(const void *source, int source_width, int source_height,
+                                       const PanelRegion &input, const PanelRegion &output,
+                                       ppa_srm_rotation_angle_t rotation, bool asynchronous) {
+  if (ppa_ == nullptr) {
+    return false;
+  }
+  // SRM은 입력을 write-back하고 출력 행의 캐시를 무효화한다. PPA 경로에서 뒤 버퍼는
+  // DMA로만 쓴다. 실패 후에는 CPU로만 써서 다음 DMA가 더티 캐시를 지우지 않게 한다.
+  // https://github.com/espressif/esp-idf/blob/v5.5.4/components/esp_driver_ppa/src/ppa_srm.c#L237-L251
+  ppa_srm_oper_config_t config{};
+  config.in.buffer = source;
+  config.in.pic_w = source_width;
+  config.in.pic_h = source_height;
+  config.in.block_w = input.x_end - input.x1;
+  config.in.block_h = input.y_end - input.y1;
+  config.in.block_offset_x = input.x1;
+  config.in.block_offset_y = input.y1;
+  config.in.srm_cm = PPA_SRM_COLOR_MODE_RGB565;
+  config.out.buffer = frames_[back_];
+  config.out.buffer_size = kFrameBytes;
+  config.out.pic_w = kPanelWidth;
+  config.out.pic_h = kPanelHeight;
+  config.out.block_offset_x = output.x1;
+  config.out.block_offset_y = output.y1;
+  config.out.srm_cm = PPA_SRM_COLOR_MODE_RGB565;
+  config.rotation_angle = rotation;
+  config.scale_x = 1.0F;
+  config.scale_y = 1.0F;
+  // 완료 콜백은 드라이버가 전송 슬롯을 반환한 뒤 호출된다. 동기 작업에는 신호를 보내지 않는다.
+  // https://github.com/espressif/esp-idf/blob/v5.5.4/components/esp_driver_ppa/src/ppa_core.c#L429-L471
+  config.mode = asynchronous ? PPA_TRANS_MODE_NON_BLOCKING : PPA_TRANS_MODE_BLOCKING;
+  config.user_data = asynchronous ? rotation_done_ : nullptr;
+
+  const auto result = ppa_do_scale_rotate_mirror(ppa_, &config);
+  if (result == ESP_OK) {
+#if HMI_LCD_SCROLL_PROBE
+    ++frame_timing_.ppa_ops;
+#endif
+    return true;
+  }
+  ESP_LOGW(kTag, "PPA transfer failed, using CPU: %s", esp_err_to_name(result));
+  ppa_unregister_client(ppa_);
+  ppa_ = nullptr;
+  return false;
 }
 
 esp_err_t MipiDsiDisplay::reclaim_back_buffer() {
   if (refreshes_to_wait_ == 0) {
     return ESP_OK;
   }
+#if HMI_LCD_SCROLL_PROBE
+  const auto wait_started = esp_timer_get_time();
+#endif
   while (refreshes_to_wait_ != 0) {
     if (xSemaphoreTake(refresh_events_, kRefreshTimeout) != pdTRUE) {
       return ESP_ERR_TIMEOUT;
     }
     --refreshes_to_wait_;
   }
+#if HMI_LCD_SCROLL_PROBE
+  const auto copy_started = esp_timer_get_time();
+  frame_timing_.wait_us += static_cast<std::uint32_t>(copy_started - wait_started);
+#endif
+
+  // 재사용 대기는 항상 수행한다. 이미 결과가 그려질 픽셀만 앞 버퍼에서 복제하지 않는다.
+  if (overwrite_previous_) {
+#if HMI_LCD_SCROLL_PROBE
+    frame_timing_.copy_skipped = true;
+#endif
+    return ESP_OK;
+  }
 
   // 두 버퍼의 나머지 픽셀은 이미 같다. 직전 갱신 영역만 복제해 부분 그리기를 이어 간다.
-  const int offset = last_presented_.y1 * kPanelWidth + last_presented_.x1;
-  auto *destination = static_cast<std::uint16_t *>(frames_[back_]) + offset;
-  const auto *source = static_cast<const std::uint16_t *>(frames_[1 - back_]) + offset;
-  copy_region(destination, source, last_presented_.x_end - last_presented_.x1,
-              last_presented_.y_end - last_presented_.y1, kPanelWidth);
+  if (!transfer_with_ppa(frames_[1 - back_], kPanelWidth, kPanelHeight,
+                         last_presented_, last_presented_, PPA_SRM_ROTATION_ANGLE_0, false)) {
+    const int offset = last_presented_.y1 * kPanelWidth + last_presented_.x1;
+    auto *destination = static_cast<std::uint16_t *>(frames_[back_]) + offset;
+    const auto *source = static_cast<const std::uint16_t *>(frames_[1 - back_]) + offset;
+    copy_region(destination, source, last_presented_.x_end - last_presented_.x1,
+                last_presented_.y_end - last_presented_.y1, kPanelWidth);
+  }
+#if HMI_LCD_SCROLL_PROBE
+  frame_timing_.copy_us += static_cast<std::uint32_t>(esp_timer_get_time() - copy_started);
+#endif
   return ESP_OK;
 }
 
-esp_err_t MipiDsiDisplay::stage(int x1, int y1, int x_end, int y_end, const void *pixels) {
-  if (!pixels || x1 < 0 || y1 < 0 || x_end > kPanelWidth || y_end > kPanelHeight ||
+#if HMI_LCD_SCROLL_REUSE
+esp_err_t MipiDsiDisplay::stage_scroll_copy(const PanelRegion &source, const PanelRegion &destination) {
+  const auto result = reclaim_back_buffer();
+  if (result != ESP_OK) {
+    return result;
+  }
+#if HMI_LCD_SCROLL_PROBE
+  const auto started = esp_timer_get_time();
+#endif
+  // 같은 해상도의 서로 다른 DPI 버퍼 사이에서 SRM 배율 1, 회전 0으로 블록을 옮긴다.
+  // 기존 회전과 같은 DMA/CPU 전환 정책을 써서 PSRAM 출력 캐시와 쓰기 순서를 지킨다.
+  // https://github.com/espressif/esp-idf/blob/v5.5.4/components/esp_driver_ppa/src/ppa_srm.c#L198-L251
+  if (!transfer_with_ppa(frames_[1 - back_], kPanelWidth, kPanelHeight,
+                         source, destination, PPA_SRM_ROTATION_ANGLE_0, false)) {
+    const int from = source.y1 * kPanelWidth + source.x1;
+    const int to = destination.y1 * kPanelWidth + destination.x1;
+    copy_region(static_cast<std::uint16_t *>(frames_[back_]) + to,
+                static_cast<const std::uint16_t *>(frames_[1 - back_]) + from,
+                source.x_end - source.x1, source.y_end - source.y1, kPanelWidth);
+  }
+  staged_.include(destination);
+#if HMI_LCD_SCROLL_PROBE
+  frame_timing_.scroll_copy_us = static_cast<std::uint32_t>(esp_timer_get_time() - started);
+#endif
+  return ESP_OK;
+}
+#endif
+
+esp_err_t MipiDsiDisplay::stage_landscape(int x1, int y1, int x_end, int y_end,
+                                          const void *pixels, bool allow_async) {
+  if (!pixels || x1 < 0 || y1 < 0 || x_end > kPanelHeight || y_end > kPanelWidth ||
       x1 >= x_end || y1 >= y_end) {
     return ESP_ERR_INVALID_ARG;
   }
@@ -199,15 +336,56 @@ esp_err_t MipiDsiDisplay::stage(int x1, int y1, int x_end, int y_end, const void
     return result;
   }
 
-  auto *destination = static_cast<std::uint16_t *>(frames_[back_]) + y1 * kPanelWidth + x1;
-  copy_region(destination, static_cast<const std::uint16_t *>(pixels),
-              x_end - x1, y_end - y1, x_end - x1);
-  staged_.include({x1, y1, x_end, y_end});
+  // LVGL 270도 회전과 같은 좌표 범위를 바로 패널 버퍼에 기록한다.
+  // https://github.com/lvgl/lvgl/blob/v8.4.0/src/core/lv_refr.c#L1203-L1246
+  const auto panel = landscape_to_panel(x1, y1, x_end, y_end);
+  const int width = x_end - x1;
+  const int height = y_end - y1;
+#if HMI_LCD_SCROLL_PROBE
+  const auto rotation_started = esp_timer_get_time();
+#endif
+  // LVGL의 270도 좌표는 픽셀 기준 시계 방향 90도다. PPA 열거형은 반시계 방향을 사용한다.
+  const bool asynchronous = allow_async && supports_async_rotation();
+  if (transfer_with_ppa(pixels, width, height, {0, 0, width, height}, panel,
+                        PPA_SRM_ROTATION_ANGLE_270, asynchronous)) {
+    rotation_pending_ = asynchronous;
+#if HMI_LCD_SCROLL_PROBE
+    frame_timing_.async_ops += asynchronous;
+#endif
+  } else {
+    auto *destination = static_cast<std::uint16_t *>(frames_[back_]) +
+                        panel.y1 * kPanelWidth + panel.x1;
+    rotate_rgb565_to_panel(destination, pixels, width, height, kPanelWidth);
+  }
+#if HMI_LCD_SCROLL_PROBE
+  frame_timing_.rotate_us += static_cast<std::uint32_t>(esp_timer_get_time() - rotation_started);
+#endif
+  staged_.include(panel);
   return ESP_OK;
 }
 
+void MipiDsiDisplay::wait_for_rotation() {
+  if (!rotation_pending_) {
+    return;
+  }
+#if HMI_LCD_SCROLL_PROBE
+  const auto wait_started = esp_timer_get_time();
+#endif
+  // PPA 완료 신호 전에는 두 버퍼 모두 재사용할 수 없다. 동기 PPA와 같은 완료 조건을 쓴다.
+  xSemaphoreTake(rotation_done_, portMAX_DELAY);
+  rotation_pending_ = false;
+#if HMI_LCD_SCROLL_PROBE
+  const auto waited = static_cast<std::uint32_t>(esp_timer_get_time() - wait_started);
+  frame_timing_.rotate_us += waited;
+  frame_timing_.rotation_wait_us += waited;
+#endif
+}
+
 esp_err_t MipiDsiDisplay::present() {
-  Region cache_region = staged_;
+  if (rotation_pending_ || (overwrite_previous_ && !staged_.covers(last_presented_))) {
+    return ESP_ERR_INVALID_STATE;
+  }
+  auto cache_region = staged_;
   cache_region.include(last_presented_);
   // ESP-IDF dpi_panel_draw_bitmap()은 내부 버퍼 포인터를 받으면 지정된 행만 캐시에 반영한다.
   // 새 픽셀을 그린 행과 이전 프레임에서 복제한 행을 함께 제출한다.
@@ -228,5 +406,13 @@ esp_err_t MipiDsiDisplay::present() {
   back_ = 1 - back_;
   return ESP_OK;
 }
+
+#if HMI_LCD_SCROLL_PROBE
+DisplayFrameTiming MipiDsiDisplay::take_frame_timing() noexcept {
+  const auto timing = frame_timing_;
+  frame_timing_ = {};
+  return timing;
+}
+#endif
 
 }  // namespace hmi::boards::jc8012p4a1::internal

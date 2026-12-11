@@ -48,3 +48,10 @@ target_link_libraries(hmi_wifi_ap_web_interaction PRIVATE hmi_windows_lvgl)
 add_test(NAME hmi_wifi_ap_web_interaction_1024 COMMAND hmi_wifi_ap_web_interaction --compact)
 set_tests_properties(hmi_wifi_ap_web_interaction hmi_wifi_ap_web_interaction_1024 PROPERTIES
   ENVIRONMENT "SDL_VIDEODRIVER=dummy;SDL_AUDIODRIVER=dummy")
+
+add_suite_module_test(hmi_interfaces_info_state samples/suite/pages/interfaces_info/tests/interfaces_info_state_test.cpp)
+add_suite_module_test(hmi_interfaces_info_interaction samples/suite/pages/interfaces_info/tests/interfaces_info_interaction_test.cpp)
+target_link_libraries(hmi_interfaces_info_interaction PRIVATE hmi_windows_lvgl)
+add_test(NAME hmi_interfaces_info_interaction_1024 COMMAND hmi_interfaces_info_interaction --compact)
+set_tests_properties(hmi_interfaces_info_interaction hmi_interfaces_info_interaction_1024 PROPERTIES
+  ENVIRONMENT "SDL_VIDEODRIVER=dummy;SDL_AUDIODRIVER=dummy")

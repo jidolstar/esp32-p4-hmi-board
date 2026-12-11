@@ -40,6 +40,7 @@ class FixedStyle:
     weight: str
     roles: tuple[str, ...]
     extra_characters: str
+    compressed: bool
 
 
 @dataclass(frozen=True)
@@ -160,7 +161,13 @@ def load_font_config(repository_root: Path, path: Path) -> FontConfig:
     for index, raw_style in enumerate(raw_styles):
         style_path = f"{path.as_posix()}.fixed.styles[{index}]"
         style = _mapping(raw_style, style_path)
-        _exact_keys(style, {"id", "size", "weight", "roles", "extra_characters"}, style_path)
+        keys = {"id", "size", "weight", "roles", "extra_characters"}
+        if "compressed" in style:
+            keys.add("compressed")
+        _exact_keys(style, keys, style_path)
+        compressed = style.get("compressed", True)
+        if type(compressed) is not bool:
+            _fail("invalid-type", f"{style_path}.compressed", "expected a boolean")
         style_id = _string(style["id"], f"{style_path}.id")
         if not style_id.replace("_", "").isalnum() or style_id in style_ids:
             _fail("invalid-style-id", f"{style_path}.id", style_id)
@@ -188,6 +195,7 @@ def load_font_config(repository_root: Path, path: Path) -> FontConfig:
                 weight,
                 tuple(roles),
                 extra,
+                compressed,
             )
         )
 
@@ -397,6 +405,7 @@ def build_fixed_outputs(
                     "--font", source.repository_path,
                     "--symbols", symbols,
                     "--lv-font-name", f"{symbol_prefix}_{style.id}",
+                    *([] if style.compressed else ["--no-compress"]),
                 ],
                 temporary_output,
             )

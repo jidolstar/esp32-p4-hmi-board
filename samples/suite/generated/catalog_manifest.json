@@ -1,5 +1,5 @@
 {
-  "content_hash": "7eb083f4b4703bcc44287cb998cc6b25d7dbad5dc0ee48e0127bcbcbc052e3fe",
+  "content_hash": "0fb96e4b2f232995652c9228ef032fe323936ddd68d990b35b25441a490ca098",
   "cpp_namespace": "hmi::samples::suite::generated",
   "entries": [
     {
@@ -39,6 +39,11 @@
     },
     {
       "key": "dashboard.card.display_audio.title",
+      "placeholders": [],
+      "role": "card_title"
+    },
+    {
+      "key": "dashboard.card.interfaces_info.title",
       "placeholders": [],
       "role": "card_title"
     },
@@ -373,6 +378,226 @@
       "role": "page_title"
     },
     {
+      "key": "interfaces.audio.connection",
+      "placeholders": [],
+      "role": "body"
+    },
+    {
+      "key": "interfaces.audio.summary",
+      "placeholders": [],
+      "role": "body"
+    },
+    {
+      "key": "interfaces.audio.title",
+      "placeholders": [],
+      "role": "card_title"
+    },
+    {
+      "key": "interfaces.audio.usage",
+      "placeholders": [],
+      "role": "body"
+    },
+    {
+      "key": "interfaces.back",
+      "placeholders": [],
+      "role": "control"
+    },
+    {
+      "key": "interfaces.camera.connection",
+      "placeholders": [],
+      "role": "body"
+    },
+    {
+      "key": "interfaces.camera.summary",
+      "placeholders": [],
+      "role": "body"
+    },
+    {
+      "key": "interfaces.camera.title",
+      "placeholders": [],
+      "role": "card_title"
+    },
+    {
+      "key": "interfaces.camera.usage",
+      "placeholders": [],
+      "role": "body"
+    },
+    {
+      "key": "interfaces.connection",
+      "placeholders": [],
+      "role": "card_title"
+    },
+    {
+      "key": "interfaces.display.connection",
+      "placeholders": [],
+      "role": "body"
+    },
+    {
+      "key": "interfaces.display.summary",
+      "placeholders": [],
+      "role": "body"
+    },
+    {
+      "key": "interfaces.display.title",
+      "placeholders": [],
+      "role": "card_title"
+    },
+    {
+      "key": "interfaces.display.usage",
+      "placeholders": [],
+      "role": "body"
+    },
+    {
+      "key": "interfaces.expansion.connection",
+      "placeholders": [],
+      "role": "body"
+    },
+    {
+      "key": "interfaces.expansion.summary",
+      "placeholders": [],
+      "role": "body"
+    },
+    {
+      "key": "interfaces.expansion.title",
+      "placeholders": [],
+      "role": "card_title"
+    },
+    {
+      "key": "interfaces.expansion.usage",
+      "placeholders": [],
+      "role": "body"
+    },
+    {
+      "key": "interfaces.intro",
+      "placeholders": [],
+      "role": "body"
+    },
+    {
+      "key": "interfaces.rtc.connection",
+      "placeholders": [],
+      "role": "body"
+    },
+    {
+      "key": "interfaces.rtc.summary",
+      "placeholders": [],
+      "role": "body"
+    },
+    {
+      "key": "interfaces.rtc.title",
+      "placeholders": [],
+      "role": "card_title"
+    },
+    {
+      "key": "interfaces.rtc.usage",
+      "placeholders": [],
+      "role": "body"
+    },
+    {
+      "key": "interfaces.sd.connection",
+      "placeholders": [],
+      "role": "body"
+    },
+    {
+      "key": "interfaces.sd.summary",
+      "placeholders": [],
+      "role": "body"
+    },
+    {
+      "key": "interfaces.sd.title",
+      "placeholders": [],
+      "role": "card_title"
+    },
+    {
+      "key": "interfaces.sd.usage",
+      "placeholders": [],
+      "role": "body"
+    },
+    {
+      "key": "interfaces.uart.connection",
+      "placeholders": [],
+      "role": "body"
+    },
+    {
+      "key": "interfaces.uart.summary",
+      "placeholders": [],
+      "role": "body"
+    },
+    {
+      "key": "interfaces.uart.title",
+      "placeholders": [],
+      "role": "card_title"
+    },
+    {
+      "key": "interfaces.uart.usage",
+      "placeholders": [],
+      "role": "body"
+    },
+    {
+      "key": "interfaces.usage",
+      "placeholders": [],
+      "role": "card_title"
+    },
+    {
+      "key": "interfaces.usb_fs.connection",
+      "placeholders": [],
+      "role": "body"
+    },
+    {
+      "key": "interfaces.usb_fs.summary",
+      "placeholders": [],
+      "role": "body"
+    },
+    {
+      "key": "interfaces.usb_fs.title",
+      "placeholders": [],
+      "role": "card_title"
+    },
+    {
+      "key": "interfaces.usb_fs.usage",
+      "placeholders": [],
+      "role": "body"
+    },
+    {
+      "key": "interfaces.usb_hs.connection",
+      "placeholders": [],
+      "role": "body"
+    },
+    {
+      "key": "interfaces.usb_hs.summary",
+      "placeholders": [],
+      "role": "body"
+    },
+    {
+      "key": "interfaces.usb_hs.title",
+      "placeholders": [],
+      "role": "card_title"
+    },
+    {
+      "key": "interfaces.usb_hs.usage",
+      "placeholders": [],
+      "role": "body"
+    },
+    {
+      "key": "interfaces.wifi.connection",
+      "placeholders": [],
+      "role": "body"
+    },
+    {
+      "key": "interfaces.wifi.summary",
+      "placeholders": [],
+      "role": "body"
+    },
+    {
+      "key": "interfaces.wifi.title",
+      "placeholders": [],
+      "role": "card_title"
+    },
+    {
+      "key": "interfaces.wifi.usage",
+      "placeholders": [],
+      "role": "body"
+    },
+    {
       "key": "locale.en",
       "placeholders": [],
       "role": "control"
@@ -414,6 +639,16 @@
     },
     {
       "key": "page.display_audio.title",
+      "placeholders": [],
+      "role": "page_title"
+    },
+    {
+      "key": "page.interfaces_info.description",
+      "placeholders": [],
+      "role": "body"
+    },
+    {
+      "key": "page.interfaces_info.title",
       "placeholders": [],
       "role": "page_title"
     },
@@ -1471,10 +1706,10 @@
   "schema_version": 1,
   "sources": {
     "i18n/catalog.json": "e6b7aec4af6fb6f1a603a8858ee77742031952718c9aa6a0f7b3eaa6b0972ae3",
-    "i18n/en.yaml": "dafb3a9a8b31a93bbd4f877933be39da16ccf249f7a01fe083719b72e4d2ba9a",
-    "i18n/ko.yaml": "f30de9402dc9a5c0a38fb408b6945c384b54846a4f92f14ee0aeb1748ce4d48a",
-    "i18n/typography.yaml": "86fb1ae95bd64c7ad86c46d34450227d96311609f1d057ab963764b83ea38fe6"
+    "i18n/en.yaml": "3c89f52e5d161cdd4c43eb29ba9f4bb955c16f314d509c7dfa1a2d95c525bd85",
+    "i18n/ko.yaml": "87db66365998c3615a5d563988f41d0673dde1c5c2e99bb6cf6d94e4832be8c6",
+    "i18n/typography.yaml": "d448ce49127ec788caf6d96c9ab384e0d81e2c35d273c9aeaa660c6bca581e8f"
   },
   "symbol_prefix": "hmi_sample_suite",
-  "text_count": 274
+  "text_count": 321
 }

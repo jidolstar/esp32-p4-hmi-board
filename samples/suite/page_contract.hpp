@@ -38,6 +38,8 @@ class SamplePage {
   virtual void set_locale(hmi::i18n::Locale) {}
   // 공유 스타일을 갱신한 뒤, 자체 렌더링 색을 가진 위젯만 다시 칠한다.
   virtual void theme_changed() {}
+  /** 공통 상단바에서 사용할 뒤로 버튼의 카탈로그 키를 반환한다. */
+  virtual const char* back_label_key() const noexcept { return "common.back"; }
   /** 종료 확인처럼 비동기 정리가 필요한 페이지는 복귀 요청을 직접 처리한다. */
   virtual bool handle_back() noexcept { return false; }
   virtual bool handle_utf8_input(const char *) noexcept { return false; }

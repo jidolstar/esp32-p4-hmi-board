@@ -35,6 +35,15 @@ void set_button(lv_style_t &style, std::uint32_t background,
   lv_style_set_outline_width(&style, 0);
 }
 
+void set_pressed_background(lv_style_t &style, std::uint32_t background) noexcept {
+  lv_style_set_bg_color(&style, color(background));
+  // LVGL 기본 테마가 눌린 버튼을 확대하면 행이나 패널 경계에서 잘릴 수 있다.
+  // 기본 grow를 덮어써 배경색만 바꾸고 크기와 위치를 유지한다.
+  // https://github.com/lvgl/lvgl/blob/v8.4.0/src/extra/themes/default/lv_theme_default.c#L750-L759
+  lv_style_set_transform_width(&style, 0);
+  lv_style_set_transform_height(&style, 0);
+}
+
 void set_text(lv_style_t &style, const lv_font_t *font,
               std::uint32_t value) noexcept {
   lv_style_set_text_font(&style, font);
@@ -113,7 +122,7 @@ void UiTheme::configure() noexcept {
   lv_style_set_shadow_ofs_y(&card, 7);
 
   lv_style_t &card_pressed = style(StyleId::kCardPressed);
-  lv_style_set_bg_color(&card_pressed, color(palette.background));
+  set_pressed_background(card_pressed, palette.background);
   lv_style_set_border_color(&card_pressed, color(palette.accent));
   lv_style_set_border_color(&style(StyleId::kCardFocus), color(palette.accent));
 
@@ -121,16 +130,13 @@ void UiTheme::configure() noexcept {
   set_button(primary, palette.primary, palette.primary, shape.button_radius);
 
   lv_style_t &primary_pressed = style(StyleId::kButtonPrimaryPressed);
-  lv_style_set_bg_color(&primary_pressed, color(palette.primary_pressed));
-  lv_style_set_shadow_width(&primary_pressed, 0);
-  lv_style_set_translate_y(&primary_pressed, 2);
+  set_pressed_background(primary_pressed, palette.primary_pressed);
 
   lv_style_t &secondary = style(StyleId::kButtonSecondary);
   set_button(secondary, palette.elevated, palette.border, shape.button_radius);
 
   lv_style_t &secondary_pressed = style(StyleId::kButtonSecondaryPressed);
-  lv_style_set_bg_color(&secondary_pressed, color(palette.border));
-  lv_style_set_translate_y(&secondary_pressed, 2);
+  set_pressed_background(secondary_pressed, palette.border);
 
   lv_style_t &ghost = style(StyleId::kButtonGhost);
   lv_style_set_bg_opa(&ghost, LV_OPA_TRANSP);
@@ -142,7 +148,7 @@ void UiTheme::configure() noexcept {
   lv_style_set_outline_width(&ghost, 0);
 
   lv_style_t &ghost_pressed = style(StyleId::kButtonGhostPressed);
-  lv_style_set_bg_color(&ghost_pressed, color(palette.elevated));
+  set_pressed_background(ghost_pressed, palette.elevated);
   lv_style_set_bg_opa(&ghost_pressed, LV_OPA_COVER);
 
   set_text(style(StyleId::kTextDisplay), &lv_font_montserrat_32, palette.text);

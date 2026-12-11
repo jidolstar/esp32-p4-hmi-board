@@ -41,6 +41,7 @@ bool DashboardPage::mount(lv_obj_t *parent, hmi::i18n::Locale locale,
   // https://github.com/lvgl/lvgl/blob/v8.4.0/examples/layouts/flex/lv_example_flex_2.c
   lv_obj_set_flex_flow(root_, LV_FLEX_FLOW_ROW_WRAP);
   lv_obj_set_flex_align(root_, LV_FLEX_ALIGN_START, LV_FLEX_ALIGN_START, LV_FLEX_ALIGN_START);
+  scroll_reuse_.attach(root_);
 
   for (std::size_t index = 0; index < count; ++index) {
     const PageDescriptor &page = pages[index];

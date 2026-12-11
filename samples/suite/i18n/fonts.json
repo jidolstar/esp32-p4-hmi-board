@@ -26,6 +26,7 @@
         "id": "card_title_24_bold",
         "size": 24,
         "weight": "bold",
+        "compressed": false,
         "roles": [
           "card_title"
         ],
@@ -35,6 +36,7 @@
         "id": "body_18_regular",
         "size": 18,
         "weight": "regular",
+        "compressed": false,
         "roles": [
           "body",
           "placeholder"

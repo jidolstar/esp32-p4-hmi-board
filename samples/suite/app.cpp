@@ -201,7 +201,7 @@ void SampleSuiteApp::refresh_theme_button() {
 void SampleSuiteApp::refresh_header() {
   if (active_page_) {
     lv_obj_clear_flag(back_button_, LV_OBJ_FLAG_HIDDEN);
-    suite_text::label(back_label_, locale_, generated::TextId::common_back);
+    suite_text::label(back_label_, locale_, generated::text_id(page_->back_label_key()));
     suite_text::label(title_, locale_, generated::text_id(active_page_->title_key));
   } else {
     lv_obj_add_flag(back_button_, LV_OBJ_FLAG_HIDDEN);

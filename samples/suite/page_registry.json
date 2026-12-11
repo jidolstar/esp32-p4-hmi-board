@@ -197,6 +197,33 @@
       "verification": ["hmi_sample_suite_basic_interaction"],
       "data_key": "wav_sounds",
       "section": "monitor"
+    },
+    {
+      "id": "interfaces-info",
+      "dashboard_title_key": "dashboard.card.interfaces_info.title",
+      "title_key": "page.interfaces_info.title",
+      "description_key": "page.interfaces_info.description",
+      "order": 110,
+      "entry": {
+        "header": "pages/interfaces_info/interfaces_info_page.hpp",
+        "type": "hmi::samples::suite::InterfacesInfoPage"
+      },
+      "sources": {
+        "common": [
+          "pages/interfaces_info/interfaces_info_model.cpp",
+          "pages/interfaces_info/interfaces_info_page.cpp"
+        ],
+        "windows": [],
+        "hmi": []
+      },
+      "capabilities": [],
+      "verification": [
+        "hmi_interfaces_info_state",
+        "hmi_interfaces_info_interaction",
+        "hmi_interfaces_info_interaction_1024"
+      ],
+      "data_key": "interfaces_info",
+      "section": "settings"
     }
   ]
 }

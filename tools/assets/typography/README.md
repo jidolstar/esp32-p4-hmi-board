@@ -40,6 +40,9 @@ python tools/assets/typography/generate.py --config samples/suite/i18n/catalog.j
 원본 font SHA-256, role/style 배정과 stale output을 검사한다. 현재 placeholder type은
 `u32`와 `string`이다. locale 누락을 다른 언어 fallback으로 숨기지 않는다.
 
+`fonts.json`의 `fixed.styles[].compressed`는 기본값이 `true`다. 계속 다시 그리는 글꼴에는
+`false`를 지정해 압축 해제 비용을 줄일 수 있다. 비압축 글꼴은 플래시 사용량이 늘 수 있다.
+
 ## Dynamic user fonts
 
 키보드 문자와 사용자가 입력한 동적 문자열은 fixed catalog에 넣지 않는다. owner가 선언한

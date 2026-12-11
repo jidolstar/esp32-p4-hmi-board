@@ -89,7 +89,10 @@
       "hmi_wifi_ap_web_controller",
       "hmi_wifi_ap_web_qr",
       "hmi_wifi_ap_web_interaction",
-      "hmi_wifi_ap_web_interaction_1024"
+      "hmi_wifi_ap_web_interaction_1024",
+      "hmi_interfaces_info_state",
+      "hmi_interfaces_info_interaction",
+      "hmi_interfaces_info_interaction_1024"
     ]
   }
 }

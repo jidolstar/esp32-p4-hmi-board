@@ -101,6 +101,41 @@ bool capture_scene(SdlLvglPort &port, const char *scene) {
   return port.save_screenshot(path);
 }
 
+bool click_with_stable_press(SdlLvglPort &port, lv_obj_t *screen, const char *caption,
+                             const char *scene) {
+  lv_obj_update_layout(screen);
+  auto *label = find_label(screen, caption);
+  if (!label) {
+    return false;
+  }
+  auto *button = lv_obj_get_parent(label);
+  lv_area_t before{};
+  lv_obj_get_coords(button, &before);
+  const auto resting_color = lv_obj_get_style_bg_color(button, LV_PART_MAIN);
+  const int x = (before.x1 + before.x2) / 2;
+  const int y = (before.y1 + before.y2) / 2;
+  if (!pointer(port, SDL_MOUSEBUTTONDOWN, x, y)) {
+    return false;
+  }
+  pump(port, 150);
+  lv_area_t pressed{};
+  lv_obj_get_coords(button, &pressed);
+  const bool captured = capture_scene(port, scene);
+  const bool stable = lv_obj_has_state(button, LV_STATE_PRESSED) &&
+                      lv_obj_get_style_bg_color(button, LV_PART_MAIN).full != resting_color.full &&
+                      lv_obj_get_style_transform_width(button, LV_PART_MAIN) == 0 &&
+                      lv_obj_get_style_transform_height(button, LV_PART_MAIN) == 0 &&
+                      pressed.x1 == before.x1 && pressed.y1 == before.y1 &&
+                      pressed.x2 == before.x2 && pressed.y2 == before.y2;
+  if (!stable) {
+    std::fprintf(stderr, "Pressed button geometry or feedback changed unexpectedly for %s.\n",
+                 caption);
+  }
+  const bool released = pointer(port, SDL_MOUSEBUTTONUP, x, y);
+  pump(port, 5);
+  return released && captured && stable;
+}
+
 bool verify_dashboard_layout(lv_obj_t *screen) {
   lv_obj_update_layout(screen);
   const char *names[] = {"Basic", "UI Basics", "Text Input"};
@@ -118,9 +153,11 @@ bool verify_dashboard_layout(lv_obj_t *screen) {
 }
 
 bool verify_basic(SdlLvglPort &port, lv_obj_t *screen) {
-  if (!click_label(port, "Basic") || !find_label(screen, "HMI Sample") ||
+  if (!click_with_stable_press(port, screen, "Basic", "dashboard-card-pressed") ||
+      !find_label(screen, "HMI Sample") ||
       !find_label(screen, "Count: 0") ||
-      !click_label(port, "Tap") || !find_label(screen, "Count: 1") ||
+      !click_with_stable_press(port, screen, "Tap", "primary-button-pressed") ||
+      !find_label(screen, "Count: 1") ||
       !click_label(port, "Tap") || !find_label(screen, "Count: 2") ||
       !click_label(port, "Tap") || !capture_scene(port, "basic")) {
     return false;
@@ -224,7 +261,8 @@ bool verify_text_input(SdlLvglPort &port, lv_obj_t *screen) {
   };
   if (!check(click_label(port, "Text Input") && find_label(screen, "Name") &&
              find_label(screen, "Enter a memo"), "open") ||
-      !check(click_label(port, "ㅎ") && click_label(port, "ㅏ") && click_label(port, "ㄴ") &&
+      !check(click_with_stable_press(port, screen, "ㅎ", "keyboard-key-pressed") &&
+             click_label(port, "ㅏ") && click_label(port, "ㄴ") &&
              find_label(screen, "한"), "touch Hangul composition")) {
     return false;
   }
@@ -744,8 +782,12 @@ bool verify(lv_coord_t width, lv_coord_t height) {
       std::fputs("Date & Time editing, locale, theme or network synchronization failed.\n", stderr);
       return false;
     }
-    if (!reveal_dashboard_card(screen, "Basic") || !click_label(port, "Basic") ||
-        !find_label(screen, "Count: 0")) {
+    auto *basic = find_label(screen, "Basic");
+    if (basic) {
+      // 날짜 카드가 세 번째 행에 있으면 Dashboard가 마지막 스크롤 위치를 유지한다.
+      lv_obj_scroll_to_view(lv_obj_get_parent(basic), LV_ANIM_OFF);
+    }
+    if (!click_label(port, "Basic") || !find_label(screen, "Count: 0")) {
       std::fputs("Basic navigation after returning to Dashboard failed.\n", stderr);
       return false;
     }
