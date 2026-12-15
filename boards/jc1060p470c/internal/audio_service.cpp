@@ -75,7 +75,7 @@ bool AudioService::play(const char* path) {
 }
 
 bool AudioService::play(hmi::audio::PreviewClip clip, hmi::audio::PcmStream stream) {
-  if (!queue_ || (!clip.valid() && !stream.valid())) return false;
+  if (!queue_ || !volume_.load() || (!clip.valid() && !stream.valid())) return false;
   Command command{};
   command.type = CommandType::pcm;
   command.clip = clip;

@@ -57,13 +57,7 @@ hmi::audio::ClipPlaybackPort LevelSettingsAdapter::clip_playback_port() noexcept
   return {
       this,
       [](void *context, hmi::audio::PreviewClip clip) {
-        auto &self = *static_cast<LevelSettingsAdapter *>(context);
-        if (self.volume_ == 0) {
-          self.stop_preview();
-          self.clip_state_ = ClipState::error;
-          return false;
-        }
-        return self.play_clip(clip);
+        return static_cast<LevelSettingsAdapter *>(context)->play_clip(clip);
       },
       [](void *context) { return static_cast<LevelSettingsAdapter *>(context)->pause_clip(); },
       [](void *context) { return static_cast<LevelSettingsAdapter *>(context)->resume_clip(); },
@@ -100,9 +94,10 @@ bool LevelSettingsAdapter::open_audio() {
 }
 
 bool LevelSettingsAdapter::play_clip(hmi::audio::PreviewClip clip) {
+  if (!clip.valid() || !volume_) return false;
   stop_preview();
   clip_state_ = ClipState::error;
-  if (!clip.valid() || !open_audio()) {
+  if (!open_audio()) {
     return false;
   }
   // SDL이 큐에 복사하므로 WAV 전체 길이의 작업 버퍼를 만들 필요가 없다.
@@ -125,9 +120,10 @@ bool LevelSettingsAdapter::play_clip(hmi::audio::PreviewClip clip) {
 }
 
 bool LevelSettingsAdapter::play_stream(hmi::audio::PcmStream stream) {
+  if (!stream.valid() || !volume_) return false;
   stop_preview();
   clip_state_ = ClipState::error;
-  if (!stream.valid() || !volume_ || !open_audio()) {
+  if (!open_audio()) {
     return false;
   }
   stream_ = stream;
@@ -148,7 +144,8 @@ void LevelSettingsAdapter::queue_stream_frames() {
   const auto queued = SDL_GetQueuedAudioSize(device_) / sizeof(samples[0]);
   auto room = kQueueFrames - std::min<std::size_t>(kQueueFrames, queued);
   while (room && submitted_ < clip_frames_) {
-    const auto count = stream_.peek(stream_.context, samples.data(), std::min(room, samples.size()));
+    const auto limit = std::min({room, samples.size(), clip_frames_ - submitted_});
+    const auto count = stream_.peek(stream_.context, samples.data(), limit);
     if (!count) {
       return;
     }

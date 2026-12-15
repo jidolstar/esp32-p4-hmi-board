@@ -101,11 +101,10 @@ bool AudioPreview::play_stream(i2c_master_bus_handle_t bus, hmi::audio::PcmStrea
 }
 
 bool AudioPreview::prepare(i2c_master_bus_handle_t bus, bool valid) {
-  if (!stop()) {
+  if (!volume_ || !valid) {
     return false;
   }
-  if (!volume_ || !valid) {
-    state_ = ClipState::error;
+  if (!stop()) {
     return false;
   }
   if (!tx_) {
@@ -124,9 +123,6 @@ bool AudioPreview::prepare(i2c_master_bus_handle_t bus, bool valid) {
 }
 
 bool AudioPreview::pause() {
-  if (state_ == ClipState::starting) {
-    return mute(ClipState::paused);
-  }
   if (state_ != ClipState::playing) {
     return false;
   }

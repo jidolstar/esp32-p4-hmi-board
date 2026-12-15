@@ -88,6 +88,7 @@
       "hmi_time_sync_controller",
       "hmi_virtual_time_sync_ports",
       "hmi_wav_stream",
+      "hmi_clip_playback_port",
       "hmi_storage_access",
       "hmi_7in_usb_msc_events",
       "hmi_7in_storage_msc",
