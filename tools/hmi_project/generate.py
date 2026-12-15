@@ -11,7 +11,7 @@ from pathlib import Path
 from .manifest import Profile, ProfileRegistry, SUPPORTED_HOSTS
 from .pages import check_page_source_isolation, load_page_registry
 
-GENERATOR_VERSION = 41
+GENERATOR_VERSION = 42
 
 # ESP32-P4의 슬롯 0(TF)과 슬롯 1(Hosted)이 쓰는 공통 SDK 경계.
 JC8012P4A1_SDMMC_WRAPPERS = (
@@ -98,7 +98,19 @@ BOARD_INPUTS = {
         "camera_sources": ("boards/jc8012p4a1/camera.cpp",
                            "boards/jc8012p4a1/internal/mipi_csi_camera.cpp"),
         "include_dirs": ("boards/jc8012p4a1",),
-    }
+    },
+    "jc1060p470c": {
+        "sources": tuple(f"boards/jc1060p470c/{name}.cpp" for name in (
+            "board", "storage", "internal/sd_storage", "internal/lvgl_port",
+            "internal/i2c_transaction", "internal/mipi_dsi_display", "internal/touch_controller",
+            "audio", "internal/audio_service", "internal/audio_output", "internal/wav_reader",
+        )),
+        "storage_sources": ("boards/jc1060p470c/internal/usb_msc_driver.cpp",),
+        "asset_sources": ("boards/jc1060p470c/internal/asset_usb_updater.cpp",),
+        "camera_sources": ("boards/jc1060p470c/camera.cpp",
+                           "boards/jc1060p470c/internal/mipi_csi_camera.cpp"),
+        "include_dirs": ("boards/jc1060p470c",),
+    },
 }
 
 
@@ -143,7 +155,7 @@ def _require_directories(repository_root: Path, values: list[str], group: str) -
 
 
 def resolve_profile_inputs(
-    repository_root: Path, profile: Profile, host: str
+    repository_root: Path, profile: Profile, host: str, board_id: str | None = None
 ) -> dict:
     if host not in SUPPORTED_HOSTS:
         raise GenerationError("unsupported-host", f"unsupported host '{host}'")
@@ -231,7 +243,7 @@ def resolve_profile_inputs(
             host_sources.extend(("platform/hmi/camera/board_gallery_storage.cpp",
                                  "platform/hmi/camera/gallery_sd_files.cpp",
                                  "platform/hmi/camera/gallery_jpeg.cpp"))
-        board_id = profile.data["hosts"]["hmi"]["board"]
+        board_id = profile.select_hmi_board(board_id)
         if board_id not in BOARD_INPUTS:
             raise GenerationError(
                 "unsupported-board", f"generator has no input map for board '{board_id}'"
@@ -243,6 +255,8 @@ def resolve_profile_inputs(
             board_sources.extend(BOARD_INPUTS[board_id].get("storage_sources", ()))
         if "camera" in profile.data["modules"]:
             board_sources.extend(BOARD_INPUTS[board_id].get("camera_sources", ()))
+        if profile.data["assets"]:
+            board_sources.extend(BOARD_INPUTS[board_id].get("asset_sources", ()))
         board_include_dirs.extend(BOARD_INPUTS[board_id]["include_dirs"])
 
     all_sources = _unique(
@@ -290,6 +304,7 @@ def resolve_profile_inputs(
         "schema_version": 1,
         "generator_version": GENERATOR_VERSION,
         "host": host,
+        "board_id": board_id,
         "profile": {
             "id": profile.id,
             "kind": profile.kind,
@@ -445,6 +460,7 @@ def _platformio_profile_input(
         f"  +<{source}>" for source in sources
     ]
     build_flags = [f"  -I {value}" for value in resolved["all_include_dirs"]]
+    build_flags.append(f"  -D HMI_BOARD_{board_id.upper()}=1")
     build_flags.append(f"  -I {output_relative}")
     build_flags.append(
         f"  -D HMI_PROFILE_HAS_ASSETS={1 if resolved['assets'] else 0}"
@@ -602,8 +618,10 @@ def render_generated_files(
     profile: Profile,
     host: str,
     output_root: Path,
+    board_id: str | None = None,
 ) -> dict[str, str]:
-    resolved = resolve_profile_inputs(repository_root, profile, host)
+    resolved = resolve_profile_inputs(repository_root, profile, host, board_id)
+    board_id = resolved["board_id"]
     digest = input_hash(profile, host, resolved)
     resolved_with_hash = dict(resolved)
     resolved_with_hash["input_hash"] = digest
@@ -611,10 +629,11 @@ def render_generated_files(
         "schema_version": 1,
         "generator_version": GENERATOR_VERSION,
         "host": host,
+        "board_id": board_id,
         "profile_id": profile.id,
         "input_hash": digest,
     }
-    output_directory = output_root / host / profile.id
+    output_directory = _target_directory(output_root, host, profile.id, board_id)
     try:
         output_relative = output_directory.resolve().relative_to(
             repository_root.resolve()
@@ -644,7 +663,7 @@ def render_generated_files(
         files["profile.ini"] = _platformio_profile_input(
             resolved,
             output_relative=output_relative,
-            board_id=profile.data["hosts"]["hmi"]["board"],
+            board_id=board_id,
         )
     return files
 
@@ -699,6 +718,11 @@ def _replace_directory(target: Path, files: dict[str, str]) -> None:
             shutil.rmtree(backup)
 
 
+def _target_directory(output_root: Path, host: str, profile_id: str, board_id: str | None) -> Path:
+    return (output_root / host / board_id / profile_id if board_id is not None
+            else output_root / host / profile_id)
+
+
 def prepare_profile(
     repository_root: Path,
     registry: ProfileRegistry,
@@ -706,13 +730,15 @@ def prepare_profile(
     profile_id: str,
     *,
     output_root: Path | None = None,
+    board_id: str | None = None,
 ) -> Path:
     repository_root = repository_root.resolve()
     profile = registry.get(profile_id)
     output_root = output_root or repository_root / ".generated"
-    target = output_root / host / profile.id
+    board_id = profile.select_hmi_board(board_id) if host == "hmi" else None
+    target = _target_directory(output_root, host, profile.id, board_id)
     files = render_generated_files(
-        repository_root, profile, host, output_root
+        repository_root, profile, host, output_root, board_id
     )
     _replace_directory(target, files)
     return target
@@ -726,64 +752,62 @@ def check_generated_isolation(
 ) -> list[str]:
     repository_root = repository_root.resolve()
     output_root = output_root or repository_root / ".generated"
-    registered_ids = {profile.id for profile in registry.profiles}
     checked: list[str] = []
 
     for profile in registry.profiles:
         check_page_source_isolation(repository_root, profile)
 
-    if output_root.exists():
-        for host_directory in output_root.iterdir():
-            if not host_directory.is_dir() or host_directory.name not in SUPPORTED_HOSTS:
-                continue
-            for profile_directory in host_directory.iterdir():
-                if profile_directory.is_dir() and profile_directory.name not in registered_ids:
-                    raise GenerationError(
-                        "stale-generated-profile",
-                        f"generated profile '{profile_directory.name}' is no longer registered",
-                    )
-
     forbidden_by_host = {
         "windows": ("hosts/hmi/", "platform/hmi/", "boards/"),
         "hmi": ("hosts/windows/", "platform/windows/"),
     }
-    for host in SUPPORTED_HOSTS:
-        for profile in registry.profiles:
-            target = output_root / host / profile.id
-            if not target.is_dir():
-                continue
-            metadata_path = target / "metadata.json"
-            resolved_path = target / "resolved_profile.json"
-            try:
-                metadata = json.loads(metadata_path.read_text(encoding="utf-8"))
-                resolved = json.loads(resolved_path.read_text(encoding="utf-8"))
-            except (OSError, UnicodeError, json.JSONDecodeError) as error:
-                raise GenerationError(
-                    "invalid-generated-output", f"cannot read '{target}': {error}"
-                ) from error
+    targets = {
+        _target_directory(output_root, host, profile.id, board_id): (profile, host, board_id)
+        for profile in registry.profiles for host in profile.enabled_hosts
+        for board_id in (profile.hmi_boards if host == "hmi" else (None,))
+    }
+    # 이전 단일 보드 폴더는 새 PlatformIO glob에 포함되지 않는다.
+    for pattern in ("windows/*/metadata.json", "hmi/*/*/metadata.json", "hmi/*/*/profile.ini"):
+        for path in output_root.glob(pattern):
+            if path.parent not in targets:
+                raise GenerationError("stale-generated-profile", f"unknown generated target '{path.parent}'")
 
-            expected_resolved = resolve_profile_inputs(repository_root, profile, host)
-            expected_hash = input_hash(profile, host, expected_resolved)
-            if metadata.get("input_hash") != expected_hash:
+    for target, (profile, host, board_id) in targets.items():
+        if not target.is_dir():
+            continue
+        metadata_path = target / "metadata.json"
+        resolved_path = target / "resolved_profile.json"
+        try:
+            metadata = json.loads(metadata_path.read_text(encoding="utf-8"))
+            resolved = json.loads(resolved_path.read_text(encoding="utf-8"))
+        except (OSError, UnicodeError, json.JSONDecodeError) as error:
+            raise GenerationError(
+                "invalid-generated-output", f"cannot read '{target}': {error}"
+            ) from error
+
+        expected_resolved = resolve_profile_inputs(repository_root, profile, host, board_id)
+        expected_hash = input_hash(profile, host, expected_resolved)
+        if metadata.get("input_hash") != expected_hash or metadata.get("board_id") != board_id:
+            raise GenerationError(
+                "stale-generated-output",
+                f"generated input for {host}/{profile.id} does not match its manifest",
+            )
+        if resolved.get("input_hash") != expected_hash:
+            raise GenerationError(
+                "stale-generated-output",
+                f"resolved input for {host}/{profile.id} does not match its manifest",
+            )
+        if resolved.get("all_sources") != expected_resolved["all_sources"]:
+            raise GenerationError(
+                "modified-generated-output",
+                f"source list for {host}/{profile.id} was modified",
+            )
+        for source in resolved["all_sources"]:
+            wrong_board = source.startswith("boards/") and not source.startswith(f"boards/{board_id}/")
+            if wrong_board or source.startswith(forbidden_by_host[host]):
                 raise GenerationError(
-                    "stale-generated-output",
-                    f"generated input for {host}/{profile.id} does not match its manifest",
+                    "host-source-leak",
+                    f"{host}/{profile.id} contains forbidden source '{source}'",
                 )
-            if resolved.get("input_hash") != expected_hash:
-                raise GenerationError(
-                    "stale-generated-output",
-                    f"resolved input for {host}/{profile.id} does not match its manifest",
-                )
-            if resolved.get("all_sources") != expected_resolved["all_sources"]:
-                raise GenerationError(
-                    "modified-generated-output",
-                    f"source list for {host}/{profile.id} was modified",
-                )
-            for source in resolved["all_sources"]:
-                if any(source.startswith(prefix) for prefix in forbidden_by_host[host]):
-                    raise GenerationError(
-                        "host-source-leak",
-                        f"{host}/{profile.id} contains forbidden source '{source}'",
-                    )
-            checked.append(f"{host}/{profile.id}")
+        checked.append(target.relative_to(output_root).as_posix())
     return checked

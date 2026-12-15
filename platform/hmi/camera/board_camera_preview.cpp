@@ -11,7 +11,7 @@ namespace hmi::platform::embedded {
 namespace {
 
 using hmi::camera::CameraError;
-using hmi::boards::jc8012p4a1::CameraStartResult;
+using hmi::platform::board_target::CameraStartResult;
 constexpr char kTag[] = "camera-preview";
 constexpr std::uint32_t kTaskStackBytes = 6144;
 
@@ -75,7 +75,7 @@ hmi::camera::CameraFrameLease BoardCameraPreview::borrow_frame() noexcept {
   if (!frame.pixels) return {};
   return {{frame.pixels, frame.bytes, frame.id, frame.width, frame.height, frame.stride_bytes},
           &camera_, [](void *owner, std::uint32_t id) noexcept {
-            static_cast<boards::jc8012p4a1::Camera *>(owner)->return_frame(id);
+            static_cast<board_target::Camera *>(owner)->return_frame(id);
           }};
 }
 

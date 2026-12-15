@@ -5,13 +5,14 @@
 #include <esp_log.h>
 
 #include "storage/board_storage_access.hpp"
+#include "storage/board_storage.hpp"
 
 namespace hmi::platform::embedded {
 
 using namespace hmi::camera;
 
 BoardGalleryStorage::BoardGalleryStorage(BoardStorageAccess &worker,
-                                         boards::jc8012p4a1::Storage &storage,
+                                         board_target::Storage &storage,
                                          const char *profile_root) noexcept
     : worker_(worker), files_(storage, profile_root) {}
 
@@ -44,7 +45,7 @@ bool BoardGalleryStorage::post(Request request) noexcept {
   return false;
 }
 
-void BoardGalleryStorage::run(void *context, boards::jc8012p4a1::Storage *card) noexcept {
+void BoardGalleryStorage::run(void *context, board_target::Storage *card) noexcept {
   auto &self = *static_cast<BoardGalleryStorage *>(context);
   // 작업자가 종료되기 전에는 UI가 이 슬롯이나 이동 전용 프레임을 읽지 않는다.
   if (!card) self.scanned_media_ = 0;
@@ -58,9 +59,9 @@ void BoardGalleryStorage::run(void *context, boards::jc8012p4a1::Storage *card) 
   self.working_.store(false, std::memory_order_release);
 }
 
-GalleryError BoardGalleryStorage::run_request(boards::jc8012p4a1::Storage &card) noexcept {
+GalleryError BoardGalleryStorage::run_request(board_target::Storage &card) noexcept {
   if (cancelled_.load(std::memory_order_acquire)) return GalleryError::lease_busy;
-  const auto media = card.media_id();
+  const auto media = board_storage::media_id(card);
   // 카드가 바뀌면 이전 목록의 ID로 새 카드 파일을 열거나 지우지 않는다.
   if (request_.operation != Operation::scan && media != scanned_media_) return GalleryError::not_ready;
   switch (request_.operation) {

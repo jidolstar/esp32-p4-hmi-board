@@ -27,6 +27,7 @@ struct PageContext {
   void *navigation_context = nullptr;
   hmi::camera::CameraGalleryController *camera_controller = nullptr;
   hmi::power::ScreenPowerController *screen_power = nullptr;
+  const char *board_id = nullptr;
 };
 
 /**

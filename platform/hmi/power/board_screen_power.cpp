@@ -11,8 +11,8 @@
 namespace hmi::platform::hmi_host::power {
 namespace {
 
-using hmi::boards::jc8012p4a1::BacklightPowerMode;
-using hmi::boards::jc8012p4a1::LightSleepResult;
+using hmi::platform::board_target::BacklightPowerMode;
+using hmi::platform::board_target::LightSleepResult;
 using hmi::power::BacklightMode;
 using hmi::power::ScreenPowerSettings;
 
@@ -38,7 +38,7 @@ BacklightPowerMode board_mode(BacklightMode mode) noexcept {
 
 }  // namespace
 
-BoardScreenPower::BoardScreenPower(hmi::boards::jc8012p4a1::Board& board,
+BoardScreenPower::BoardScreenPower(hmi::platform::board_target::Board& board,
                                    const char* nvs_namespace, hmi::storage::StorageAccessPort* storage) noexcept
     : board_(board), nvs_namespace_(nvs_namespace), storage_(storage) {}
 

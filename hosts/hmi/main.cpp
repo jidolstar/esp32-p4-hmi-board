@@ -1,6 +1,7 @@
 #include <Arduino.h>
 
 #include "board.hpp"
+#include "board_target.hpp"
 #include "level_settings_adapter.hpp"
 #include "selected_profile.hpp"
 #if HMI_PROFILE_HAS_POWER
@@ -19,8 +20,10 @@
 #include "hmi/storage/storage_access_controller.hpp"
 #include "storage/board_storage_access.hpp"
 #endif
-#if HMI_PROFILE_HAS_TIME
+#if HMI_PROFILE_HAS_TIME && !HMI_BOARD_JC1060P470C
 #include "time/board_rtc_time.hpp"
+#endif
+#if HMI_PROFILE_HAS_TIME
 #include "time/esp_network_time.hpp"
 #endif
 #if HMI_PROFILE_HAS_CONNECTIVITY
@@ -36,7 +39,7 @@
 
 namespace {
 
-hmi::boards::jc8012p4a1::Board board;
+hmi::platform::board_target::Board board;
 #if HMI_PROFILE_HAS_POWER
 hmi::power::ScreenPowerController power_controller;
 hmi::ui::ScreenWakeGuard wake_guard;
@@ -109,17 +112,30 @@ void poll_sd_probe() {
 }
 #endif
 
+
 }  // namespace
+
 
 void setup() {
   Serial.begin(115200);
+#if HMI_BOARD_JC1060P470C
+  Serial.printf("[hmi] %s starting (JC1060P470C)\n",
+#else
   Serial.printf("[hmi] %s starting (ESP32-P4 rev3)\n",
+#endif
                 hmi::profiles::generated::kSelectedProfileId);
   hmi::profiles::AppContext context{hmi::profiles::generated::kSelectedHostId, settings.port()};
+#if HMI_BOARD_JC1060P470C
+  context.board_id = "jc1060p470c";
+#else
+  context.board_id = "jc8012p4a1";
+#endif
   context.clip_playback = settings.clip_playback_port();
 #if HMI_PROFILE_HAS_TIME
   hmi::time::TimeSyncPorts time_ports;
+#if !HMI_BOARD_JC1060P470C
   time_ports.rtc = hmi::platform::hmi_host::time::board_rtc_port(board);
+#endif
   time_ports.system = network_time.system_port();
   time_ports.network = network_time.network_port();
   time_ports.connectivity = {nullptr, [](void *) {
@@ -166,7 +182,11 @@ void setup() {
   }
 #endif
 #if HMI_PROFILE_HAS_CAMERA
+#if HMI_BOARD_JC1060P470C
+  if (auto *camera = board_ready ? &board.camera() : nullptr) {
+#else
   if (auto *camera = board.camera()) {
+#endif
     static hmi::platform::embedded::BoardCameraPreview preview(*camera);
     if (preview.begin()) {
 #if HMI_PROFILE_HAS_STORAGE

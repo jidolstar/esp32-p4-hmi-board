@@ -12,7 +12,7 @@ class BoardStorageAccess;
 /** UI 요청을 기존 SD 작업자에 예약한다. JPEG 완료와 프레임 대여는 UI가 가져간다. */
 class BoardGalleryStorage final : public hmi::camera::GalleryStoragePort {
  public:
-  BoardGalleryStorage(BoardStorageAccess &worker, boards::jc8012p4a1::Storage &storage,
+  BoardGalleryStorage(BoardStorageAccess &worker, board_target::Storage &storage,
                       const char *profile_root) noexcept;
   ~BoardGalleryStorage() override;
 
@@ -34,8 +34,8 @@ class BoardGalleryStorage final : public hmi::camera::GalleryStoragePort {
   };
 
   bool post(Request request) noexcept;
-  static void run(void *context, boards::jc8012p4a1::Storage *card) noexcept;
-  hmi::camera::GalleryError run_request(boards::jc8012p4a1::Storage &card) noexcept;
+  static void run(void *context, board_target::Storage *card) noexcept;
+  hmi::camera::GalleryError run_request(board_target::Storage &card) noexcept;
 
   BoardStorageAccess &worker_;
   GallerySdFiles files_;

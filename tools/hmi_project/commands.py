@@ -122,8 +122,9 @@ def prepare(
     registry: ProfileRegistry,
     host: str,
     profile_id: str,
+    board_id: str | None = None,
 ) -> int:
-    target = prepare_profile(repository_root, registry, host, profile_id)
+    target = prepare_profile(repository_root, registry, host, profile_id, board_id=board_id)
     relative_target = target.relative_to(repository_root).as_posix()
     print(f"Prepared: {host}/{profile_id}")
     print(f"Output: {relative_target}")
@@ -146,6 +147,7 @@ def build_profile(
     host: str,
     profile_id: str,
     *,
+    board_id: str | None = None,
     download_windows_tools: bool = False,
 ) -> int:
     profile = registry.get(profile_id)
@@ -155,7 +157,7 @@ def build_profile(
             f"{profile.manifest_path}.hosts.{host}",
             f"profile '{profile.id}' does not enable host '{host}'",
         )
-    generated = prepare_profile(repository_root, registry, host, profile_id)
+    generated = prepare_profile(repository_root, registry, host, profile_id, board_id=board_id)
 
     if host == "windows":
         environment = windows_environment(repository_root, download=download_windows_tools)
@@ -182,27 +184,27 @@ def build_profile(
             environment=environment,
         )
 
-    return _run_hmi_profile(repository_root, profile)
+    return _run_hmi_profile(repository_root, profile.id, profile.select_hmi_board(board_id))
 
 
 def upload_profile(
-    repository_root: Path, registry: ProfileRegistry, profile_id: str, port: str
+    repository_root: Path, registry: ProfileRegistry, profile_id: str, port: str,
+    board_id: str | None = None,
 ) -> int:
-    profile = registry.get(profile_id)
-    prepare_profile(repository_root, registry, "hmi", profile_id)
+    board_id = registry.get(profile_id).select_hmi_board(board_id)
+    prepare_profile(repository_root, registry, "hmi", profile_id, board_id=board_id)
     return _run_hmi_profile(
-        repository_root, profile, "-t", "upload", "--upload-port", port
+        repository_root, profile_id, board_id, "-t", "upload", "--upload-port", port
     )
 
 
 def _run_hmi_profile(
-    repository_root: Path, profile: Profile, *arguments: str
+    repository_root: Path, profile_id: str, board_id: str, *arguments: str
 ) -> int:
     platformio = _platformio_command()
     if platformio is None:
         print("error: PlatformIO command is not available", file=sys.stderr)
         return 3
-    board_id = profile.data["hosts"]["hmi"]["board"]
     environment = platformio_environment(repository_root, download=True)
     return _run(
         [
@@ -211,7 +213,7 @@ def _run_hmi_profile(
             "-d",
             str(repository_root),
             "-e",
-            platformio_environment_name(board_id, profile.id),
+            platformio_environment_name(board_id, profile_id),
             *arguments,
         ],
         working_directory=repository_root,

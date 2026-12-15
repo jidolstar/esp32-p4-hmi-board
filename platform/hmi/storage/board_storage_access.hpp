@@ -5,7 +5,7 @@
 
 #include "hmi/storage/storage_access_port.hpp"
 
-namespace hmi::boards::jc8012p4a1 { class Board; class Storage; }
+#include "board_target.hpp"
 
 namespace hmi::platform::embedded {
 
@@ -15,7 +15,7 @@ namespace hmi::platform::embedded {
  */
 class BoardStorageAccess final : public storage::StorageAccessPort {
  public:
-  explicit BoardStorageAccess(boards::jc8012p4a1::Board &board) noexcept : board_(board) {}
+  explicit BoardStorageAccess(board_target::Board &board) noexcept : board_(board) {}
 
   /** Board 시작 뒤 한 번 호출한다. 태스크 수명은 펌웨어와 같다. */
   bool begin() noexcept;
@@ -26,7 +26,7 @@ class BoardStorageAccess final : public storage::StorageAccessPort {
   storage::WavStatus wav_status() noexcept override { return wav_.status(); }
   hmi::audio::PcmStream wav_stream() noexcept override { return wav_.stream(); }
   /** SD 작업자에서 mount와 unmount 사이에 호출한다. 마운트 실패 시 카드 포인터는 비어 있다. */
-  using FileWork = void (*)(void *, boards::jc8012p4a1::Storage *) noexcept;
+  using FileWork = void (*)(void *, board_target::Storage *) noexcept;
   bool request_file_work(void *context, FileWork work) noexcept;
 #if HMI_SD_WIFI_PROBE
   /** UART 진단도 같은 작업 태스크와 파일·USB 배타 조건을 사용한다. */
@@ -47,7 +47,7 @@ class BoardStorageAccess final : public storage::StorageAccessPort {
   void run_probe(bool matrix) noexcept;
 #endif
 
-  boards::jc8012p4a1::Board &board_;
+  board_target::Board &board_;
   TaskHandle_t task_ = nullptr;
   mutable portMUX_TYPE snapshot_lock_ = portMUX_INITIALIZER_UNLOCKED;
   storage::StorageSnapshot snapshot_{};

@@ -7,7 +7,7 @@
 
 #include <esp_log.h>
 
-#include "board.hpp"
+#include "storage/board_storage.hpp"
 #if HMI_SD_WIFI_PROBE
 #include <Arduino.h>
 #include "diagnostics/sd_wifi/probe.hpp"
@@ -15,7 +15,7 @@
 
 namespace hmi::platform::embedded {
 namespace {
-using boards::jc8012p4a1::CreateFileResult;
+using board_storage::CreateFileResult;
 using storage::StorageOperation;
 using storage::StorageResult;
 using storage::StorageSnapshot;
@@ -28,13 +28,13 @@ constexpr std::uint32_t kProbeBaseline = 0x100;
 constexpr std::uint32_t kProbeMatrix = 0x101;
 #endif
 
-bool verify_file(boards::jc8012p4a1::Storage &card) noexcept {
+bool verify_file(board_target::Storage &card) noexcept {
   constexpr std::array<std::uint8_t, 8> payload{'H', 'M', 'I', 0, 'S', 'D', 0xA5, 0x5A};
   for (unsigned slot = 0; slot < 16; ++slot) {
     // 다른 프로그램의 파일과 충돌하면 FAT 8.3 이름의 다음 후보를 사용한다.
     char name[13];
     std::snprintf(name, sizeof(name), "HMISD%02u.TMP", slot);
-    const auto created = card.write_new_file(name, payload.data(), payload.size());
+    const auto created = board_storage::create_file(card, name, payload.data(), payload.size());
     if (created == CreateFileResult::exists) {
       continue;
     }
@@ -115,15 +115,23 @@ void BoardStorageAccess::stream_wav(StorageSnapshot& current) noexcept {
   if (cancel_wav_.load(std::memory_order_acquire)) {
     return;
   }
-  if (!board_.begin_storage()) {
+  if (!board_storage::prepare_files(board_)) {
     wav_.fail(WavStatus::no_card);
     observe_media(current, 0U);
     current.result = StorageResult::mount_failed;
     return;
   }
-  const auto mounted_id = board_.storage().media_id();
+  const auto mounted_id = board_storage::media_id(board_.storage());
+#if HMI_BOARD_JC1060P470C
+  observe_media(current, mounted_id);
+#endif
   errno = 0;
+#if HMI_BOARD_JC1060P470C
+  auto lease = board_.storage().acquire_exclusive_lease();
+  auto *file = lease.open_read(wav_path_);
+#else
   auto *file = board_.storage().open_read_file(wav_path_);
+#endif
   if (!file && errno != ENOENT) {
     wav_.fail(WavStatus::read_failed);
   } else {
@@ -135,7 +143,7 @@ void BoardStorageAccess::stream_wav(StorageSnapshot& current) noexcept {
     vTaskDelay(pdMS_TO_TICKS(10) ? pdMS_TO_TICKS(10) : 1);
   }
   wav_.close();
-  const bool ended = board_.end_storage();
+  const bool ended = board_storage::finish_files(board_);
   observe_media(current, ended ? mounted_id : 0U);
   if (!ended) {
     current.result = StorageResult::io_failed;
@@ -237,6 +245,10 @@ void BoardStorageAccess::publish_busy(StorageSnapshot current) noexcept {
 void BoardStorageAccess::observe_media(StorageSnapshot& current, std::uint64_t id,
                                         bool rescan) noexcept {
   if (id != media_id_) {
+#if HMI_BOARD_JC1060P470C
+    // 이전 매체의 PCM 큐는 소비자가 정지할 때까지 보존하고 새 재생만 차단한다.
+    if (wav_.status() == WavStatus::ready) wav_.fail(WavStatus::no_card);
+#endif
     current.total_bytes = 0U;
     current.free_bytes = 0U;
   }
@@ -269,13 +281,13 @@ void BoardStorageAccess::worker() noexcept {
         continue;
       }
       if (command == kFileWork) {
-        const bool mounted = board_.begin_storage();
-        const auto mounted_id = mounted ? board_.storage().media_id() : 0U;
+        const bool mounted = board_storage::prepare_files(board_);
+        const auto mounted_id = mounted ? board_storage::media_id(board_.storage()) : 0U;
         file_work_(file_context_, mounted ? &board_.storage() : nullptr);
         file_work_ = nullptr;
         file_context_ = nullptr;
         const bool still_mounted = mounted && board_.storage_ready();
-        const bool ended = !mounted || board_.end_storage();
+        const bool ended = !mounted || board_storage::finish_files(board_);
         observe_media(current, still_mounted && ended ? mounted_id : 0U);
         if (!still_mounted) {
           current.result = StorageResult::mount_failed;
@@ -304,7 +316,7 @@ void BoardStorageAccess::worker() noexcept {
       }
       publish(current);
     } else if (current.usb_active) {
-      const auto usb = board_.storage_usb_status();
+      const auto usb = board_storage::usb_status(board_);
       const auto now = xTaskGetTickCount();
       if (usb.host_detected) last_usb_seen = now;
       const bool waiting = now - last_usb_seen < pdMS_TO_TICKS(storage::kUsbHostWaitMs);
@@ -324,27 +336,25 @@ void BoardStorageAccess::worker() noexcept {
 }
 
 StorageSnapshot BoardStorageAccess::run(StorageOperation operation, std::uint64_t& mounted_id) noexcept {
-  using boards::jc8012p4a1::StorageUsbRelease;
-  using boards::jc8012p4a1::StorageUsbStart;
   if (operation == StorageOperation::expose_usb) {
-    switch (board_.expose_storage_usb()) {
-      case StorageUsbStart::ready: {
-        const auto usb = board_.storage_usb_status();
+    switch (board_storage::expose_usb(board_)) {
+      case board_storage::UsbStart::ready: {
+        const auto usb = board_storage::usb_status(board_);
         return {0, 0, usb.host_detected ? StorageResult::usb_shared : StorageResult::usb_waiting,
                 true, usb.can_release, usb.io_failed};
       }
-      case StorageUsbStart::card_failed: return {0, 0, StorageResult::mount_failed};
-      case StorageUsbStart::usb_failed: return {0, 0, StorageResult::usb_failed};
+      case board_storage::UsbStart::card_failed: return {0, 0, StorageResult::mount_failed};
+      case board_storage::UsbStart::usb_failed: return {0, 0, StorageResult::usb_failed};
     }
   }
   if (operation == StorageOperation::reclaim_usb) {
-    const auto released = board_.reclaim_storage_usb();
-    if (released == StorageUsbRelease::host_busy || released == StorageUsbRelease::draining) {
-      const auto usb = board_.storage_usb_status();
+    const auto released = board_storage::reclaim_usb(board_);
+    if (released == board_storage::UsbRelease::host_busy || released == board_storage::UsbRelease::draining) {
+      const auto usb = board_storage::usb_status(board_);
       return {0, 0, usb.host_detected ? StorageResult::usb_shared : StorageResult::usb_waiting,
               true, usb.can_release, usb.io_failed};
     }
-    if (released == StorageUsbRelease::release_failed) {
+    if (released == board_storage::UsbRelease::release_failed) {
       return {0, 0, StorageResult::io_failed};
     }
     // 성공하면 새 FAT 마운트로 용량을 다시 확인하고 파일 접근을 복구한다.
@@ -354,14 +364,14 @@ StorageSnapshot BoardStorageAccess::run(StorageOperation operation, std::uint64_
     return {0, 0, StorageResult::mount_failed};
   }
   auto &card = board_.storage();
-  const auto status = card.check_capacity();
+  const auto status = board_storage::capacity(card);
   // 용량 확인은 내부에서 다시 마운트할 수 있어서 최종 FAT의 카드 ID를 읽는다.
-  mounted_id = status.mounted ? card.media_id() : 0U;
+  mounted_id = status.mounted ? board_storage::media_id(card) : 0U;
   StorageResult result = status.mounted ? StorageResult::ready : StorageResult::io_failed;
   if (status.mounted && operation == StorageOperation::verify_file) {
     result = verify_file(card) ? StorageResult::verified : StorageResult::io_failed;
   }
-  if (!board_.end_storage()) {
+  if (!board_storage::finish_files(board_)) {
     mounted_id = 0U;
     result = StorageResult::io_failed;
   }

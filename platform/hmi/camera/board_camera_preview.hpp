@@ -7,14 +7,14 @@
 
 #include "hmi/camera/camera_gallery_ports.hpp"
 
-namespace hmi::boards::jc8012p4a1 { class Camera; }
+#include "board_target.hpp"
 
 namespace hmi::platform::embedded {
 
 /** Board 카메라의 시작·정지를 고정 코어의 작업자에서 실행한다. UI는 읽기용 프레임을 잠시 빌린다. */
 class BoardCameraPreview final : public hmi::camera::CameraPort {
  public:
-  explicit BoardCameraPreview(boards::jc8012p4a1::Camera &camera) noexcept : camera_(camera) {}
+  explicit BoardCameraPreview(board_target::Camera &camera) noexcept : camera_(camera) {}
   ~BoardCameraPreview() override;
 
   bool begin() noexcept;
@@ -35,7 +35,7 @@ class BoardCameraPreview final : public hmi::camera::CameraPort {
   void stop_stream() noexcept;
   void drain(Command command) noexcept;
 
-  boards::jc8012p4a1::Camera &camera_;
+  board_target::Camera &camera_;
   TaskHandle_t task_ = nullptr;
   std::atomic<Command> command_{Command::idle};
   std::atomic<bool> draining_{false};

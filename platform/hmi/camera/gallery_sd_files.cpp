@@ -1,3 +1,4 @@
+#include "storage/board_storage.hpp"
 #include "camera/gallery_sd_files.hpp"
 
 #include <algorithm>
@@ -18,7 +19,7 @@ bool has_jpeg_markers(const std::uint8_t* bytes, std::size_t size) noexcept {
 
 using namespace ::hmi::camera;
 
-GallerySdFiles::GallerySdFiles(::hmi::boards::jc8012p4a1::Storage& storage,
+GallerySdFiles::GallerySdFiles(::hmi::platform::board_target::Storage& storage,
                                const char* profile_root) noexcept
     : storage_(storage) {
   if (!profile_root || profile_root[0] != '/' || profile_root[1] == '\0') {
@@ -47,11 +48,11 @@ bool GallerySdFiles::make_gallery_directory() noexcept {
     if (character == '\0') break;
     if (character != '/') continue;
     character = '\0';
-    const bool created = storage_.make_directory(path.data());
+    const bool created = board_storage::mkdir(storage_, path.data());
     character = '/';
     if (!created) return false;
   }
-  return storage_.make_directory(path.data());
+  return board_storage::mkdir(storage_, path.data());
 }
 
 void GallerySdFiles::index_file(void* context, std::string_view name, std::uint64_t bytes) noexcept {
@@ -74,7 +75,7 @@ void GallerySdFiles::index_file(void* context, std::string_view name, std::uint6
 }
 
 bool GallerySdFiles::scan_directory() noexcept {
-  using ::hmi::boards::jc8012p4a1::FileVisitResult;
+  using ::hmi::platform::board_target::FileVisitResult;
   index_.clear();
   recovery_count_ = 0U;
   if (root_.front() == '\0') {
@@ -114,7 +115,7 @@ GalleryError GallerySdFiles::save_jpeg(const std::uint8_t* jpeg, std::size_t siz
     return GalleryError::write_failed;
   }
   // 임시 파일부터 이름 확정까지 BoardStorageAccess 작업 태스크가 FAT를 단독 사용한다.
-  const auto capacity = storage_.check_capacity();
+  const auto capacity = board_storage::capacity(storage_);
   if (!capacity.mounted) return GalleryError::not_ready;
   if (!make_gallery_directory() || !scan_directory()) return GalleryError::write_failed;
   if (capacity.free_bytes < size || last_id_ == std::numeric_limits<PhotoId>::max()) {
@@ -126,9 +127,9 @@ GalleryError GallerySdFiles::save_jpeg(const std::uint8_t* jpeg, std::size_t siz
   std::uint64_t actual_size = 0U;
   // 새 최종 이름만 허용한다. 중단된 쓰기에서 남은 .tmp는 다시 스캔할 때 정리된다.
   if (!photo_path(id, temp, true) || !photo_path(id, final) ||
-      storage_.write_new_file(temp.data(), jpeg, size) != boards::jc8012p4a1::CreateFileResult::created ||
+      board_storage::create_file(storage_, temp.data(), jpeg, size) != board_storage::CreateFileResult::created ||
       !storage_.file_size(temp.data(), actual_size) || actual_size != size ||
-      !storage_.rename_new_file(temp.data(), final.data())) {
+      !board_storage::rename_new(storage_, temp.data(), final.data())) {
     return GalleryError::write_failed;
   }
   saved_id = id;

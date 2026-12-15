@@ -6,7 +6,7 @@
 namespace hmi::samples::suite {
 
 /**
- * V3 단자 안내의 목록과 상세를 그린다. 앱의 테마를 빌려 쓰고 페이지가 위젯을 소유한다.
+ * 선택한 보드의 단자 안내 목록과 상세를 그린다. 앱의 테마를 빌려 쓰고 페이지가 위젯을 소유한다.
  * 장치 서비스 없이 카탈로그와 선택 상태만 사용한다.
  */
 class InterfacesInfoPage final : public SamplePage {

@@ -1,5 +1,7 @@
 #include "pages/interfaces_info/interfaces_info_model.hpp"
 
+#include <cstring>
+
 namespace hmi::samples::suite {
 namespace {
 
@@ -29,6 +31,22 @@ constexpr std::array<InterfaceTopic, kInterfaceTopicCount> kTopics{{
      TextId::interfaces_camera_connection, TextId::interfaces_camera_usage},
 }};
 
+constexpr std::array<InterfaceTopic, 8U> kJc1060Topics{{
+    {TextId::interfaces_jc1060_usb_title, TextId::interfaces_jc1060_usb_summary,
+     TextId::interfaces_jc1060_usb_connection, TextId::interfaces_usb_hs_usage},
+    {TextId::interfaces_jc1060_serial_title, TextId::interfaces_uart_summary,
+     TextId::interfaces_jc1060_serial_connection, TextId::interfaces_jc1060_serial_usage},
+    kTopics[3], kTopics[4],
+    {TextId::interfaces_display_title, TextId::interfaces_jc1060_display_summary,
+     TextId::interfaces_jc1060_display_connection, TextId::interfaces_jc1060_display_usage},
+    {TextId::interfaces_jc1060_audio_title, TextId::interfaces_jc1060_audio_summary,
+     TextId::interfaces_jc1060_audio_connection, TextId::interfaces_jc1060_audio_usage},
+    {TextId::interfaces_jc1060_time_title, TextId::interfaces_jc1060_time_summary,
+     TextId::interfaces_jc1060_time_connection, TextId::interfaces_jc1060_time_usage},
+    {TextId::interfaces_camera_title, TextId::interfaces_jc1060_camera_summary,
+     TextId::interfaces_jc1060_camera_connection, TextId::interfaces_camera_usage},
+}};
+
 }  // namespace
 
 const std::array<InterfaceTopic, kInterfaceTopicCount>& interface_topics() noexcept {
@@ -36,7 +54,7 @@ const std::array<InterfaceTopic, kInterfaceTopicCount>& interface_topics() noexc
 }
 
 bool InterfacesInfoModel::open(const std::size_t index) noexcept {
-  if (index >= kTopics.size()) {
+  if (index >= topic_count()) {
     return false;
   }
   selected_index_ = static_cast<std::uint8_t>(index);
@@ -52,7 +70,24 @@ bool InterfacesInfoModel::back_to_list() noexcept {
 }
 
 const InterfaceTopic* InterfacesInfoModel::selected() const noexcept {
-  return selected_index_ < kTopics.size() ? &kTopics[selected_index_] : nullptr;
+  return selected_index_ < topic_count() ? &topic(selected_index_) : nullptr;
+}
+
+void InterfacesInfoModel::set_board(const char* board_id) noexcept {
+  seven_inch_ = board_id && std::strcmp(board_id, "jc1060p470c") == 0;
+  selected_index_ = kInterfaceTopicCount;
+}
+
+TextId InterfacesInfoModel::intro() const noexcept {
+  return seven_inch_ ? TextId::interfaces_jc1060_intro : TextId::interfaces_intro;
+}
+
+std::size_t InterfacesInfoModel::topic_count() const noexcept {
+  return seven_inch_ ? kJc1060Topics.size() : kTopics.size();
+}
+
+const InterfaceTopic& InterfacesInfoModel::topic(std::size_t index) const noexcept {
+  return seven_inch_ ? kJc1060Topics[index] : kTopics[index];
 }
 
 }  // namespace hmi::samples::suite

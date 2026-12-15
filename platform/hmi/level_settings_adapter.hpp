@@ -3,14 +3,14 @@
 #include "hmi/audio/clip_playback_port.hpp"
 #include "hmi/settings/level_settings_port.hpp"
 
-namespace hmi::boards::jc8012p4a1 { class Board; }
+#include "board_target.hpp"
 
 namespace hmi::platform::embedded {
 
 /** 프로필 NVS에 저장하고 장치 출력은 Board에 위임한다. */
 class LevelSettingsAdapter {
  public:
-  LevelSettingsAdapter(boards::jc8012p4a1::Board &board, const char *nvs_namespace)
+  LevelSettingsAdapter(board_target::Board &board, const char *nvs_namespace)
       : board_(board), namespace_(nvs_namespace) {}
   hmi::settings::LevelSettingsPort port() noexcept;
   hmi::audio::ClipPlaybackPort clip_playback_port() noexcept;
@@ -20,7 +20,7 @@ class LevelSettingsAdapter {
             bool &has_brightness, bool &has_volume) const;
   bool save(const char *key, std::uint8_t value) const;
 
-  boards::jc8012p4a1::Board &board_;
+  board_target::Board &board_;
   const char *namespace_;
   hmi::audio::PreviewClip preview_{};
 };

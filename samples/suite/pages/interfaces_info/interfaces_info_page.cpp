@@ -59,6 +59,7 @@ bool InterfacesInfoPage::mount(lv_obj_t* parent, const PageContext& context) {
     return false;
   }
   auto& theme = *context.theme;
+  model_.set_board(context.board_id);
   root_ = lv_obj_create(parent);
   lv_obj_remove_style_all(root_);
   lv_obj_set_size(root_, lv_pct(100), lv_pct(100));
@@ -72,7 +73,7 @@ bool InterfacesInfoPage::mount(lv_obj_t* parent, const PageContext& context) {
   configure_column(buttons, 8);
   lv_obj_set_height(buttons, LV_SIZE_CONTENT);
   lv_obj_clear_flag(buttons, LV_OBJ_FLAG_SCROLLABLE);
-  for (auto& row : rows_) {
+  for (std::size_t index = 0; index < model_.topic_count(); ++index) {
     auto* button = lv_btn_create(buttons);
     lv_obj_remove_style_all(button);
     // 스크롤 중 바탕 위에 행 전체를 다시 채우지 않도록 구분선만 그린다.
@@ -87,7 +88,7 @@ bool InterfacesInfoPage::mount(lv_obj_t* parent, const PageContext& context) {
     lv_obj_clear_flag(button, LV_OBJ_FLAG_SCROLLABLE);
     lv_obj_add_flag(button, LV_OBJ_FLAG_SCROLL_ON_FOCUS);
     lv_obj_add_event_cb(button, on_topic, LV_EVENT_CLICKED, this);
-    row = {make_text(button, theme, TextRole::kTitle),
+    rows_[index] = {make_text(button, theme, TextRole::kTitle),
            make_text(button, theme, TextRole::kMuted)};
   }
 
@@ -106,13 +107,13 @@ bool InterfacesInfoPage::mount(lv_obj_t* parent, const PageContext& context) {
 
 void InterfacesInfoPage::set_locale(const hmi::i18n::Locale locale) {
   locale_ = locale;
-  suite_text::label(introduction_, locale_, TextId::interfaces_intro);
+  suite_text::label(introduction_, locale_, model_.intro());
   suite_text::label(connection_.title, locale_, TextId::interfaces_connection);
   suite_text::label(usage_.title, locale_, TextId::interfaces_usage);
-  const auto& topics = interface_topics();
-  for (std::size_t index = 0; index < topics.size(); ++index) {
-    suite_text::label(rows_[index].title, locale_, topics[index].title);
-    suite_text::label(rows_[index].body, locale_, topics[index].summary);
+  for (std::size_t index = 0; index < model_.topic_count(); ++index) {
+    const auto& topic = model_.topic(index);
+    suite_text::label(rows_[index].title, locale_, topic.title);
+    suite_text::label(rows_[index].body, locale_, topic.summary);
   }
   if (const auto* topic = model_.selected()) {
     refresh_detail(*topic);

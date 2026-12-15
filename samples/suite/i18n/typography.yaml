@@ -280,6 +280,26 @@ roles:
   page.interfaces_info.title: page_title
   page.interfaces_info.description: body
   interfaces.intro: body
+  interfaces.jc1060.intro: body
+  interfaces.jc1060.usb.title: card_title
+  interfaces.jc1060.usb.summary: body
+  interfaces.jc1060.usb.connection: body
+  interfaces.jc1060.serial.title: card_title
+  interfaces.jc1060.serial.connection: body
+  interfaces.jc1060.serial.usage: body
+  interfaces.jc1060.display.summary: body
+  interfaces.jc1060.display.connection: body
+  interfaces.jc1060.display.usage: body
+  interfaces.jc1060.audio.title: card_title
+  interfaces.jc1060.audio.summary: body
+  interfaces.jc1060.audio.connection: body
+  interfaces.jc1060.audio.usage: body
+  interfaces.jc1060.time.title: card_title
+  interfaces.jc1060.time.summary: body
+  interfaces.jc1060.time.connection: body
+  interfaces.jc1060.time.usage: body
+  interfaces.jc1060.camera.summary: body
+  interfaces.jc1060.camera.connection: body
   interfaces.back: control
   interfaces.connection: card_title
   interfaces.usage: card_title

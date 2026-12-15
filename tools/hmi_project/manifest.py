@@ -88,6 +88,21 @@ class Profile:
     data: dict[str, Any]
 
     @property
+    def hmi_boards(self) -> tuple[str, ...]:
+        hmi = self.data["hosts"].get("hmi", {})
+        if not hmi.get("enabled"):
+            return ()
+        return tuple(hmi["boards"]) if "boards" in hmi else (hmi["board"],)
+
+    def select_hmi_board(self, board: str | None = None) -> str:
+        hmi = self.data["hosts"].get("hmi", {})
+        selected = board if board is not None else hmi.get("default_board", hmi.get("board"))
+        if selected not in self.hmi_boards:
+            raise ManifestError("unsupported-profile-board", "--board",
+                                f"profile '{self.id}' does not enable HMI board '{selected}'")
+        return selected
+
+    @property
     def enabled_hosts(self) -> tuple[str, ...]:
         return tuple(
             host
@@ -347,22 +362,27 @@ def _validate_profile(
     for host, host_data_value in hosts.items():
         host_path = f"{label}.hosts.{host}"
         host_data = _expect_object(host_data_value, host_path)
-        required = ("enabled", "board") if host == "hmi" else ("enabled",)
+        if host == "hmi":
+            required = ("enabled", "boards", "default_board") if "boards" in host_data else ("enabled", "board")
+        else:
+            required = ("enabled",)
         _expect_exact_keys(host_data, path=host_path, required=required, allowed=required)
         if type(host_data["enabled"]) is not bool:
             raise ManifestError("invalid-type", f"{host_path}.enabled", "must be a boolean")
         if host_data["enabled"]:
             enabled_count += 1
         if host == "hmi":
-            board = _expect_string(host_data["board"], f"{host_path}.board")
-            if _PROFILE_ID_PATTERN.fullmatch(board) is None:
-                raise ManifestError("invalid-board", f"{host_path}.board", "invalid board ID")
-            if host_data["enabled"] and not (repository_root / "boards" / board).is_dir():
-                raise ManifestError(
-                    "missing-board",
-                    f"{host_path}.board",
-                    f"board directory 'boards/{board}' does not exist",
-                )
+            if "boards" in host_data:
+                boards = _expect_unique_strings(host_data["boards"], f"{host_path}.boards")
+                if host_data["default_board"] not in boards:
+                    raise ManifestError("invalid-board", f"{host_path}.default_board", "must select a listed board")
+            else:
+                boards = [_expect_string(host_data["board"], f"{host_path}.board")]
+            for board in boards:
+                if _PROFILE_ID_PATTERN.fullmatch(board) is None:
+                    raise ManifestError("invalid-board", host_path, f"invalid board ID '{board}'")
+                if host_data["enabled"] and not (repository_root / "boards" / board).is_dir():
+                    raise ManifestError("missing-board", host_path, f"directory 'boards/{board}' does not exist")
     if enabled_count == 0:
         raise ManifestError("missing-host", f"{label}.hosts", "at least one host must be enabled")
 

@@ -2,15 +2,13 @@
 
 #include "hmi/power/screen_power_controller.hpp"
 
-namespace hmi::boards::jc8012p4a1 {
-class Board;
-}
+#include "board_target.hpp"
 namespace hmi::storage { class StorageAccessPort; }
 
 namespace hmi::platform::hmi_host::power {
 
 /**
- * JC8012P4A1 Board 백라이트·light sleep과 profile NVS namespace를 절전 port로 묶는다.
+ * 선택된 Board의 백라이트·light sleep과 profile NVS namespace를 절전 port로 묶는다.
  *
  * Board와 namespace 문자열은 이 객체보다 오래 살아야 한다. 백라이트 mode와 MCU sleep은
  * Board 공개 API로만 다루고, 설정은 `Preferences`의 `pwr_*` key에 저장한다. 사용자 밝기
@@ -18,7 +16,7 @@ namespace hmi::platform::hmi_host::power {
  */
 class BoardScreenPower {
  public:
-  BoardScreenPower(hmi::boards::jc8012p4a1::Board& board,
+  BoardScreenPower(hmi::platform::board_target::Board& board,
                    const char* nvs_namespace, hmi::storage::StorageAccessPort* storage) noexcept;
 
   [[nodiscard]] hmi::power::BacklightModePort backlight_port() noexcept;
@@ -37,7 +35,7 @@ class BoardScreenPower {
   static bool save(void* context,
                    const hmi::power::ScreenPowerSettings& settings) noexcept;
 
-  hmi::boards::jc8012p4a1::Board& board_;
+  hmi::platform::board_target::Board& board_;
   const char* nvs_namespace_ = nullptr;
   hmi::storage::StorageAccessPort* storage_ = nullptr;
 };

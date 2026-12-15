@@ -18,4 +18,13 @@ int main() {
     assert(model.back_to_list());
     assert(model.selected() == nullptr);
   }
+  model.set_board("jc1060p470c");
+  using hmi::samples::suite::generated::TextId;
+  assert(model.intro() == TextId::interfaces_jc1060_intro);
+  assert(model.open(0));
+  assert(model.selected()->title == TextId::interfaces_jc1060_usb_title);
+  assert(!model.open(model.topic_count()));
+  model.set_board("jc8012p4a1");
+  assert(model.selected() == nullptr);
+  assert(model.topic_count() == topics.size());
 }

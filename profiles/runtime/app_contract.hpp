@@ -34,6 +34,8 @@ struct AppContext {
   // 카메라와 갤러리 포트는 앱보다 오래 유지된다.
   hmi::camera::CameraGalleryController *camera_controller = nullptr;
   hmi::power::ScreenPowerController *screen_power = nullptr;
+  // 실제 또는 모의 보드의 정적 식별자다. 장치 안내 데이터를 선택할 때 사용한다.
+  const char *board_id = nullptr;
 };
 
 }  // namespace hmi::profiles

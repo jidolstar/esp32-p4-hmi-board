@@ -3,7 +3,8 @@
 #include <array>
 #include <string_view>
 
-#include "boards/jc8012p4a1/storage.hpp"
+#include "board_target.hpp"
+#include "storage.hpp"
 #include "hmi/camera/camera_gallery_ports.hpp"
 #include "hmi/camera/photo_jpeg.hpp"
 
@@ -15,7 +16,7 @@ class GallerySdFiles {
   static constexpr std::size_t kMaxJpegBytes = hmi::camera::kPhotoJpegLimit;
 
   /** profile_root는 host가 생성된 저장소 경로에서 전달한다. 경로는 생성 중 복사한다. */
-  GallerySdFiles(::hmi::boards::jc8012p4a1::Storage& storage, const char* profile_root) noexcept;
+  GallerySdFiles(::hmi::platform::board_target::Storage& storage, const char* profile_root) noexcept;
   GallerySdFiles(const GallerySdFiles&) = delete;
   GallerySdFiles& operator=(const GallerySdFiles&) = delete;
 
@@ -34,7 +35,7 @@ class GallerySdFiles {
   static void index_file(void* context, std::string_view name, std::uint64_t bytes) noexcept;
   bool make_gallery_directory() noexcept;
 
-  ::hmi::boards::jc8012p4a1::Storage& storage_;
+  ::hmi::platform::board_target::Storage& storage_;
   std::array<char, 192U> root_{};
   ::hmi::camera::GalleryIndex index_{};
   std::array<::hmi::camera::PhotoId, kRecoveryBatchSize> recovery_ids_{};

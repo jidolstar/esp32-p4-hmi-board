@@ -1,5 +1,5 @@
 {
-  "content_hash": "44dadf921c90f7cc5f6cbece9cb894fee8ec6839fda9bfe95a806c13de2d6d2d",
+  "content_hash": "89eaf9a6c1288dcd509556cf70a46025493c70bf9662f0269fbc6338ace0755e",
   "cpp_namespace": "hmi::samples::suite::generated",
   "entries": [
     {
@@ -596,6 +596,106 @@
       "key": "interfaces.intro",
       "placeholders": [],
       "role": "body"
+    },
+    {
+      "key": "interfaces.jc1060.audio.connection",
+      "placeholders": [],
+      "role": "body"
+    },
+    {
+      "key": "interfaces.jc1060.audio.summary",
+      "placeholders": [],
+      "role": "body"
+    },
+    {
+      "key": "interfaces.jc1060.audio.title",
+      "placeholders": [],
+      "role": "card_title"
+    },
+    {
+      "key": "interfaces.jc1060.audio.usage",
+      "placeholders": [],
+      "role": "body"
+    },
+    {
+      "key": "interfaces.jc1060.camera.connection",
+      "placeholders": [],
+      "role": "body"
+    },
+    {
+      "key": "interfaces.jc1060.camera.summary",
+      "placeholders": [],
+      "role": "body"
+    },
+    {
+      "key": "interfaces.jc1060.display.connection",
+      "placeholders": [],
+      "role": "body"
+    },
+    {
+      "key": "interfaces.jc1060.display.summary",
+      "placeholders": [],
+      "role": "body"
+    },
+    {
+      "key": "interfaces.jc1060.display.usage",
+      "placeholders": [],
+      "role": "body"
+    },
+    {
+      "key": "interfaces.jc1060.intro",
+      "placeholders": [],
+      "role": "body"
+    },
+    {
+      "key": "interfaces.jc1060.serial.connection",
+      "placeholders": [],
+      "role": "body"
+    },
+    {
+      "key": "interfaces.jc1060.serial.title",
+      "placeholders": [],
+      "role": "card_title"
+    },
+    {
+      "key": "interfaces.jc1060.serial.usage",
+      "placeholders": [],
+      "role": "body"
+    },
+    {
+      "key": "interfaces.jc1060.time.connection",
+      "placeholders": [],
+      "role": "body"
+    },
+    {
+      "key": "interfaces.jc1060.time.summary",
+      "placeholders": [],
+      "role": "body"
+    },
+    {
+      "key": "interfaces.jc1060.time.title",
+      "placeholders": [],
+      "role": "card_title"
+    },
+    {
+      "key": "interfaces.jc1060.time.usage",
+      "placeholders": [],
+      "role": "body"
+    },
+    {
+      "key": "interfaces.jc1060.usb.connection",
+      "placeholders": [],
+      "role": "body"
+    },
+    {
+      "key": "interfaces.jc1060.usb.summary",
+      "placeholders": [],
+      "role": "body"
+    },
+    {
+      "key": "interfaces.jc1060.usb.title",
+      "placeholders": [],
+      "role": "card_title"
     },
     {
       "key": "interfaces.rtc.connection",
@@ -2100,10 +2200,10 @@
   "schema_version": 1,
   "sources": {
     "i18n/catalog.json": "e6b7aec4af6fb6f1a603a8858ee77742031952718c9aa6a0f7b3eaa6b0972ae3",
-    "i18n/en.yaml": "2d474d6f0640b3572e73d35251f4ec47dfcbc20a420279771bccbbd14fefc34b",
-    "i18n/ko.yaml": "01fefbe028f597d8f3a5c1f8b863865f79290ab33203c745e648938b76836279",
-    "i18n/typography.yaml": "8b3ed5c4fd6cee16afdc94399c6b192259e419988b4bf1652bd31ba541a5eb25"
+    "i18n/en.yaml": "c2b2134886e3069dba91227d8c3392ab7853afb92225efb261f0a18596b9bc0f",
+    "i18n/ko.yaml": "3d0f94dad4ac451ae0ddbfd3fc7d3b752efd47360b28fd8201357c3ebeac0392",
+    "i18n/typography.yaml": "c39a6b8f02cafd2a5173c2a038df35193a7565d313ea67de7f339f128fa8d44e"
   },
   "symbol_prefix": "hmi_sample_suite",
-  "text_count": 394
+  "text_count": 414
 }

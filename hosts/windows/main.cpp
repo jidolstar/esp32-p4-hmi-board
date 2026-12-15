@@ -32,6 +32,7 @@
 
 int main(int argc, char **argv) {
   const char *title = "ESP32-P4 10.1-inch HMI (JC8012P4A1)";
+  const char *board_id = "jc8012p4a1";
   auto width = hmi::display::kWidth;
   auto height = hmi::display::kHeight;
   const char *screenshot = nullptr;
@@ -40,12 +41,14 @@ int main(int argc, char **argv) {
     if (std::strcmp(argv[i], "--board") == 0 && i + 1 < argc) {
       const char *board = argv[++i];
       if (std::strcmp(board, "jc1060p470c") == 0) {
+        board_id = board;
         title = "ESP32-P4 7-inch HMI (JC1060P470C)";
         width = 1024;
         height = 600;
         continue;
       }
       if (std::strcmp(board, "jc8012p4a1") == 0) {
+        board_id = board;
         title = "ESP32-P4 10.1-inch HMI (JC8012P4A1)";
         width = hmi::display::kWidth;
         height = hmi::display::kHeight;
@@ -69,6 +72,7 @@ int main(int argc, char **argv) {
   }
   hmi::platform::windows::LevelSettingsAdapter settings(port);
   hmi::profiles::AppContext context{hmi::profiles::generated::kSelectedHostId, settings.port()};
+  context.board_id = board_id;
   context.clip_playback = settings.clip_playback_port();
 #if HMI_PROFILE_HAS_STORAGE
   hmi::platform::windows::VirtualStorageAccess storage;
