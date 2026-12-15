@@ -33,7 +33,7 @@ bool BoardCameraPreview::begin() noexcept {
 }
 
 bool BoardCameraPreview::request_start(std::uint32_t token) noexcept {
-  return post(Command::start, token);
+  return !preview_ready_.load(std::memory_order_acquire) && post(Command::start, token);
 }
 
 bool BoardCameraPreview::request_capture(std::uint32_t token) noexcept {
@@ -41,8 +41,8 @@ bool BoardCameraPreview::request_capture(std::uint32_t token) noexcept {
 }
 
 bool BoardCameraPreview::post(Command command, std::uint32_t token) noexcept {
-  // UI controller는 앞선 시작·촬영의 완료를 가져간 후 다음 요청을 보낸다.
-  if (!task_ || completion_ready_.load(std::memory_order_acquire)) return false;
+  if (!task_ || token == 0U || request_pending_) return false;
+  request_pending_ = true;
   token_ = token;
   command_.store(command, std::memory_order_release);
   xTaskNotifyGive(task_);
@@ -52,6 +52,7 @@ bool BoardCameraPreview::post(Command command, std::uint32_t token) noexcept {
 bool BoardCameraPreview::take_completion(hmi::camera::CameraCompletion &output) noexcept {
   if (!completion_ready_.exchange(false, std::memory_order_acq_rel)) return false;
   output = {token_, result_, std::move(completed_frame_)};
+  request_pending_ = false;
   return true;
 }
 
@@ -91,6 +92,7 @@ void BoardCameraPreview::drain(Command command) noexcept {
   xTaskNotifyGive(task_);
   // controller가 모든 대여를 돌려준 뒤 호출한다. 이미 시작 중이면 작업자가 정리까지 이어서 수행한다.
   while (draining_.load(std::memory_order_acquire)) vTaskDelay(1);
+  request_pending_ = false;
   if (command == Command::shutdown) task_ = nullptr;
 }
 

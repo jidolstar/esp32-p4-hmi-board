@@ -23,19 +23,20 @@ bool BoardGalleryStorage::request_scan(std::uint32_t token, std::size_t page_ind
 }
 
 bool BoardGalleryStorage::request_save(std::uint32_t token, CameraFrameLease frame) noexcept {
-  return post({Operation::save, token, 0, 0, std::move(frame)});
+  return frame && post({Operation::save, token, 0, 0, std::move(frame)});
 }
 
 bool BoardGalleryStorage::request_open(std::uint32_t token, PhotoId id) noexcept {
-  return post({Operation::open, token, 0, id});
+  return id != 0U && post({Operation::open, token, 0, id});
 }
 
 bool BoardGalleryStorage::request_delete(std::uint32_t token, PhotoId id) noexcept {
-  return post({Operation::erase, token, 0, id});
+  return id != 0U && post({Operation::erase, token, 0, id});
 }
 
 bool BoardGalleryStorage::post(Request request) noexcept {
-  if (working_.load(std::memory_order_acquire) || done_.load(std::memory_order_acquire)) return false;
+  if (request.token == 0U || working_.load(std::memory_order_acquire) ||
+      done_.load(std::memory_order_acquire)) return false;
   request_ = std::move(request);
   cancelled_.store(false, std::memory_order_relaxed);
   working_.store(true, std::memory_order_release);

@@ -25,13 +25,19 @@ struct CameraCompletion {
   CameraFrameLease frame{};
 };
 
-/** 카메라 작업을 예약하고 완료와 읽기 전용 프레임을 호출 스레드로 전달한다. */
+/**
+ * 한 호출 태스크에서 사용한다. 토큰 0은 예약하지 않는다. 한 요청이 완료 조회나
+ * stop까지 슬롯을 점유한다. false는 요청을 거절했으며 기존 요청을 유지한다는 뜻이다.
+ * 시작은 정지 상태, 촬영은 시작 완료 수거 후의 실행 상태에서 접수한다.
+ */
 class CameraPort {
  public:
   virtual ~CameraPort() = default;
   virtual bool request_start(std::uint32_t token) noexcept = 0;
   virtual bool request_capture(std::uint32_t token) noexcept = 0;
+  /** 완료를 한 번 전달한다. false이면 output을 유지한다. */
   virtual bool take_completion(CameraCompletion& output) noexcept = 0;
+  /** 대여할 프레임이 없으면 빈 lease를 반환한다. */
   [[nodiscard]] virtual CameraFrameLease acquire_preview() noexcept = 0;
 
   /** 호출자가 자신의 lease를 반환한 뒤 호출한다. 작업과 포트 내부 프레임을 정리한다. */
@@ -48,13 +54,18 @@ struct GalleryCompletion {
   std::size_t total = 0U;
 };
 
-/** 요청은 작업만 예약하고 포트가 I/O를 실행한다. 완료 조회에는 파일 핸들이 전달되지 않는다. */
+/**
+ * 한 호출 태스크에서 사용한다. HMI가 파일을 사용할 수 있을 때만 요청을 받는다.
+ * 토큰 0과 사진 ID 0은 거절한다. 한 요청이 완료 조회나 취소까지 슬롯을 점유한다.
+ * 완료는 한 번 전달하며, 조회할 완료가 없으면 output을 유지한다.
+ * 다른 사진을 열거나 삭제하기 전에 호출자가 뷰어 lease를 반환한다.
+ */
 class GalleryStoragePort {
  public:
   virtual ~GalleryStoragePort() = default;
   /** 요청 페이지가 사라졌으면 마지막 페이지를 반환한다. */
   virtual bool request_scan(std::uint32_t token, std::size_t page_index) noexcept = 0;
-  /** 요청이 거절돼도 전달한 프레임은 포트가 반환한다. */
+  /** 빈 프레임은 거절한다. 요청이 거절돼도 전달한 프레임은 포트가 반환한다. */
   virtual bool request_save(std::uint32_t token, CameraFrameLease frame) noexcept = 0;
   virtual bool request_open(std::uint32_t token, PhotoId id) noexcept = 0;
   virtual bool request_delete(std::uint32_t token, PhotoId id) noexcept = 0;

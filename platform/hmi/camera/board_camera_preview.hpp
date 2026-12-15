@@ -41,6 +41,8 @@ class BoardCameraPreview final : public hmi::camera::CameraPort {
   std::atomic<bool> draining_{false};
   std::atomic<bool> completion_ready_{false};
   std::atomic<bool> preview_ready_{false};
+  // LVGL 전용이다. 제출부터 완료 수거 또는 정지까지 작업 슬롯을 점유한다.
+  bool request_pending_ = false;
   std::uint32_t token_ = 0;
   hmi::camera::CameraError result_ = hmi::camera::CameraError::none;
   hmi::camera::CameraFrameLease completed_frame_{};

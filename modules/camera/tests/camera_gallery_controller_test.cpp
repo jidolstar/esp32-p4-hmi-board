@@ -46,6 +46,47 @@ struct Fixture {
   }
 };
 
+void check_port_admission_and_drain() {
+  VirtualCameraPort camera;
+  CameraCompletion event;
+  assert(!camera.request_start(0U) && !camera.request_capture(1U));
+  assert(camera.request_start(2U) && !camera.request_start(3U));
+  assert(!camera.take_completion(event));
+  camera.advance();
+  assert(!camera.request_capture(3U));
+  assert(camera.take_completion(event) && event.token == 2U);
+  assert(!camera.take_completion(event) && event.token == 2U);
+  assert(!camera.request_start(3U) && !camera.request_capture(0U));
+
+  VirtualGalleryStorage gallery;
+  GalleryCompletion storage_event;
+  assert(!gallery.request_scan(0U, 0U) && !gallery.request_save(4U, {}));
+  assert(!gallery.request_open(4U, 0U) && !gallery.request_delete(4U, 0U));
+  assert(gallery.request_scan(4U, 0U));
+  assert(!gallery.request_save(5U, camera.acquire_preview()));
+  assert(camera.outstanding() == 0U);
+  gallery.advance();
+  assert(!gallery.request_scan(5U, 0U));
+  assert(gallery.take_completion(storage_event) && storage_event.token == 4U);
+  assert(!gallery.take_completion(storage_event) && storage_event.token == 4U);
+  assert(!gallery.request_save(0U, camera.acquire_preview()));
+  assert(camera.outstanding() == 0U);
+  assert(gallery.request_save(5U, camera.acquire_preview()));
+  gallery.cancel_and_drain();
+  assert(camera.outstanding() == 0U && !gallery.take_completion(storage_event));
+  assert(gallery.request_scan(6U, 0U));
+
+  assert(camera.request_capture(7U) && !camera.request_capture(8U));
+  camera.advance();
+  assert(camera.outstanding() == 1U && !camera.request_capture(8U));
+  camera.stop();
+  assert(camera.outstanding() == 0U && !camera.take_completion(event));
+  assert(camera.request_start(8U));
+  camera.stop();
+  camera.advance();
+  assert(!camera.running() && !camera.take_completion(event));
+}
+
 void check_capture_save_view_delete() {
   Fixture f;
   f.start();
@@ -281,6 +322,7 @@ void check_preview_without_gallery() {
 }  // namespace
 
 int main() {
+  check_port_admission_and_drain();
   check_capture_save_view_delete();
   check_partial_write_and_collision();
   check_errors_and_untrusted_names();
