@@ -123,7 +123,7 @@ class WifiStaRegistration {
   void restore_previous(std::uint32_t now_ms, bool cancelled) noexcept;
   void clear_current() noexcept;
   // AP 진단과 절전이 같은 방식으로 연결을 끊고 복귀할 상태를 기억한다.
-  void enter_suspend() noexcept;
+  void enter_suspend(bool disconnect = true) noexcept;
   void leave_suspend(std::uint32_t now_ms) noexcept;
   [[nodiscard]] bool suspended() const noexcept {
     return ap_suspended_ || power_suspended_;

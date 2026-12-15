@@ -1,5 +1,5 @@
 {
-  "content_hash": "0fb96e4b2f232995652c9228ef032fe323936ddd68d990b35b25441a490ca098",
+  "content_hash": "44dadf921c90f7cc5f6cbece9cb894fee8ec6839fda9bfe95a806c13de2d6d2d",
   "cpp_namespace": "hmi::samples::suite::generated",
   "entries": [
     {
@@ -23,12 +23,132 @@
       "role": "control"
     },
     {
+      "key": "camera_gallery.busy",
+      "placeholders": [],
+      "role": "status"
+    },
+    {
+      "key": "camera_gallery.cancel",
+      "placeholders": [],
+      "role": "control"
+    },
+    {
+      "key": "camera_gallery.capture",
+      "placeholders": [],
+      "role": "control"
+    },
+    {
+      "key": "camera_gallery.confirm",
+      "placeholders": [],
+      "role": "card_title"
+    },
+    {
+      "key": "camera_gallery.delete",
+      "placeholders": [],
+      "role": "control"
+    },
+    {
+      "key": "camera_gallery.delete_error",
+      "placeholders": [],
+      "role": "error"
+    },
+    {
+      "key": "camera_gallery.empty",
+      "placeholders": [],
+      "role": "body"
+    },
+    {
+      "key": "camera_gallery.full",
+      "placeholders": [],
+      "role": "error"
+    },
+    {
+      "key": "camera_gallery.gallery",
+      "placeholders": [],
+      "role": "card_title"
+    },
+    {
+      "key": "camera_gallery.loading",
+      "placeholders": [],
+      "role": "status"
+    },
+    {
+      "key": "camera_gallery.next",
+      "placeholders": [],
+      "role": "control"
+    },
+    {
+      "key": "camera_gallery.no_sd",
+      "placeholders": [],
+      "role": "error"
+    },
+    {
+      "key": "camera_gallery.pc_owner",
+      "placeholders": [],
+      "role": "status"
+    },
+    {
+      "key": "camera_gallery.preview",
+      "placeholders": [],
+      "role": "control"
+    },
+    {
+      "key": "camera_gallery.previous",
+      "placeholders": [],
+      "role": "control"
+    },
+    {
+      "key": "camera_gallery.read_error",
+      "placeholders": [],
+      "role": "error"
+    },
+    {
+      "key": "camera_gallery.refresh",
+      "placeholders": [],
+      "role": "control"
+    },
+    {
+      "key": "camera_gallery.retry",
+      "placeholders": [],
+      "role": "control"
+    },
+    {
+      "key": "camera_gallery.saved",
+      "placeholders": [],
+      "role": "status"
+    },
+    {
+      "key": "camera_gallery.saving",
+      "placeholders": [],
+      "role": "status"
+    },
+    {
+      "key": "camera_gallery.starting",
+      "placeholders": [],
+      "role": "status"
+    },
+    {
+      "key": "camera_gallery.unavailable",
+      "placeholders": [],
+      "role": "error"
+    },
+    {
+      "key": "camera_gallery.write_error",
+      "placeholders": [],
+      "role": "error"
+    },
+    {
       "key": "common.back",
       "placeholders": [],
       "role": "control"
     },
     {
       "key": "dashboard.card.basic.title",
+      "placeholders": [],
+      "role": "card_title"
+    },
+    {
+      "key": "dashboard.card.camera_gallery.title",
       "placeholders": [],
       "role": "card_title"
     },
@@ -44,6 +164,11 @@
     },
     {
       "key": "dashboard.card.interfaces_info.title",
+      "placeholders": [],
+      "role": "card_title"
+    },
+    {
+      "key": "dashboard.card.power_saving.title",
       "placeholders": [],
       "role": "card_title"
     },
@@ -623,6 +748,16 @@
       "role": "page_title"
     },
     {
+      "key": "page.camera_gallery.description",
+      "placeholders": [],
+      "role": "body"
+    },
+    {
+      "key": "page.camera_gallery.title",
+      "placeholders": [],
+      "role": "page_title"
+    },
+    {
       "key": "page.date_time.description",
       "placeholders": [],
       "role": "body"
@@ -649,6 +784,16 @@
     },
     {
       "key": "page.interfaces_info.title",
+      "placeholders": [],
+      "role": "page_title"
+    },
+    {
+      "key": "page.power_saving.description",
+      "placeholders": [],
+      "role": "body"
+    },
+    {
+      "key": "page.power_saving.title",
       "placeholders": [],
       "role": "page_title"
     },
@@ -711,6 +856,245 @@
       "key": "page.wifi_ap_web.title",
       "placeholders": [],
       "role": "page_title"
+    },
+    {
+      "key": "power_saving.action.decrease",
+      "placeholders": [],
+      "role": "control"
+    },
+    {
+      "key": "power_saving.action.increase",
+      "placeholders": [],
+      "role": "control"
+    },
+    {
+      "key": "power_saving.action.sleep_now",
+      "placeholders": [],
+      "role": "control"
+    },
+    {
+      "key": "power_saving.dim_after",
+      "placeholders": [],
+      "role": "field_label"
+    },
+    {
+      "key": "power_saving.duration.minutes",
+      "placeholders": [
+        {
+          "name": "count",
+          "type": "u32"
+        }
+      ],
+      "role": "control"
+    },
+    {
+      "key": "power_saving.duration.seconds",
+      "placeholders": [
+        {
+          "name": "count",
+          "type": "u32"
+        }
+      ],
+      "role": "control"
+    },
+    {
+      "key": "power_saving.enabled",
+      "placeholders": [],
+      "role": "field_label"
+    },
+    {
+      "key": "power_saving.enabled.off",
+      "placeholders": [],
+      "role": "control"
+    },
+    {
+      "key": "power_saving.enabled.on",
+      "placeholders": [],
+      "role": "control"
+    },
+    {
+      "key": "power_saving.footer",
+      "placeholders": [],
+      "role": "body"
+    },
+    {
+      "key": "power_saving.mcu.state.after_screen_off",
+      "placeholders": [
+        {
+          "name": "count",
+          "type": "u32"
+        }
+      ],
+      "role": "status"
+    },
+    {
+      "key": "power_saving.mcu.state.blocked",
+      "placeholders": [],
+      "role": "status"
+    },
+    {
+      "key": "power_saving.mcu.state.disabled",
+      "placeholders": [],
+      "role": "status"
+    },
+    {
+      "key": "power_saving.mcu.state.failed",
+      "placeholders": [],
+      "role": "error"
+    },
+    {
+      "key": "power_saving.mcu.state.remaining",
+      "placeholders": [
+        {
+          "name": "count",
+          "type": "u32"
+        },
+        {
+          "name": "seconds",
+          "type": "u32"
+        }
+      ],
+      "role": "status"
+    },
+    {
+      "key": "power_saving.mcu.state.unavailable",
+      "placeholders": [],
+      "role": "error"
+    },
+    {
+      "key": "power_saving.mcu.title",
+      "placeholders": [],
+      "role": "field_label"
+    },
+    {
+      "key": "power_saving.mcu_after",
+      "placeholders": [],
+      "role": "field_label"
+    },
+    {
+      "key": "power_saving.mcu_sleep",
+      "placeholders": [],
+      "role": "field_label"
+    },
+    {
+      "key": "power_saving.mcu_wifi_notice",
+      "placeholders": [],
+      "role": "body"
+    },
+    {
+      "key": "power_saving.off_after",
+      "placeholders": [],
+      "role": "field_label"
+    },
+    {
+      "key": "power_saving.remaining",
+      "placeholders": [
+        {
+          "name": "seconds",
+          "type": "u32"
+        }
+      ],
+      "role": "status"
+    },
+    {
+      "key": "power_saving.remaining.disabled",
+      "placeholders": [],
+      "role": "status"
+    },
+    {
+      "key": "power_saving.remaining.reached",
+      "placeholders": [],
+      "role": "status"
+    },
+    {
+      "key": "power_saving.result.backlight_error",
+      "placeholders": [],
+      "role": "error"
+    },
+    {
+      "key": "power_saving.result.ready",
+      "placeholders": [],
+      "role": "status"
+    },
+    {
+      "key": "power_saving.result.save_failed",
+      "placeholders": [],
+      "role": "error"
+    },
+    {
+      "key": "power_saving.result.saved",
+      "placeholders": [],
+      "role": "status"
+    },
+    {
+      "key": "power_saving.settings.title",
+      "placeholders": [],
+      "role": "card_title"
+    },
+    {
+      "key": "power_saving.state.awake",
+      "placeholders": [],
+      "role": "status"
+    },
+    {
+      "key": "power_saving.state.dimmed",
+      "placeholders": [],
+      "role": "status"
+    },
+    {
+      "key": "power_saving.state.off",
+      "placeholders": [],
+      "role": "status"
+    },
+    {
+      "key": "power_saving.state.title",
+      "placeholders": [],
+      "role": "field_label"
+    },
+    {
+      "key": "power_saving.state.unavailable",
+      "placeholders": [],
+      "role": "error"
+    },
+    {
+      "key": "power_saving.until_dim.title",
+      "placeholders": [],
+      "role": "field_label"
+    },
+    {
+      "key": "power_saving.until_off.title",
+      "placeholders": [],
+      "role": "field_label"
+    },
+    {
+      "key": "power_saving.wifi.state.on",
+      "placeholders": [],
+      "role": "status"
+    },
+    {
+      "key": "power_saving.wifi.state.on_until_off",
+      "placeholders": [],
+      "role": "status"
+    },
+    {
+      "key": "power_saving.wifi.state.suspended",
+      "placeholders": [],
+      "role": "status"
+    },
+    {
+      "key": "power_saving.wifi.state.unavailable",
+      "placeholders": [],
+      "role": "error"
+    },
+    {
+      "key": "power_saving.wifi.title",
+      "placeholders": [],
+      "role": "field_label"
+    },
+    {
+      "key": "power_saving.wifi_off",
+      "placeholders": [],
+      "role": "field_label"
     },
     {
       "key": "sd_storage.action.expose",
@@ -806,7 +1190,17 @@
       "role": "error"
     },
     {
+      "key": "sd_storage.status.usb_not_connected",
+      "placeholders": [],
+      "role": "error"
+    },
+    {
       "key": "sd_storage.status.usb_shared",
+      "placeholders": [],
+      "role": "status"
+    },
+    {
+      "key": "sd_storage.status.usb_waiting",
       "placeholders": [],
       "role": "status"
     },
@@ -1706,10 +2100,10 @@
   "schema_version": 1,
   "sources": {
     "i18n/catalog.json": "e6b7aec4af6fb6f1a603a8858ee77742031952718c9aa6a0f7b3eaa6b0972ae3",
-    "i18n/en.yaml": "3c89f52e5d161cdd4c43eb29ba9f4bb955c16f314d509c7dfa1a2d95c525bd85",
-    "i18n/ko.yaml": "87db66365998c3615a5d563988f41d0673dde1c5c2e99bb6cf6d94e4832be8c6",
-    "i18n/typography.yaml": "d448ce49127ec788caf6d96c9ab384e0d81e2c35d273c9aeaa660c6bca581e8f"
+    "i18n/en.yaml": "2d474d6f0640b3572e73d35251f4ec47dfcbc20a420279771bccbbd14fefc34b",
+    "i18n/ko.yaml": "01fefbe028f597d8f3a5c1f8b863865f79290ab33203c745e648938b76836279",
+    "i18n/typography.yaml": "8b3ed5c4fd6cee16afdc94399c6b192259e419988b4bf1652bd31ba541a5eb25"
   },
   "symbol_prefix": "hmi_sample_suite",
-  "text_count": 321
+  "text_count": 394
 }

@@ -127,11 +127,21 @@ void SdlLvglPort::set_pointer_position(int x, int y) {
 }
 
 bool SdlLvglPort::process_events() {
+  if (exit_requested_) return false;
   SDL_Event event;
   while (SDL_PollEvent(&event)) {
     if (event.type == SDL_QUIT ||
         (event.type == SDL_KEYDOWN && event.key.keysym.sym == SDLK_ESCAPE)) {
       return false;
+    }
+    if (event.type == SDL_KEYUP && event.key.keysym.scancode == wake_key_) {
+      wake_key_ = SDL_SCANCODE_UNKNOWN;
+      continue;
+    }
+    if (event.type == SDL_KEYDOWN || event.type == SDL_TEXTINPUT) {
+      lv_disp_trig_activity(display_);
+      if (event.type == SDL_KEYDOWN && backlight_override_ >= 0) wake_key_ = event.key.keysym.scancode;
+      if (backlight_override_ >= 0 || wake_key_ != SDL_SCANCODE_UNKNOWN) continue;
     }
     // SDL_TEXTINPUT의 확정된 UTF-8만 공통 편집기에 전달한다. IME의 조합 중 문자열은 SDL이 관리한다.
     // https://wiki.libsdl.org/SDL2/SDL_TextInputEvent
@@ -153,6 +163,10 @@ bool SdlLvglPort::process_events() {
                event.button.button == SDL_BUTTON_LEFT) {
       set_pointer_position(event.button.x, event.button.y);
       const bool pressed = event.type == SDL_MOUSEBUTTONDOWN;
+      if (drop_pointer_until_release_) {
+        if (!pressed) drop_pointer_until_release_ = false;
+        continue;
+      }
       if (current_pointer_.pressed != pressed) {
         current_pointer_.pressed = pressed;
         // 한 번의 SDL poll에 들어온 누름과 뗌을 LVGL이 순서대로 읽게 한다.
@@ -162,6 +176,8 @@ bool SdlLvglPort::process_events() {
       if (event.window.event == SDL_WINDOWEVENT_FOCUS_LOST) {
         button_edges_.clear();
         current_pointer_.pressed = false;
+        drop_pointer_until_release_ = false;
+        wake_key_ = SDL_SCANCODE_UNKNOWN;
         lv_indev_reset(pointer_, nullptr);
       } else if (event.window.event == SDL_WINDOWEVENT_EXPOSED ||
                  event.window.event == SDL_WINDOWEVENT_SIZE_CHANGED) {
@@ -183,12 +199,43 @@ bool SdlLvglPort::set_backlight_level(std::uint8_t level) {
   if (!texture_ || level < 1 || level > 10) {
     return false;
   }
-  const auto intensity = static_cast<Uint8>(255 * level / 10);
+  const auto previous = brightness_;
+  brightness_ = level;
+  if (!set_backlight_override(backlight_override_)) {
+    brightness_ = previous;
+    return false;
+  }
+  return true;
+}
+
+bool SdlLvglPort::set_backlight_override(int level) {
+  if (!texture_ || level < -1 || level > 10) return false;
+  const auto intensity = static_cast<Uint8>(255 * (level < 0 ? brightness_ : level) / 10);
   if (SDL_SetTextureColorMod(texture_, intensity, intensity, intensity) != 0) {
     return false;
   }
+  backlight_override_ = level;
   render();
   return true;
+}
+
+bool SdlLvglPort::wait_for_wake() {
+  SDL_Event event{};
+  while (SDL_WaitEvent(&event)) {
+    if (event.type == SDL_QUIT || (event.type == SDL_KEYDOWN && event.key.keysym.sym == SDLK_ESCAPE)) {
+      exit_requested_ = true;
+      return false;
+    }
+    if (event.type == SDL_KEYDOWN ||
+        (event.type == SDL_MOUSEBUTTONDOWN && event.button.button == SDL_BUTTON_LEFT)) {
+      if (event.type == SDL_KEYDOWN) wake_key_ = event.key.keysym.scancode;
+      else drop_pointer_until_release_ = true;
+      lv_disp_trig_activity(display_);
+      return true;
+    }
+  }
+  exit_requested_ = true;
+  return false;
 }
 
 void SdlLvglPort::render() {

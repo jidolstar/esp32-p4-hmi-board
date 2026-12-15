@@ -26,20 +26,24 @@ MODULE_INPUTS = {
         "include_dirs": (f"modules/{name}/include",),
     }
     for name, sources in {
+        "camera": ("camera_gallery_controller", "gallery_index", "photo_jpeg"),
         "connectivity": (
             "wifi_ap_runtime", "wifi_ap_web_controller", "wifi_ap_web_protocol",
             "wifi_scan_service", "wifi_sta_registration", "wifi_station_settings",
         ),
         "i18n": ("locale", "format"),
+        "power": ("screen_power_controller",),
         "settings": ("level_settings",),
         "storage": ("wav_reader", "wav_stream"),
         "text": ("utf8", "editor", "hangul_composer", "input_model", "keyboard_layout"),
         "time": ("date_time", "date_time_model", "time_sync_controller"),
-        "ui": ("components", "theme", "font_repository", "virtual_keyboard",
+        "ui": ("components", "theme", "font_repository", "virtual_keyboard", "screen_wake_guard",
                "user_text_label", "user_text_input_line"),
     }.items()
 }
 MODULE_HMI_SOURCES = {
+    "power": ("platform/hmi/power/board_screen_power.cpp",),
+    "camera": ("platform/hmi/camera/board_camera_preview.cpp",),
     "connectivity": (
         "platform/hmi/connectivity/esp_hosted_wifi_ap.cpp",
         "platform/hmi/connectivity/esp_hosted_wifi_sta.cpp",
@@ -49,6 +53,9 @@ MODULE_HMI_SOURCES = {
     "time": ("platform/hmi/time/esp_network_time.cpp",),
 }
 MODULE_WINDOWS_SOURCES = {
+    "power": ("platform/windows/power/memory_screen_power_settings.cpp",),
+    "camera": ("platform/windows/camera/virtual_camera_port.cpp",
+               "platform/windows/camera/virtual_gallery_storage.cpp"),
     "connectivity": (
         "platform/windows/connectivity/virtual_wifi_sta.cpp",
         "platform/windows/connectivity/virtual_wifi_ap.cpp",
@@ -89,6 +96,8 @@ BOARD_INPUTS = {
         ),
         "storage_sources": ("boards/jc8012p4a1/internal/usb_msc_driver.cpp",),
         "time_sources": ("boards/jc8012p4a1/internal/rx8025t.cpp",),
+        "camera_sources": ("boards/jc8012p4a1/camera.cpp",
+                           "boards/jc8012p4a1/internal/mipi_csi_camera.cpp"),
         "include_dirs": ("boards/jc8012p4a1",),
     }
 }
@@ -215,6 +224,10 @@ def resolve_profile_inputs(
     board_sources: list[str] = []
     board_include_dirs: list[str] = []
     if host == "hmi":
+        if {"camera", "storage"}.issubset(profile.data["modules"]):
+            host_sources.extend(("platform/hmi/camera/board_gallery_storage.cpp",
+                                 "platform/hmi/camera/gallery_sd_files.cpp",
+                                 "platform/hmi/camera/gallery_jpeg.cpp"))
         board_id = profile.data["hosts"]["hmi"]["board"]
         if board_id not in BOARD_INPUTS:
             raise GenerationError(
@@ -225,6 +238,8 @@ def resolve_profile_inputs(
             board_sources.extend(BOARD_INPUTS[board_id].get("time_sources", ()))
         if "storage" in profile.data["modules"]:
             board_sources.extend(BOARD_INPUTS[board_id].get("storage_sources", ()))
+        if "camera" in profile.data["modules"]:
+            board_sources.extend(BOARD_INPUTS[board_id].get("camera_sources", ()))
         board_include_dirs.extend(BOARD_INPUTS[board_id]["include_dirs"])
 
     all_sources = _unique(
@@ -380,6 +395,7 @@ def _cmake_input(resolved: dict) -> str:
             f'set(HMI_PROFILE_ID "{resolved["profile"]["id"]}")',
             f'set(HMI_PROFILE_ROOT "${{HMI_REPOSITORY_ROOT}}/{profile_root}")',
             f"set(HMI_PROFILE_HAS_CONNECTIVITY {int('connectivity' in resolved['profile']['modules'])})",
+            f"set(HMI_PROFILE_HAS_CAMERA {int('camera' in resolved['profile']['modules'])})",
             f"set(HMI_PROFILE_HAS_STORAGE {int('storage' in resolved['profile']['modules'])})",
             "set(HMI_PROFILE_HAS_AUDIO "
             + ("1" if "audio" in resolved["profile"]["modules"] else "0")

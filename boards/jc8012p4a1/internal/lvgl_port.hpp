@@ -24,6 +24,8 @@ class LvglPort {
 
   bool begin();
   void tick();
+  /** DSI 복귀 뒤 이전 드래그 상태를 버리고 화면 전체를 다시 제출한다. */
+  void resume_after_sleep(bool touch_wake);
 
  private:
   static void flush(lv_disp_drv_t *driver, const lv_area_t *area, lv_color_t *pixels);

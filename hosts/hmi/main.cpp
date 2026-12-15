@@ -3,6 +3,17 @@
 #include "board.hpp"
 #include "level_settings_adapter.hpp"
 #include "selected_profile.hpp"
+#if HMI_PROFILE_HAS_POWER
+#include "hmi/ui/screen_wake_guard.hpp"
+#include "power/board_screen_power.hpp"
+#endif
+#if HMI_PROFILE_HAS_CAMERA
+#include "camera/board_camera_preview.hpp"
+#include "hmi/camera/camera_gallery_controller.hpp"
+#if HMI_PROFILE_HAS_STORAGE
+#include "camera/board_gallery_storage.hpp"
+#endif
+#endif
 #if HMI_PROFILE_HAS_STORAGE
 #include "storage/board_storage_access.hpp"
 #endif
@@ -24,6 +35,10 @@
 namespace {
 
 hmi::boards::jc8012p4a1::Board board;
+#if HMI_PROFILE_HAS_POWER
+hmi::power::ScreenPowerController power_controller;
+hmi::ui::ScreenWakeGuard wake_guard;
+#endif
 #if HMI_PROFILE_HAS_STORAGE
 hmi::platform::embedded::BoardStorageAccess storage(board);
 #endif
@@ -87,6 +102,7 @@ void poll_sd_probe() {
   }
 }
 #endif
+
 }  // namespace
 
 void setup() {
@@ -119,9 +135,47 @@ void setup() {
 #endif
   const bool board_ready = board.begin();
 #if HMI_PROFILE_HAS_STORAGE
-  if (board_ready) {
-    storage.begin();
-    context.storage = &storage;
+  const bool storage_ready = board_ready && storage.begin();
+  if (board_ready) context.storage = &storage;
+#endif
+#if HMI_PROFILE_HAS_POWER
+  if (board_ready && wake_guard.create()) {
+    static hmi::platform::hmi_host::power::BoardScreenPower power_io(
+        board, hmi::profiles::generated::kSelectedNvsNamespace, context.storage);
+    hmi::power::PowerSavingPorts power_ports{};
+    power_ports.backlight = power_io.backlight_port();
+    power_ports.store = power_io.settings_store();
+    power_ports.mcu_sleep = power_io.mcu_sleep_port();
+#if HMI_PROFILE_HAS_CONNECTIVITY
+    power_ports.radio = {&access_point, [](void *ap, bool suspended) noexcept {
+      const bool applied = static_cast<hmi::connectivity::WifiApRuntime *>(ap)
+                               ->set_station_power_suspended(suspended, lv_tick_get());
+      if (applied) {
+        Serial.printf("[screen-power] wifi_radio=%s\n", suspended ? "stopped" : "started");
+      }
+      return applied;
+    }};
+#endif
+    if (power_controller.begin(power_ports)) context.screen_power = &power_controller;
+  }
+#endif
+#if HMI_PROFILE_HAS_CAMERA
+  if (auto *camera = board.camera()) {
+    static hmi::platform::embedded::BoardCameraPreview preview(*camera);
+    if (preview.begin()) {
+#if HMI_PROFILE_HAS_STORAGE
+      if (storage_ready) {
+        static hmi::platform::embedded::BoardGalleryStorage gallery(
+            storage, board.storage(), hmi::profiles::generated::kSelectedAssetStorageRoot);
+        static hmi::camera::CameraGalleryController camera_gallery(preview, gallery);
+        context.camera_controller = &camera_gallery;
+      }
+#endif
+      if (!context.camera_controller) {
+        static hmi::camera::CameraGalleryController preview_only(preview);
+        context.camera_controller = &preview_only;
+      }
+    }
   }
 #endif
 #if HMI_SD_WIFI_PROBE
@@ -152,6 +206,12 @@ void loop() {
     }
 #endif
     board.tick();
+#if HMI_PROFILE_HAS_POWER
+    if (power_controller.ready()) {
+      power_controller.tick(lv_disp_get_inactive_time(nullptr));
+      wake_guard.set_active(power_controller.snapshot().state != hmi::power::ScreenPowerState::awake);
+    }
+#endif
   }
   delay(5);
 }

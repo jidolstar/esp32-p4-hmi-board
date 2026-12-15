@@ -3,6 +3,7 @@
 #include <cstddef>
 #include <cstdint>
 #include <cstdio>
+#include <string_view>
 
 namespace hmi::boards::jc8012p4a1 {
 
@@ -14,6 +15,7 @@ struct StorageStatus {
 };
 
 enum class CreateFileResult { created, exists, failed };
+enum class FileVisitResult { success, missing, failed };
 enum class StorageUsbStart { ready, card_failed, usb_failed };
 enum class StorageUsbRelease { released, host_busy, draining, release_failed };
 
@@ -22,6 +24,7 @@ struct StorageUsbStatus {
   bool active = false;
   bool can_release = false;
   bool io_failed = false;
+  bool host_detected = false;
 };
 
 /**
@@ -44,6 +47,16 @@ class Storage {
   /** 저장소 작업 태스크가 연 읽기 핸들이다. FAT를 해제하기 전에 호출자가 닫는다. */
   std::FILE *open_read_file(const char *path) const noexcept;
   bool remove_file(const char *path) noexcept;
+  /** FAT 소유 태스크에서만 호출한다. 파일 방문 중 이름은 callback 범위에서만 유효하다. */
+  using FileVisitor = void (*)(void *, std::string_view, std::uint64_t) noexcept;
+  FileVisitResult visit_regular_files(const char *path, void *context, FileVisitor visitor) const noexcept;
+  bool make_directory(const char *path) noexcept;
+  bool file_size(const char *path, std::uint64_t &size) const noexcept;
+  bool remove_regular_file(const char *path) noexcept;
+  /** 단일 FAT 작업 태스크에서 대상 이름이 비어 있을 때만 이름을 확정한다. */
+  bool rename_new_file(const char *from, const char *to) noexcept;
+  /** 현재 마운트한 SD를 구별하는 CID 일련번호와 용량이다. FAT 소유 태스크에서 조회한다. */
+  [[nodiscard]] std::uint64_t media_id() const noexcept;
 
  private:
   friend class Board;

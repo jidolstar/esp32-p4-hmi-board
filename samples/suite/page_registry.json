@@ -199,6 +199,36 @@
       "section": "monitor"
     },
     {
+      "id": "camera-gallery",
+      "dashboard_title_key": "dashboard.card.camera_gallery.title",
+      "title_key": "page.camera_gallery.title",
+      "description_key": "page.camera_gallery.description",
+      "order": 105,
+      "entry": {
+        "header": "pages/camera_gallery/camera_gallery_page.hpp",
+        "type": "hmi::samples::suite::CameraGalleryPage"
+      },
+      "sources": {
+        "common": [
+          "pages/camera_gallery/camera_gallery_page.cpp"
+        ],
+        "windows": [],
+        "hmi": []
+      },
+      "capabilities": [
+        "camera",
+        "i18n",
+        "storage"
+      ],
+      "verification": [
+        "hmi_camera_contract",
+        "hmi_camera_gallery_controller",
+        "hmi_camera_gallery_interaction"
+      ],
+      "data_key": "camera_gallery",
+      "section": "monitor"
+    },
+    {
       "id": "interfaces-info",
       "dashboard_title_key": "dashboard.card.interfaces_info.title",
       "title_key": "page.interfaces_info.title",
@@ -223,6 +253,36 @@
         "hmi_interfaces_info_interaction_1024"
       ],
       "data_key": "interfaces_info",
+      "section": "settings"
+    },
+    {
+      "id": "power-saving",
+      "dashboard_title_key": "dashboard.card.power_saving.title",
+      "title_key": "page.power_saving.title",
+      "description_key": "page.power_saving.description",
+      "order": 120,
+      "entry": {
+        "header": "pages/power_saving/power_saving_page.hpp",
+        "type": "hmi::samples::suite::PowerSavingPage"
+      },
+      "sources": {
+        "common": [
+          "pages/power_saving/power_saving_view.cpp",
+          "pages/power_saving/power_saving_page.cpp"
+        ],
+        "windows": [],
+        "hmi": []
+      },
+      "capabilities": [
+        "i18n",
+        "power"
+      ],
+      "verification": [
+        "hmi_power_saving_state",
+        "hmi_screen_power",
+        "hmi_screen_wake"
+      ],
+      "data_key": "power_saving",
       "section": "settings"
     }
   ]

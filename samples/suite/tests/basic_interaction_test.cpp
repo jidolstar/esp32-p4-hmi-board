@@ -510,9 +510,21 @@ bool verify_storage(SdlLvglPort &port, lv_obj_t *screen,
       !click_label(port, "English")) {
     return false;
   }
-  card.set_usb_host_connected(true);
   if (!click_label(port, "Share SD with PC") ||
-      !find_label(screen, "SD is shared with the PC. Safely eject it on the PC before returning it to HMI.") ||
+      !find_label(screen, "Waiting for the PC. Connect a data cable to the high-speed USB P4 port.")) {
+    return false;
+  }
+  pump(port, hmi::storage::kUsbHostWaitMs + 100);
+  if (!find_label(screen, "PC connection not detected. Check the high-speed USB P4 port and data cable.")) {
+    return false;
+  }
+  auto *reclaim = find_label(screen, "Return SD to HMI");
+  if (!reclaim || lv_obj_has_state(lv_obj_get_parent(reclaim), LV_STATE_DISABLED)) {
+    return false;
+  }
+  card.set_usb_host_connected(true);
+  pump(port, 150);
+  if (!find_label(screen, "SD is shared with the PC. Safely eject it on the PC before returning it to HMI.") ||
       !capture_scene(port, "sd-storage-usb")) {
     return false;
   }

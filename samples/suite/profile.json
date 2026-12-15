@@ -25,7 +25,7 @@
   "include_dirs": [
     "."
   ],
-  "modules": ["connectivity", "i18n", "settings", "storage", "text", "time", "ui"],
+  "modules": ["camera", "connectivity", "i18n", "power", "settings", "storage", "text", "time", "ui"],
   "hosts": {
     "windows": {
       "enabled": true
@@ -90,6 +90,13 @@
       "hmi_wifi_ap_web_qr",
       "hmi_wifi_ap_web_interaction",
       "hmi_wifi_ap_web_interaction_1024",
+      "hmi_power_saving_state",
+      "hmi_screen_power",
+      "hmi_screen_wake",
+      "hmi_camera_contract",
+      "hmi_camera_frame_lease_tracker",
+      "hmi_camera_gallery_controller",
+      "hmi_camera_gallery_interaction",
       "hmi_interfaces_info_state",
       "hmi_interfaces_info_interaction",
       "hmi_interfaces_info_interaction_1024"

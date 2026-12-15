@@ -441,13 +441,13 @@ class EspHostedWifiSta::Impl {
     if (WiFi.getMode() == WIFI_MODE_NULL) {
       return true;
     }
-    connection_active_.store(false);
-    retry_requested_.store(false);
     // WiFi.mode(WIFI_OFF)는 esp_wifi_deinit와 ESP-Hosted transport 해제까지 해 매번 C6를
     // 다시 초기화해야 한다. 절전에서는 C6 무선만 멈추고 transport는 유지한다.
     if (esp_wifi_stop() != ESP_OK) {
       return false;
     }
+    connection_active_.store(false);
+    retry_requested_.store(false);
     radio_stopped_ = true;
     return true;
   }

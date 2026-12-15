@@ -15,7 +15,6 @@
 #include "rgb565_rotation.hpp"
 #include "vendor/lcd/esp_lcd_jd9365.h"
 
-
 namespace hmi::boards::jc8012p4a1::internal {
 namespace {
 
@@ -132,7 +131,29 @@ esp_err_t MipiDsiDisplay::begin() {
   return ESP_OK;
 }
 
-MipiDsiDisplay::~MipiDsiDisplay() {
+MipiDsiDisplay::~MipiDsiDisplay() { release_output(); }
+
+bool MipiDsiDisplay::suspend_output() {
+  if (!panel_ || reclaim_back_buffer() != ESP_OK) return false;
+  wait_for_rotation();
+  // JD9365는 DCS display off 뒤 sleep-in을 받는다. 복귀 시 V3 초기화 표로 다시 연다.
+  // https://github.com/espressif/esp-idf/blob/v5.5.4/components/esp_lcd/include/esp_lcd_panel_commands.h
+  if (esp_lcd_panel_io_tx_param(io_, 0x28, nullptr, 0) != ESP_OK) return false;
+  if (esp_lcd_panel_io_tx_param(io_, 0x10, nullptr, 0) != ESP_OK) {
+    esp_lcd_panel_io_tx_param(io_, 0x29, nullptr, 0);
+    return false;
+  }
+  vTaskDelay(pdMS_TO_TICKS(120));
+  release_output();
+  // 패널 삭제 시 reset GPIO가 초기화되므로 출력 모드를 다시 설정한다.
+  if (gpio_set_direction(kReset, GPIO_MODE_OUTPUT) != ESP_OK ||
+      gpio_set_level(kReset, 0) != ESP_OK) {
+    ESP_LOGW(kTag, "panel reset could not be held low during sleep");
+  }
+  return true;
+}
+
+void MipiDsiDisplay::release_output() noexcept {
   wait_for_rotation();
   if (ppa_ != nullptr) {
     ppa_unregister_client(ppa_);
@@ -165,9 +186,23 @@ MipiDsiDisplay::~MipiDsiDisplay() {
   if (ldo_ != nullptr) {
     esp_ldo_release_channel(ldo_);
   }
+  ppa_ = nullptr;
+  rotation_done_ = nullptr;
+  refresh_events_ = nullptr;
+  pwm_ready_ = false;
+  panel_ = nullptr;
+  io_ = nullptr;
+  bus_ = nullptr;
+  ldo_ = nullptr;
+  frames_[0] = frames_[1] = nullptr;
+  staged_ = {};
+  last_presented_ = {};
+  back_ = 1;
+  refreshes_to_wait_ = 0;
+  overwrite_previous_ = false;
 }
 
-esp_err_t MipiDsiDisplay::backlight_on() {
+esp_err_t MipiDsiDisplay::backlight_on(std::uint8_t initial_level) {
   // ESP32-P4 저속 LEDC와 10비트 PWM을 구성하고 패널 준비 뒤 점등한다.
   // https://github.com/espressif/esp-idf/blob/v5.5.4/examples/peripherals/ledc/ledc_basic/main/ledc_basic_example_main.c
   ledc_timer_config_t timer{};
@@ -182,7 +217,7 @@ esp_err_t MipiDsiDisplay::backlight_on() {
   channel.speed_mode = kPwmMode;
   channel.channel = kPwmChannel;
   channel.timer_sel = kPwmTimer;
-  channel.duty = kMaxDuty;
+  channel.duty = kMaxDuty * initial_level / 10;
   const esp_err_t result = ledc_channel_config(&channel);
   pwm_ready_ = result == ESP_OK;
   if (!pwm_ready_) {
@@ -194,7 +229,7 @@ esp_err_t MipiDsiDisplay::backlight_on() {
 }
 
 esp_err_t MipiDsiDisplay::set_backlight_level(std::uint8_t level) {
-  if (!pwm_ready_ || level < 1 || level > 10) {
+  if (!pwm_ready_ || level > 10) {
     return ESP_ERR_INVALID_ARG;
   }
   // Board 초기화와 LVGL 이벤트는 같은 태스크에서 실행된다. LEDC의 소프트웨어

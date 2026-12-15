@@ -286,10 +286,10 @@ void WifiStaRegistration::retry_saved_connection(const std::uint32_t now_ms) noe
   start_connection(now_ms, false);
 }
 
-void WifiStaRegistration::enter_suspend() noexcept {
+void WifiStaRegistration::enter_suspend(const bool disconnect) noexcept {
   state_before_suspend_ = snapshot_.state;
   reconnect_after_suspend_ = snapshot_.has_ip && current_.ssid_length != 0U;
-  port_.disconnect();
+  if (disconnect) port_.disconnect();
   ++signal_generation_;
   signal_connected_ = false;
   signal_attempted_ = false;
@@ -336,10 +336,9 @@ bool WifiStaRegistration::suspend_for_power() noexcept {
   if (!initialized_ || ap_suspended_ || busy()) {
     return false;
   }
-  enter_suspend();
-  // 연결은 이미 끊었으므로 무선을 끄지 못해도 정지 상태로 둔다. 같은 요청을 반복하면
-  // 매번 재연결과 끊기가 일어나기 때문이다. 복귀 때 port가 다시 켤 필요가 없음을 판단한다.
-  (void)port_.set_radio_enabled(false);
+  // 성공 전에 연결과 복귀 스냅샷을 바꾸지 않는다. 실패하면 다음 요청에서 다시 시도한다.
+  if (!port_.set_radio_enabled(false)) return false;
+  enter_suspend(false);
   power_suspended_ = true;
   return true;
 }

@@ -24,6 +24,8 @@ TextId status_text(StorageResult result) {
     case StorageResult::unavailable: return TextId::sd_storage_status_unavailable;
     case StorageResult::usb_shared: return TextId::sd_storage_status_usb_shared;
     case StorageResult::usb_failed: return TextId::sd_storage_status_usb_failed;
+    case StorageResult::usb_waiting: return TextId::sd_storage_status_usb_waiting;
+    case StorageResult::usb_not_connected: return TextId::sd_storage_status_usb_not_connected;
   }
   return TextId::sd_storage_status_unavailable;
 }
@@ -166,7 +168,7 @@ void SdStoragePage::refresh() {
 
 void SdStoragePage::render() {
   auto status = status_text(snapshot_.result);
-  if (snapshot_.result == StorageResult::usb_shared) {
+  if (snapshot_.usb_active && snapshot_.result != StorageResult::busy) {
     if (snapshot_.usb_io_failed) {
       status = TextId::sd_storage_status_usb_io_failed;
     } else if (!snapshot_.usb_can_release) {

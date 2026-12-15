@@ -25,6 +25,8 @@ struct PageContext {
   // 화면 종료를 다음 LVGL 순회에 예약한다. 페이지는 콜백 안에서 파괴되지 않는다.
   void (*request_dashboard)(void *) = nullptr;
   void *navigation_context = nullptr;
+  hmi::camera::CameraGalleryController *camera_controller = nullptr;
+  hmi::power::ScreenPowerController *screen_power = nullptr;
 };
 
 /**

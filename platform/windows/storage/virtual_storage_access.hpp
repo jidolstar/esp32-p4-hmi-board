@@ -1,6 +1,7 @@
 #pragma once
 
 #include <cerrno>
+#include <chrono>
 #include <cstring>
 #include <string>
 #include <utility>
@@ -32,6 +33,7 @@ class VirtualStorageAccess final : public storage::StorageAccessPort {
       snapshot_ = {0, 0, StorageResult::mount_failed};
     } else if (operation == StorageOperation::expose_usb) {
       snapshot_ = {0, 0, StorageResult::usb_shared, true, !host_connected_};
+      usb_wait_started_ = std::chrono::steady_clock::now();
     } else {
       constexpr std::uint64_t gib = 1024ULL * 1024 * 1024;
       snapshot_ = {32 * gib, 24 * gib,
@@ -44,7 +46,14 @@ class VirtualStorageAccess final : public storage::StorageAccessPort {
     if (wav_.reading()) {
       return {0, 0, storage::StorageResult::busy};
     }
-    return snapshot_;
+    auto value = snapshot_;
+    if (value.usb_active && !host_connected_) {
+      const auto waited = std::chrono::steady_clock::now() - usb_wait_started_;
+      value.result = waited < std::chrono::milliseconds(storage::kUsbHostWaitMs)
+                         ? storage::StorageResult::usb_waiting
+                         : storage::StorageResult::usb_not_connected;
+    }
+    return value;
   }
 
   storage::WavStatus request_wav(const char *path) noexcept override {
@@ -86,6 +95,7 @@ class VirtualStorageAccess final : public storage::StorageAccessPort {
   /** 다음 요청부터 모의 카드 유무를 적용한다. */
   void set_inserted(bool inserted) noexcept { inserted_ = inserted; }
   void set_usb_host_connected(bool connected) noexcept {
+    if (host_connected_ && !connected) usb_wait_started_ = std::chrono::steady_clock::now();
     host_connected_ = connected;
     if (snapshot_.usb_active) {
       snapshot_.usb_can_release = !connected;
@@ -97,6 +107,7 @@ class VirtualStorageAccess final : public storage::StorageAccessPort {
   storage::WavStream wav_;
   bool inserted_ = true;
   bool host_connected_ = false;
+  std::chrono::steady_clock::time_point usb_wait_started_{};
   storage::StorageSnapshot snapshot_{};
 };
 

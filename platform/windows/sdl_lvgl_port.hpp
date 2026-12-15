@@ -32,6 +32,9 @@ class SdlLvglPort {
   void set_text_input(TextInput input);
   void tick();
   bool set_backlight_level(std::uint8_t level);
+  /** -1은 설정 밝기, 0은 소등, 1~10은 임시 밝기다. */
+  bool set_backlight_override(int level);
+  bool wait_for_wake();
   bool save_screenshot(const char *path);
 
  private:
@@ -61,6 +64,11 @@ class SdlLvglPort {
   std::uint32_t last_tick_ms_ = 0;
   bool sdl_initialized_ = false;
   TextInput text_input_{};
+  int backlight_override_ = -1;
+  std::uint8_t brightness_ = 10;
+  SDL_Scancode wake_key_ = SDL_SCANCODE_UNKNOWN;
+  bool drop_pointer_until_release_ = false;
+  bool exit_requested_ = false;
 };
 
 }  // namespace hmi::platform::windows

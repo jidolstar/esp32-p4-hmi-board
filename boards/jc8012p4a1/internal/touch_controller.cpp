@@ -21,7 +21,7 @@ esp_err_t TouchController::begin(i2c_master_bus_handle_t bus) {
   config.x_max = kPanelWidth;
   config.y_max = kPanelHeight;
   config.rst_gpio_num = GPIO_NUM_22;
-  config.int_gpio_num = GPIO_NUM_21;
+  config.int_gpio_num = kInterrupt;
   esp_lcd_touch_handle_t touch = nullptr;
   const esp_err_t result = esp_lcd_touch_new_i2c_gsl3680(io_, &config, &touch);
   // 제조사 드라이버는 일부 실패 경로에서 이미 해제한 out 포인터를 돌려준다.

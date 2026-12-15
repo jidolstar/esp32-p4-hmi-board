@@ -159,6 +159,10 @@ void VirtualWifiSta::disconnect() {
 }
 
 bool VirtualWifiSta::set_radio_enabled(const bool enabled) {
+  if (fail_radio_change_) {
+    fail_radio_change_ = false;
+    return false;
+  }
   if (!enabled) {
     // 실제 무선처럼 꺼지면 진행 중인 검색과 연결을 함께 잃는다.
     disconnect();

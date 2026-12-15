@@ -3,10 +3,12 @@
 #include <cerrno>
 #include <cstdio>
 #include <cstring>
+#include <dirent.h>
 #include <fcntl.h>
 #include <limits>
 #include <new>
 #include <string_view>
+#include <sys/stat.h>
 #include <unistd.h>
 
 #include "driver/sdmmc_host.h"
@@ -229,8 +231,9 @@ StorageUsbRelease Storage::reclaim_usb() noexcept {
 }
 
 StorageUsbStatus Storage::usb_status() const noexcept {
-  return raw_ ? StorageUsbStatus{true, internal::usb_msc_can_release(), internal::usb_msc_io_failed()}
-              : StorageUsbStatus{};
+  if (!raw_) return {};
+  const auto usb = internal::usb_msc_status();
+  return {true, usb.can_release, usb.io_failed, usb.host_detected};
 }
 #else
 StorageUsbStart Storage::expose_usb() noexcept { return StorageUsbStart::usb_failed; }
@@ -340,6 +343,75 @@ bool Storage::read_file_at(const char *path, std::uint64_t offset, std::uint8_t 
 bool Storage::remove_file(const char *path) noexcept {
   char full[kPathCapacity];
   return ready() && resolve_path(path, full) && unlink(full) == 0;
+}
+
+FileVisitResult Storage::visit_regular_files(const char *path, void *context,
+                                           FileVisitor visitor) const noexcept {
+  char full[kPathCapacity];
+  if (!ready() || !visitor || !resolve_path(path, full)) return FileVisitResult::failed;
+  auto *directory = opendir(full);
+  if (!directory) return errno == ENOENT ? FileVisitResult::missing : FileVisitResult::failed;
+  const auto prefix_length = std::strlen(full);
+  FileVisitResult result = FileVisitResult::success;
+  for (;;) {
+    errno = 0;
+    const auto *entry = readdir(directory);
+    if (!entry) {
+      if (errno != 0) result = FileVisitResult::failed;
+      break;
+    }
+    if (entry->d_type == DT_DIR) continue;
+    const auto length = std::strlen(entry->d_name);
+    if (prefix_length + 1 + length >= sizeof(full)) continue;
+    full[prefix_length] = '/';
+    std::memcpy(full + prefix_length + 1, entry->d_name, length + 1);
+    struct stat info{};
+    if (stat(full, &info) != 0) {
+      result = FileVisitResult::failed;
+      break;
+    }
+    if (S_ISREG(info.st_mode) && info.st_size >= 0) {
+      visitor(context, entry->d_name, static_cast<std::uint64_t>(info.st_size));
+    }
+  }
+  return closedir(directory) == 0 ? result : FileVisitResult::failed;
+}
+
+bool Storage::make_directory(const char *path) noexcept {
+  char full[kPathCapacity];
+  if (!ready() || !resolve_path(path, full)) return false;
+  if (mkdir(full, 0755) == 0) return true;
+  struct stat info{};
+  return errno == EEXIST && stat(full, &info) == 0 && S_ISDIR(info.st_mode);
+}
+
+bool Storage::file_size(const char *path, std::uint64_t &size) const noexcept {
+  char full[kPathCapacity];
+  struct stat info{};
+  if (!ready() || !resolve_path(path, full) || stat(full, &info) != 0 ||
+      !S_ISREG(info.st_mode) || info.st_size < 0) return false;
+  size = static_cast<std::uint64_t>(info.st_size);
+  return true;
+}
+
+bool Storage::remove_regular_file(const char *path) noexcept {
+  std::uint64_t size = 0;
+  return file_size(path, size) && remove_file(path);
+}
+
+bool Storage::rename_new_file(const char *from, const char *to) noexcept {
+  char source[kPathCapacity];
+  char target[kPathCapacity];
+  std::uint64_t size = 0;
+  struct stat existing{};
+  return file_size(from, size) && resolve_path(from, source) && resolve_path(to, target) &&
+         stat(target, &existing) != 0 && errno == ENOENT && rename(source, target) == 0;
+}
+
+std::uint64_t Storage::media_id() const noexcept {
+  if (!ready()) return 0;
+  return (static_cast<std::uint64_t>(media_->card->cid.serial) << 32) |
+         static_cast<std::uint32_t>(media_->card->csd.capacity);
 }
 
 }  // namespace hmi::boards::jc8012p4a1

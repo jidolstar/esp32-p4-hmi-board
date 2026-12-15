@@ -6,6 +6,15 @@ add_library(hmi_windows_lvgl OBJECT
   level_settings_adapter.cpp
   lvgl_mem.cpp
   sdl_lvgl_port.cpp)
+if(HMI_PROFILE_HAS_POWER)
+  target_sources(hmi_windows_lvgl PRIVATE power/memory_screen_power_settings.cpp)
+  target_include_directories(hmi_windows_lvgl PRIVATE ${HMI_INCLUDE_DIRS})
+endif()
+if(HMI_PROFILE_HAS_CAMERA)
+  target_sources(hmi_windows_lvgl PRIVATE
+    camera/virtual_camera_port.cpp camera/virtual_gallery_storage.cpp)
+  target_include_directories(hmi_windows_lvgl PRIVATE ${HMI_INCLUDE_DIRS})
+endif()
 if(HMI_PROFILE_HAS_CONNECTIVITY)
   target_sources(hmi_windows_lvgl PRIVATE
     connectivity/virtual_wifi_sta.cpp connectivity/virtual_wifi_ap.cpp)

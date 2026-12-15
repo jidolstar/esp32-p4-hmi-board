@@ -42,6 +42,7 @@ class WavSoundsPage final : public SamplePage {
   lv_timer_t *timer_ = nullptr;
 };
 
-static_assert(sizeof(WavSoundsPage) <= 288, "WAV page stores only widget handles and scalar state");
+// 공통 PageContext의 카메라·절전 서비스 포인터를 포함한 64비트 상한이다.
+static_assert(sizeof(WavSoundsPage) <= 304, "WAV page stores only widget handles and scalar state");
 
 }  // namespace hmi::samples::suite

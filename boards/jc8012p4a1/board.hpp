@@ -12,6 +12,10 @@ enum class RtcStatus : std::uint8_t;
 
 namespace hmi::boards::jc8012p4a1 {
 
+class Camera;
+enum class BacklightPowerMode : std::uint8_t { normal, dimmed, off };
+enum class LightSleepResult : std::uint8_t { touch, not_ready, failed };
+
 /**
  * LCD, 터치, LVGL 포트를 펌웨어 실행 동안 소유하는 보드 진입점이다.
  * 호스트는 같은 태스크에서 초기화하고 구동하며, 앱을 먼저 정리한다.
@@ -25,7 +29,13 @@ class Board {
 
   bool begin();
   void tick();
+  /** Board 시작 뒤 사용할 수 있다. 보드가 카메라와 공유 버스의 수명을 관리한다. */
+  [[nodiscard]] Camera *camera() noexcept;
   bool set_backlight_level(std::uint8_t level);
+  bool set_backlight_power_mode(BacklightPowerMode mode);
+  /** UI 태스크에서만 호출한다. 활성 하드웨어 작업 중 절전을 보류한다. */
+  [[nodiscard]] bool light_sleep_ready() const noexcept;
+  LightSleepResult light_sleep_until_touch() noexcept;
   bool set_output_volume(std::uint8_t level);
   bool play_audio_preview(hmi::audio::PreviewClip clip);
   bool stop_audio_preview();
@@ -43,7 +53,6 @@ class Board {
   [[nodiscard]] bool storage_ready() const noexcept { return storage_.ready(); }
   /** Board가 보유한 파일 서비스다. 파일 접근을 마친 뒤 마운트를 해제한다. */
   Storage &storage() noexcept { return storage_; }
-
   /** SD의 USB 노출과 회수는 마운트 작업과 같은 태스크에서 호출한다. */
   StorageUsbStart expose_storage_usb() noexcept;
   StorageUsbRelease reclaim_storage_usb() noexcept;

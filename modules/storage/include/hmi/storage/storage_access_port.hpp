@@ -9,8 +9,10 @@ namespace hmi::storage {
 enum class StorageOperation : std::uint8_t { inspect, verify_file, expose_usb, reclaim_usb };
 enum class StorageResult : std::uint8_t {
   idle, busy, ready, verified, mount_failed, io_failed, unavailable,
-  usb_shared, usb_failed
+  usb_shared, usb_failed, usb_waiting, usb_not_connected
 };
+
+inline constexpr std::uint32_t kUsbHostWaitMs = 5000;
 
 /** 호스트의 최근 카드 작업 결과다. 용량은 그 작업에서 읽은 FAT 정보다. */
 struct StorageSnapshot {

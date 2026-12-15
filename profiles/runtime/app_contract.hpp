@@ -6,6 +6,8 @@
 #include "hmi/settings/level_settings_port.hpp"
 
 namespace hmi::connectivity { class WifiStaRegistration; class WifiApWebController; }
+namespace hmi::camera { class CameraGalleryController; }
+namespace hmi::power { class ScreenPowerController; }
 namespace hmi::storage { class StorageAccessPort; }
 namespace hmi::time { struct TimeSyncPorts; }
 
@@ -29,6 +31,9 @@ struct AppContext {
   hmi::audio::ClipPlaybackPort clip_playback{};
   // AP 제어 서비스와 그 포트는 호스트가 소유한다.
   hmi::connectivity::WifiApWebController *ap_control = nullptr;
+  // 카메라와 갤러리 포트는 앱보다 오래 유지된다.
+  hmi::camera::CameraGalleryController *camera_controller = nullptr;
+  hmi::power::ScreenPowerController *screen_power = nullptr;
 };
 
 }  // namespace hmi::profiles

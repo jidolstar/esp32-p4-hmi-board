@@ -248,6 +248,11 @@ void verify_power_suspend_and_resume() {
   assert(registration.snapshot().state == WifiRegistrationState::saved);
   assert(store.save_count() == 1U);
 
+  port.fail_next_radio_change();
+  assert(!registration.suspend_for_power());
+  assert(!registration.suspended_for_power());
+  assert(port.radio_enabled() && port.has_ip() && registration.snapshot().has_ip);
+
   assert(registration.suspend_for_power());
   WifiRegistrationSnapshot snapshot = registration.snapshot();
   assert(!snapshot.has_ip && !snapshot.link_connected);
@@ -264,6 +269,9 @@ void verify_power_suspend_and_resume() {
   assert(!registration.busy());
 
   // 복귀하면 꺼지기 전 IP가 있던 AP에 다시 연결하고 저장은 반복하지 않는다.
+  port.fail_next_radio_change();
+  assert(!registration.resume_after_power(now_ms));
+  assert(registration.suspended_for_power() && !port.radio_enabled());
   assert(registration.resume_after_power(now_ms));
   assert(port.radio_enabled());
   assert(registration.snapshot().state == WifiRegistrationState::connecting);

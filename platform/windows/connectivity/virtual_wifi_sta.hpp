@@ -46,6 +46,7 @@ class VirtualWifiSta final : public hmi::connectivity::WifiStaPort {
   [[nodiscard]] bool signal_sample_running() const override { return false; }
   hmi::connectivity::WifiSignalSample take_signal_sample() override;
   bool set_radio_enabled(bool enabled) override;
+  void fail_next_radio_change() noexcept { fail_radio_change_ = true; }
   [[nodiscard]] bool radio_enabled() const noexcept { return radio_enabled_; }
   // test가 무선 끄기·켜기 요청 횟수를 확인한다.
   [[nodiscard]] unsigned radio_changes() const noexcept { return radio_changes_; }
@@ -66,6 +67,7 @@ class VirtualWifiSta final : public hmi::connectivity::WifiStaPort {
   std::int16_t connected_rssi_ = 0;
   unsigned radio_changes_ = 0U;
   bool radio_enabled_ = true;
+  bool fail_radio_change_ = false;
 };
 
 /** Windows process memory에만 credential 하나를 보관하는 실패 주입 가능 store다. */

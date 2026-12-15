@@ -173,18 +173,14 @@ UsbMscStop stop_usb_msc() noexcept {
   return UsbMscStop::released;
 }
 
-bool usb_msc_can_release() noexcept {
+UsbMscStatus usb_msc_status() noexcept {
   taskENTER_CRITICAL(&medium_lock);
-  const bool can_release = !medium.accepting || !medium.host_accessed || !tud_mounted();
+  // tud_mounted는 USB 구성 상태다. 재연결 때 이전 구성이 남을 수 있어 이번 MSC 세션의 요청도 확인한다.
+  // https://github.com/hathach/tinyusb/blob/0.20.0/src/device/usbd.c#L430-L452
+  const bool detected = medium.host_accessed && tud_mounted();
+  const UsbMscStatus status{!medium.accepting || !detected, medium.failed, detected};
   taskEXIT_CRITICAL(&medium_lock);
-  return can_release;
-}
-
-bool usb_msc_io_failed() noexcept {
-  taskENTER_CRITICAL(&medium_lock);
-  const bool failed = medium.failed;
-  taskEXIT_CRITICAL(&medium_lock);
-  return failed;
+  return status;
 }
 
 extern "C" void tud_msc_inquiry_cb(std::uint8_t lun, std::uint8_t vendor[8],

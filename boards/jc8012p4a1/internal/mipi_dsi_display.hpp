@@ -37,7 +37,9 @@ class MipiDsiDisplay {
   ~MipiDsiDisplay();
 
   esp_err_t begin();
-  esp_err_t backlight_on();
+  esp_err_t backlight_on(std::uint8_t initial_level = 10);
+  /** 마지막 프레임을 제출한 뒤 PHY와 DMA 자원을 회수한다. */
+  bool suspend_output();
   esp_err_t set_backlight_level(std::uint8_t level);
   // 이번 프레임이 기존 변경 영역을 전부 다시 쓰는지 판단할 때 사용한다.
   [[nodiscard]] bool redraw_covers_previous(int x1, int y1, int x_end, int y_end) const;
@@ -62,6 +64,7 @@ class MipiDsiDisplay {
 
  private:
   bool pwm_ready_ = false;
+  void release_output() noexcept;
   esp_err_t reclaim_back_buffer();
   bool transfer_with_ppa(const void *source, int source_width, int source_height,
                          const PanelRegion &input, const PanelRegion &output,

@@ -154,6 +154,8 @@ roles:
   sd_storage.status.usb_eject: status
   sd_storage.status.usb_failed: error
   sd_storage.status.usb_io_failed: error
+  sd_storage.status.usb_waiting: status
+  sd_storage.status.usb_not_connected: error
   dashboard.card.date_time.title: card_title
   page.date_time.title: page_title
   page.date_time.description: body
@@ -321,3 +323,76 @@ roles:
   interfaces.camera.summary: body
   interfaces.camera.connection: body
   interfaces.camera.usage: body
+
+  dashboard.card.camera_gallery.title: card_title
+  page.camera_gallery.title: page_title
+  page.camera_gallery.description: body
+  camera_gallery.gallery: card_title
+  camera_gallery.refresh: control
+  camera_gallery.capture: control
+  camera_gallery.preview: control
+  camera_gallery.retry: control
+  camera_gallery.delete: control
+  camera_gallery.cancel: control
+  camera_gallery.previous: control
+  camera_gallery.next: control
+  camera_gallery.confirm: card_title
+  camera_gallery.empty: body
+  camera_gallery.starting: status
+  camera_gallery.saving: status
+  camera_gallery.loading: status
+  camera_gallery.saved: status
+  camera_gallery.unavailable: error
+  camera_gallery.no_sd: error
+  camera_gallery.pc_owner: status
+  camera_gallery.full: error
+  camera_gallery.write_error: error
+  camera_gallery.read_error: error
+  camera_gallery.delete_error: error
+  camera_gallery.busy: status
+
+  dashboard.card.power_saving.title: card_title
+  page.power_saving.title: page_title
+  page.power_saving.description: body
+  power_saving.state.title: field_label
+  power_saving.state.awake: status
+  power_saving.state.dimmed: status
+  power_saving.state.off: status
+  power_saving.state.unavailable: error
+  power_saving.until_dim.title: field_label
+  power_saving.until_off.title: field_label
+  power_saving.remaining: status
+  power_saving.remaining.disabled: status
+  power_saving.remaining.reached: status
+  power_saving.settings.title: card_title
+  power_saving.enabled: field_label
+  power_saving.enabled.on: control
+  power_saving.enabled.off: control
+  power_saving.dim_after: field_label
+  power_saving.off_after: field_label
+  power_saving.duration.seconds: control
+  power_saving.duration.minutes: control
+  power_saving.action.decrease: control
+  power_saving.action.increase: control
+  power_saving.action.sleep_now: control
+  power_saving.result.ready: status
+  power_saving.result.saved: status
+  power_saving.result.save_failed: error
+  power_saving.result.backlight_error: error
+  power_saving.footer: body
+  power_saving.wifi.title: field_label
+  power_saving.wifi.state.on: status
+  power_saving.wifi.state.on_until_off: status
+  power_saving.wifi.state.suspended: status
+  power_saving.wifi.state.unavailable: error
+  power_saving.mcu.title: field_label
+  power_saving.mcu.state.remaining: status
+  power_saving.mcu.state.after_screen_off: status
+  power_saving.mcu.state.disabled: status
+  power_saving.mcu.state.blocked: status
+  power_saving.mcu.state.failed: error
+  power_saving.mcu.state.unavailable: error
+  power_saving.wifi_off: field_label
+  power_saving.mcu_sleep: field_label
+  power_saving.mcu_wifi_notice: body
+  power_saving.mcu_after: field_label

@@ -131,6 +131,22 @@ void LvglPort::tick() {
   }
 }
 
+void LvglPort::resume_after_sleep(bool touch_wake) {
+  previous_ms_ = millis();
+  last_pressed_ = false;
+  drag_refresh_.reset();
+#if HMI_LCD_SCROLL_REUSE
+  previous_scroll_ = {};
+  reuse_plan_ = {};
+#endif
+  if (touch_wake) {
+    lv_indev_wait_release(lv_pointer_);
+    lv_disp_trig_activity(lv_display_);
+  }
+  lv_obj_invalidate(lv_disp_get_scr_act(lv_display_));
+  lv_refr_now(lv_display_);
+}
+
 void LvglPort::flush(lv_disp_drv_t *driver, const lv_area_t *area, lv_color_t *pixels) {
   auto &port = *static_cast<LvglPort *>(driver->user_data);
 #if HMI_LCD_SCROLL_PROBE

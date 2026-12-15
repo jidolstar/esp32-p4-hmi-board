@@ -1,6 +1,7 @@
 #pragma once
 
 #include <driver/i2c_master.h>
+#include <driver/gpio.h>
 
 #include "geometry.hpp"
 #include "vendor/touch/esp_lcd_touch.h"
@@ -17,6 +18,7 @@ class TouchController {
 
   esp_err_t begin(i2c_master_bus_handle_t bus);
   bool read(Point &position);
+  static constexpr gpio_num_t kInterrupt = GPIO_NUM_21;
 
  private:
   esp_lcd_panel_io_handle_t io_ = nullptr;

@@ -47,6 +47,8 @@ bool SampleSuiteApp::begin(const profiles::AppContext &context) {
   levels_.begin(context.level_settings);
   clip_playback_ = context.clip_playback;
   ap_control_ = context.ap_control;
+  camera_controller_ = context.camera_controller;
+  screen_power_ = context.screen_power;
   root_ = lv_obj_create(lv_scr_act());
   lv_obj_remove_style_all(root_);
   lv_obj_set_size(root_, lv_pct(100), lv_pct(100));
@@ -263,7 +265,7 @@ void SampleSuiteApp::open_page(const PageDescriptor &descriptor) {
   if (!page_->mount(page_shell_,
                     {locale_, &theme_, &levels_, wifi_registration_, wifi_input_trace_, storage_,
                      time_timer_ ? &time_runtime_ : nullptr, clip_playback_,
-                     ap_control_, request_dashboard, this})) {
+                     ap_control_, request_dashboard, this, camera_controller_, screen_power_})) {
     close_page();
     dashboard_.set_visible(true);
     return;

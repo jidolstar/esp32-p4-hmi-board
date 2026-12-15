@@ -34,6 +34,23 @@ target_sources(hmi_virtual_time_sync_ports PRIVATE
   "${PROJECT_SOURCE_DIR}/platform/windows/time/virtual_time_sync_ports.cpp")
 target_include_directories(hmi_virtual_time_sync_ports PRIVATE "${PROJECT_SOURCE_DIR}/platform/windows")
 add_suite_module_test(hmi_wav_stream modules/storage/tests/wav_stream_test.cpp)
+add_suite_module_test(hmi_screen_power modules/power/tests/screen_power_controller_test.cpp)
+add_suite_module_test(hmi_power_saving_state samples/suite/pages/power_saving/tests/power_saving_state_test.cpp)
+add_suite_module_test(hmi_screen_wake samples/suite/tests/screen_power_wake_test.cpp)
+target_link_libraries(hmi_screen_wake PRIVATE hmi_windows_lvgl)
+set_tests_properties(hmi_screen_wake PROPERTIES ENVIRONMENT "SDL_VIDEODRIVER=dummy")
+
+add_suite_module_test(hmi_camera_contract modules/camera/tests/camera_contract_test.cpp)
+add_suite_module_test(hmi_camera_frame_lease_tracker boards/jc8012p4a1/tests/camera_frame_lease_tracker_test.cpp)
+add_suite_module_test(hmi_camera_gallery_controller modules/camera/tests/camera_gallery_controller_test.cpp)
+add_suite_module_test(hmi_camera_gallery_interaction samples/suite/pages/camera_gallery/tests/camera_gallery_interaction_test.cpp)
+target_sources(hmi_camera_gallery_controller PRIVATE
+  "${PROJECT_SOURCE_DIR}/platform/windows/camera/virtual_camera_port.cpp"
+  "${PROJECT_SOURCE_DIR}/platform/windows/camera/virtual_gallery_storage.cpp")
+target_include_directories(hmi_camera_gallery_controller PRIVATE "${PROJECT_SOURCE_DIR}/platform/windows")
+target_link_libraries(hmi_camera_gallery_interaction PRIVATE hmi_windows_lvgl)
+set_tests_properties(hmi_camera_gallery_interaction PROPERTIES
+  ENVIRONMENT "SDL_VIDEODRIVER=dummy;SDL_AUDIODRIVER=dummy")
 
 foreach(test wifi_ap_runtime wifi_ap_web_controller)
   add_suite_module_test(hmi_${test} modules/connectivity/tests/${test}_test.cpp)

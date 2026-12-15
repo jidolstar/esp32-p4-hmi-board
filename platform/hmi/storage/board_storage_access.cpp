@@ -21,6 +21,7 @@ using storage::StorageResult;
 using storage::StorageSnapshot;
 using storage::WavStatus;
 constexpr std::uint32_t kStreamWav = 0x102;
+constexpr std::uint32_t kFileWork = 0x103;
 
 #if HMI_SD_WIFI_PROBE
 constexpr std::uint32_t kProbeBaseline = 0x100;
@@ -74,6 +75,16 @@ bool BoardStorageAccess::request(StorageOperation operation) noexcept {
   publish({0, 0, StorageResult::busy, current.usb_active});
   // 제출자는 LVGL 태스크 하나다. 완료 전에는 새 요청을 받지 않는다.
   xTaskNotify(task_, static_cast<std::uint32_t>(operation), eSetValueWithOverwrite);
+  return true;
+}
+
+bool BoardStorageAccess::request_file_work(void *context, FileWork work) noexcept {
+  const auto current = snapshot();
+  if (!task_ || !work || current.usb_active || current.result == StorageResult::busy) return false;
+  file_context_ = context;
+  file_work_ = work;
+  publish({0, 0, StorageResult::busy});
+  xTaskNotify(task_, kFileWork, eSetValueWithOverwrite);
   return true;
 }
 
@@ -216,6 +227,7 @@ void BoardStorageAccess::worker_entry(void *context) {
 
 void BoardStorageAccess::worker() noexcept {
   StorageSnapshot current{};
+  TickType_t last_usb_seen = 0;
   for (;;) {
     std::uint32_t command = 0;
     const auto wait = current.usb_active ? pdMS_TO_TICKS(100) : portMAX_DELAY;
@@ -232,15 +244,42 @@ void BoardStorageAccess::worker() noexcept {
         publish(current);
         continue;
       }
+      if (command == kFileWork) {
+        const bool mounted = board_.begin_storage();
+        file_work_(file_context_, mounted ? &board_.storage() : nullptr);
+        file_work_ = nullptr;
+        file_context_ = nullptr;
+        const bool still_mounted = mounted && board_.storage_ready();
+        const bool ended = !mounted || board_.end_storage();
+        if (!still_mounted) {
+          current = {0, 0, StorageResult::mount_failed};
+        } else if (!ended) {
+          current = {0, 0, StorageResult::io_failed};
+        } else {
+          current.result = StorageResult::ready;
+        }
+        publish(current);
+        continue;
+      }
+      const bool sharing = current.usb_active;
       current = run(static_cast<StorageOperation>(command));
+      if (!sharing && current.usb_active) {
+        last_usb_seen = xTaskGetTickCount();
+      }
       publish(current);
     } else if (current.usb_active) {
       const auto usb = board_.storage_usb_status();
+      const auto now = xTaskGetTickCount();
+      if (usb.host_detected) last_usb_seen = now;
+      const bool waiting = now - last_usb_seen < pdMS_TO_TICKS(storage::kUsbHostWaitMs);
       // UI 요청을 받아 busy를 게시한 직후에는 완료 전까지 그 상태를 덮지 않는다.
       taskENTER_CRITICAL(&snapshot_lock_);
       if (snapshot_.result != StorageResult::busy) {
         current.usb_can_release = usb.can_release;
         current.usb_io_failed = usb.io_failed;
+        current.result = usb.host_detected ? StorageResult::usb_shared
+                        : waiting ? StorageResult::usb_waiting
+                                  : StorageResult::usb_not_connected;
         snapshot_ = current;
       }
       taskEXIT_CRITICAL(&snapshot_lock_);
@@ -255,7 +294,8 @@ StorageSnapshot BoardStorageAccess::run(StorageOperation operation) noexcept {
     switch (board_.expose_storage_usb()) {
       case StorageUsbStart::ready: {
         const auto usb = board_.storage_usb_status();
-        return {0, 0, StorageResult::usb_shared, true, usb.can_release, usb.io_failed};
+        return {0, 0, usb.host_detected ? StorageResult::usb_shared : StorageResult::usb_waiting,
+                true, usb.can_release, usb.io_failed};
       }
       case StorageUsbStart::card_failed: return {0, 0, StorageResult::mount_failed};
       case StorageUsbStart::usb_failed: return {0, 0, StorageResult::usb_failed};
@@ -265,7 +305,8 @@ StorageSnapshot BoardStorageAccess::run(StorageOperation operation) noexcept {
     const auto released = board_.reclaim_storage_usb();
     if (released == StorageUsbRelease::host_busy || released == StorageUsbRelease::draining) {
       const auto usb = board_.storage_usb_status();
-      return {0, 0, StorageResult::usb_shared, true, usb.can_release, usb.io_failed};
+      return {0, 0, usb.host_detected ? StorageResult::usb_shared : StorageResult::usb_waiting,
+              true, usb.can_release, usb.io_failed};
     }
     if (released == StorageUsbRelease::release_failed) {
       return {0, 0, StorageResult::io_failed};

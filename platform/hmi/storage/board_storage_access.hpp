@@ -5,7 +5,7 @@
 
 #include "hmi/storage/storage_access_port.hpp"
 
-namespace hmi::boards::jc8012p4a1 { class Board; }
+namespace hmi::boards::jc8012p4a1 { class Board; class Storage; }
 
 namespace hmi::platform::embedded {
 
@@ -25,6 +25,9 @@ class BoardStorageAccess final : public storage::StorageAccessPort {
   void cancel_wav() noexcept override;
   storage::WavStatus wav_status() noexcept override { return wav_.status(); }
   hmi::audio::PcmStream wav_stream() noexcept override { return wav_.stream(); }
+  /** SD 작업자에서 mount와 unmount 사이에 호출한다. 마운트 실패 시 카드 포인터는 비어 있다. */
+  using FileWork = void (*)(void *, boards::jc8012p4a1::Storage *) noexcept;
+  bool request_file_work(void *context, FileWork work) noexcept;
 #if HMI_SD_WIFI_PROBE
   /** UART 진단도 같은 작업 태스크와 파일·USB 배타 조건을 사용한다. */
   bool request_probe(bool matrix) noexcept;
@@ -47,6 +50,8 @@ class BoardStorageAccess final : public storage::StorageAccessPort {
   storage::WavStream wav_;
   std::atomic<bool> cancel_wav_{false};
   char wav_path_[128]{};
+  void *file_context_ = nullptr;
+  FileWork file_work_ = nullptr;
 };
 
 }  // namespace hmi::platform::embedded
