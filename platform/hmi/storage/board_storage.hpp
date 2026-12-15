@@ -5,10 +5,11 @@
 
 namespace hmi::platform::embedded::board_storage {
 
+enum class UsbRelease { released, host_busy, draining, release_failed, mount_failed };
+
 #if HMI_BOARD_JC1060P470C
 enum class CreateFileResult { created, exists, failed };
 enum class UsbStart { ready, card_failed, usb_failed };
-enum class UsbRelease { released, host_busy, draining, release_failed };
 struct UsbStatus { bool host_detected; bool can_release; bool io_failed; };
 
 // 일반 파일 작업 뒤에도 7인치의 VFS 마운트는 유지한다.
@@ -49,12 +50,11 @@ inline UsbRelease reclaim_usb(board_target::Board& board) noexcept {
   const auto result = board.exit_usb_msc(1000U);
   if (result == R::host_busy) return UsbRelease::host_busy;
   if (result == R::callback_drain_timeout) return UsbRelease::draining;
-  return result == R::remount_failed ? UsbRelease::release_failed : UsbRelease::released;
+  return result == R::remount_failed ? UsbRelease::mount_failed : UsbRelease::released;
 }
 #else
 using board_target::CreateFileResult;
 using UsbStart = board_target::StorageUsbStart;
-using UsbRelease = board_target::StorageUsbRelease;
 inline bool finish_files(board_target::Board& board) noexcept { return board.end_storage(); }
 inline auto capacity(board_target::Storage& card) noexcept { return card.check_capacity(); }
 inline bool prepare_files(board_target::Board& board) noexcept { return board.begin_storage(); }
@@ -69,7 +69,16 @@ inline bool rename_new(board_target::Storage& card, const char* from, const char
 }
 inline UsbStart expose_usb(board_target::Board& board) noexcept { return board.expose_storage_usb(); }
 inline auto usb_status(board_target::Board& board) noexcept { return board.storage_usb_status(); }
-inline UsbRelease reclaim_usb(board_target::Board& board) noexcept { return board.reclaim_storage_usb(); }
+inline UsbRelease reclaim_usb(board_target::Board& board) noexcept {
+  using R = board_target::StorageUsbRelease;
+  switch (board.reclaim_storage_usb()) {
+    case R::released: return UsbRelease::released;
+    case R::host_busy: return UsbRelease::host_busy;
+    case R::draining: return UsbRelease::draining;
+    case R::release_failed: return UsbRelease::release_failed;
+  }
+  return UsbRelease::release_failed;
+}
 #endif
 
 }  // namespace hmi::platform::embedded::board_storage

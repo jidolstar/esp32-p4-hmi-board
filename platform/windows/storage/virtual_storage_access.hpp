@@ -18,16 +18,9 @@ class VirtualStorageAccess final : public storage::StorageAccessPort {
   bool request(storage::StorageOperation operation) noexcept override {
     using storage::StorageOperation;
     using storage::StorageResult;
-    if (file_work_ || wav_.reading()) {
-      return false;
-    }
-    if (snapshot_.usb_active) {
-      if (operation != StorageOperation::reclaim_usb || !snapshot_.usb_can_release) {
-        return false;
-      }
+    if (!snapshot().accepts(operation)) return false;
+    if (operation == StorageOperation::reclaim_usb) {
       operation = StorageOperation::inspect;
-    } else if (operation == StorageOperation::reclaim_usb) {
-      return false;
     }
     auto generation = snapshot_.media_generation;
     if (!inserted_) {
@@ -37,11 +30,11 @@ class VirtualStorageAccess final : public storage::StorageAccessPort {
       usb_wait_started_ = std::chrono::steady_clock::now();
     } else {
       constexpr std::uint64_t gib = 1024ULL * 1024 * 1024;
+      const bool inspecting = operation == StorageOperation::inspect;
+      if (inspecting || !snapshot_.media_ready) ++generation;
       snapshot_ = {32 * gib, 24 * gib,
-                   operation == storage::StorageOperation::inspect
-                       ? StorageResult::ready : StorageResult::verified,
-                   false, false, false,
-                   operation == StorageOperation::inspect ? ++generation : generation, true};
+                   inspecting ? StorageResult::ready : StorageResult::verified,
+                   false, false, false, generation, true};
     }
     return true;
   }

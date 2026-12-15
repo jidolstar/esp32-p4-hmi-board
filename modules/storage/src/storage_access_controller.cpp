@@ -3,17 +3,7 @@
 namespace hmi::storage {
 
 bool StorageAccessController::request(StorageOperation operation) noexcept {
-  const auto current = snapshot();
-  if (current.result == StorageResult::busy) return false;
-  if (operation == StorageOperation::reclaim_usb) {
-    return current.owner() == StorageOwner::usb_msc && current.usb_can_release &&
-           port_.request(operation);
-  }
-  if (current.owner() == StorageOwner::usb_msc ||
-      (operation == StorageOperation::expose_usb && current.owner() != StorageOwner::hmi)) {
-    return false;
-  }
-  return port_.request(operation);
+  return snapshot().accepts(operation) && port_.request(operation);
 }
 
 StorageSnapshot StorageAccessController::snapshot() const noexcept {

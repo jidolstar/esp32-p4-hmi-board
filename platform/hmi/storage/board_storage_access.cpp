@@ -67,9 +67,7 @@ bool BoardStorageAccess::begin() noexcept {
 
 bool BoardStorageAccess::request(StorageOperation operation) noexcept {
   const auto current = snapshot();
-  if (!task_ || current.result == StorageResult::busy ||
-      (current.usb_active && operation != StorageOperation::reclaim_usb) ||
-      (!current.usb_active && operation == StorageOperation::reclaim_usb)) {
+  if (!task_ || !current.accepts(operation)) {
     return false;
   }
   publish_busy(current);
@@ -80,7 +78,8 @@ bool BoardStorageAccess::request(StorageOperation operation) noexcept {
 
 bool BoardStorageAccess::request_file_work(void *context, FileWork work) noexcept {
   const auto current = snapshot();
-  if (!task_ || !work || current.usb_active || current.result == StorageResult::busy) return false;
+  if (!task_ || !work || current.owner() != storage::StorageOwner::hmi ||
+      current.result == StorageResult::busy) return false;
   file_context_ = context;
   file_work_ = work;
   publish_busy(current);
@@ -356,6 +355,9 @@ StorageSnapshot BoardStorageAccess::run(StorageOperation operation, std::uint64_
     }
     if (released == board_storage::UsbRelease::release_failed) {
       return {0, 0, StorageResult::io_failed};
+    }
+    if (released == board_storage::UsbRelease::mount_failed) {
+      return {0, 0, StorageResult::mount_failed};
     }
     // 성공하면 새 FAT 마운트로 용량을 다시 확인하고 파일 접근을 복구한다.
     operation = StorageOperation::inspect;

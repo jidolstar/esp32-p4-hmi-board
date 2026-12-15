@@ -758,6 +758,9 @@ bool verify(lv_coord_t width, lv_coord_t height) {
       return false;
     }
     hmi::platform::windows::VirtualStorageAccess card(fixture.path);
+    if (!card.request(hmi::storage::StorageOperation::inspect)) {
+      return false;
+    }
     hmi::storage::StorageAccessController storage_access(card);
     hmi::platform::windows::time::VirtualTimeSyncPorts time;
     auto time_ports = time.ports();

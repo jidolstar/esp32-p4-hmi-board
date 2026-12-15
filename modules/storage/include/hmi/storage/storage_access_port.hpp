@@ -30,6 +30,22 @@ struct StorageSnapshot {
     if (usb_active) return StorageOwner::usb_msc;
     return media_ready ? StorageOwner::hmi : StorageOwner::none;
   }
+
+  /** LVGL에서 본 요청 가능 상태다. USB 회수 시 드라이버가 실제 호스트 상태를 다시 확인한다. */
+  [[nodiscard]] bool accepts(StorageOperation operation) const noexcept {
+    if (result == StorageResult::busy) return false;
+    const auto current = owner();
+    switch (operation) {
+      case StorageOperation::inspect:
+      case StorageOperation::verify_file:
+        return current != StorageOwner::usb_msc;
+      case StorageOperation::expose_usb:
+        return current == StorageOwner::hmi;
+      case StorageOperation::reclaim_usb:
+        return current == StorageOwner::usb_msc && usb_can_release;
+    }
+    return false;
+  }
 };
 
 static_assert(sizeof(StorageSnapshot) <= 32);
@@ -38,6 +54,7 @@ static_assert(sizeof(StorageSnapshot) <= 32);
 class StorageAccessPort {
  public:
   virtual ~StorageAccessPort() = default;
+  /** true이면 요청을 받았다. 결과는 snapshot에서 읽는다. 거절 시 기존 작업은 유지한다. */
   virtual bool request(StorageOperation operation) noexcept = 0;
   [[nodiscard]] virtual StorageSnapshot snapshot() const noexcept = 0;
   /** 취소·새 요청 전에는 소비자가 먼저 오디오 출력을 정지한다. */

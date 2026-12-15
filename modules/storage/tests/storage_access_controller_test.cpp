@@ -36,23 +36,29 @@ void verify_file_work_and_failed_return() {
   hmi::platform::windows::VirtualStorageAccess port;
   StorageAccessController storage(port);
   assert(!storage.request(StorageOperation::expose_usb));
+  assert(!port.request(StorageOperation::expose_usb));
+  assert(!port.request(StorageOperation::reclaim_usb));
   assert(storage.request(StorageOperation::inspect));
   const auto first = storage.snapshot();
   assert(first.owner() == StorageOwner::hmi);
   assert(port.begin_file_work());
   assert(storage.snapshot().media_generation == first.media_generation);
   assert(!storage.request(StorageOperation::expose_usb));
+  assert(!port.request(StorageOperation::inspect));
   port.end_file_work();
   assert(storage.request(StorageOperation::expose_usb));
   port.set_usb_host_connected(true);
   assert(!storage.request(StorageOperation::reclaim_usb));
   assert(!storage.request(StorageOperation::verify_file));
+  assert(!port.request(StorageOperation::reclaim_usb));
+  assert(!port.request(StorageOperation::verify_file));
+  assert(port.snapshot().owner() == StorageOwner::usb_msc);
   assert(!port.begin_file_work());
   assert(storage.request_wav("sample.wav") == WavStatus::busy);
 
   port.set_inserted(false);
   port.set_usb_host_connected(false);
-  assert(storage.request(StorageOperation::reclaim_usb));
+  assert(port.request(StorageOperation::reclaim_usb));
   assert(storage.snapshot().result == StorageResult::mount_failed);
   assert(storage.snapshot().owner() == StorageOwner::none);
   port.set_inserted(true);
@@ -61,9 +67,21 @@ void verify_file_work_and_failed_return() {
   assert(storage.snapshot().media_generation != first.media_generation);
 }
 
+void verify_first_file_check_discovers_media() {
+  hmi::platform::windows::VirtualStorageAccess port;
+  const auto initial = port.snapshot();
+  assert(port.request(StorageOperation::verify_file));
+  const auto discovered = port.snapshot();
+  assert(discovered.owner() == StorageOwner::hmi && discovered.result == StorageResult::verified);
+  assert(discovered.media_generation != initial.media_generation);
+  assert(port.request(StorageOperation::verify_file));
+  assert(port.snapshot().media_generation == discovered.media_generation);
+}
+
 }  // namespace
 
 int main() {
   verify_wav_consumer_blocks_usb();
   verify_file_work_and_failed_return();
+  verify_first_file_check_discovers_media();
 }
