@@ -200,8 +200,7 @@ int main(int argc, char** argv) {
   assert(find_label(lv_scr_act(), "3단계 · 웹 연결됨") != nullptr);
 
   click_label(lv_scr_act(), "스위치 1");
-  assert(web_controller.snapshot().revision == 1U);
-  assert(web_controller.snapshot().switch_values[0]);
+  assert(web_controller.web_revision() == 1U);
   assert(find_label(lv_scr_act(), "켜짐") != nullptr);
   click_label(lv_scr_act(), "Wi-Fi QR 다시 보기");
   assert(find_label(lv_scr_act(), "웹 QR 보기") != nullptr);
@@ -215,18 +214,17 @@ int main(int argc, char** argv) {
          hmi::connectivity::WifiApWebFrameStatus::authenticated);
   advance(web_controller, 2U);
   assert(find_label(lv_scr_act(), "3단계 · 웹 연결됨") != nullptr);
-  assert(web_controller.snapshot().revision == 1U);
-  assert(web_controller.snapshot().switch_values[0]);
+  assert(web_controller.web_revision() == 1U);
   capture("control-ko-light");
 
   click_label(lv_scr_act(), "English");
   assert(find_label(lv_scr_act(), "Wi-Fi AP Web Control") != nullptr);
   assert(find_label(lv_scr_act(), "Step 3 · Web Connected") != nullptr);
-  assert(web_controller.snapshot().revision == 1U);
+  assert(web_controller.web_revision() == 1U);
   click_label(lv_scr_act(), "Dark");
   assert(find_label(lv_scr_act(), "Light") != nullptr);
   assert(find_label(lv_scr_act(), "Step 3 · Web Connected") != nullptr);
-  assert(web_controller.snapshot().revision == 1U);
+  assert(web_controller.web_revision() == 1U);
   capture("control-en-dark");
 
   web_controller.close_web_client(8U);
@@ -245,8 +243,8 @@ int main(int argc, char** argv) {
   assert(web_controller.process_web_command(reply_client, reply, sizeof(reply)));
   assert(reply_client == 9U);
   advance(web_controller, 2U);
-  assert(web_controller.snapshot().revision == 2U);
-  assert(web_controller.snapshot().switch_values[1]);
+  assert(web_controller.web_revision() == 2U);
+  assert(std::strstr(reply, "\"switches\":[true,true,false,false]") != nullptr);
   lv_obj_t* second_switch = find_label(lv_scr_act(), "Switch 2");
   assert(second_switch != nullptr);
   assert(find_label(lv_obj_get_parent(second_switch), "On") != nullptr);
@@ -272,6 +270,7 @@ int main(int argc, char** argv) {
   assert(access_point.snapshot().state == WifiApRuntimeState::off);
   assert(station.snapshot().has_ip);
   assert(find_label(lv_scr_act(), "Sample Dashboard") != nullptr);
+  assert(web_controller.web_bundle() == nullptr);
 
   // 최종 app destroy는 page가 active인 경우에도 AP/session을 즉시 정리한다.
   click_label(lv_scr_act(), "Wi-Fi AP Web Control");

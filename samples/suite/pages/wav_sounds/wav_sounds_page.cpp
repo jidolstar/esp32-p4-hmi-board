@@ -290,6 +290,7 @@ void WavSoundsPage::poll_sd() {
   if (sd_status_ != WavStatus::ready) {
     if (sd_status_ != WavStatus::loading) {
       port.stop(port.context);
+      context_.storage->cancel_wav();
     }
     return;
   }
@@ -300,9 +301,12 @@ void WavSoundsPage::poll_sd() {
       context_.storage->cancel_wav();
       sd_status_ = WavStatus::idle;
     }
-  } else if (port.snapshot(port.context).state == ClipState::error) {
-    context_.storage->cancel_wav();
-    sd_status_ = WavStatus::idle;
+  } else {
+    const auto state = port.snapshot(port.context).state;
+    if (state == ClipState::error || state == ClipState::completed || state == ClipState::stopped) {
+      context_.storage->cancel_wav();
+      sd_status_ = WavStatus::idle;
+    }
   }
 }
 

@@ -8,7 +8,9 @@
 #include "camera/virtual_camera_port.hpp"
 #include "camera/virtual_gallery_storage.hpp"
 #include "hmi/camera/camera_gallery_controller.hpp"
+#include "hmi/camera/gallery_media_sync.hpp"
 #include "hmi/power/screen_power_controller.hpp"
+#include "hmi/storage/storage_access_controller.hpp"
 #include "power/memory_screen_power_settings.hpp"
 #include "sdl_lvgl_port.hpp"
 #include "storage/virtual_storage_access.hpp"
@@ -25,8 +27,9 @@ class GalleryTestStorage final : public hmi::storage::StorageAccessPort {
     return card.request(operation);
   }
   hmi::storage::StorageSnapshot snapshot() const noexcept override {
-    if (inspection_pending) return {0, 0, hmi::storage::StorageResult::busy};
-    return card.snapshot();
+    auto state = card.snapshot();
+    if (inspection_pending) state.result = hmi::storage::StorageResult::busy;
+    return state;
   }
   void finish_inspection() {
     assert(inspection_pending);
@@ -116,10 +119,11 @@ int main(int argc, char** argv) {
   hmi::platform::windows::SdlLvglPort display;
   assert(display.begin("camera gallery interaction", false));
   GalleryTestStorage storage;
+  hmi::storage::StorageAccessController storage_access(storage);
   auto& sd_port = storage.card;
-  assert(sd_port.request(hmi::storage::StorageOperation::inspect));
+  assert(storage_access.request(hmi::storage::StorageOperation::inspect));
   hmi::platform::windows::camera::VirtualCameraPort camera;
-  hmi::platform::windows::camera::VirtualGalleryStorage files;
+  hmi::platform::windows::camera::VirtualGalleryStorage files(&sd_port);
   hmi::camera::CameraGalleryController gallery(camera, files);
   hmi::platform::windows::power::MemoryScreenPowerSettings power_store;
   hmi::power::ScreenPowerController power;
@@ -137,7 +141,7 @@ int main(int argc, char** argv) {
   assert(power.apply_settings(power_settings) == hmi::power::SettingsResult::saved);
   hmi::profiles::AppContext context;
   context.host_name = "windows-test";
-  context.storage = &storage;
+  context.storage = &storage_access;
   context.camera_controller = &gallery;
   context.screen_power = &power;
   auto app = std::make_unique<hmi::samples::suite::SampleSuiteApp>();
@@ -146,6 +150,7 @@ int main(int argc, char** argv) {
     for (int step = 0; step < 6; ++step) {
       camera.advance();
       files.advance();
+      hmi::camera::sync_gallery_media(gallery, storage_access.snapshot());
       lv_tick_inc(65);
       lv_timer_handler();
     }
@@ -235,7 +240,7 @@ int main(int argc, char** argv) {
   storage.hold_inspect = true;
   press("Camera & Gallery", false, LV_EVENT_CLICKED);
   advance();
-  assert(storage.inspection_pending && !gallery.snapshot().storage_ready && !files.busy());
+  assert(storage.inspection_pending && gallery.snapshot().session == CameraSession::idle && !files.busy());
   storage.finish_inspection();
   advance();
   auto* existing = visible_label(lv_scr_act(), "IMG_8.jpg");
@@ -286,14 +291,27 @@ int main(int argc, char** argv) {
   press("Refresh photos");
   advance();
   assert(gallery.snapshot().storage_ready && visible_label(lv_scr_act(), latest.data()));
-  assert(sd_port.request(hmi::storage::StorageOperation::expose_usb));
+  assert(gallery.refresh());
+  assert(!storage_access.request(hmi::storage::StorageOperation::expose_usb));
+  advance();
+  gallery.cancel_thumbnail();
+  assert(storage_access.request(hmi::storage::StorageOperation::expose_usb));
   advance();
   assert(gallery.snapshot().storage_error == hmi::camera::GalleryError::pc_owner);
   assert(!camera.running() && camera.outstanding() == 0U);
-  assert(sd_port.request(hmi::storage::StorageOperation::reclaim_usb));
+  assert(storage_access.request(hmi::storage::StorageOperation::reclaim_usb));
   advance();
   assert(camera.running() && gallery.snapshot().storage_ready);
   press("Back to Dashboard", false, LV_EVENT_CLICKED);
   advance();
   assert(!camera.running());
+
+  // 페이지가 닫힌 동안 카드를 바꿔도 다음 진입에서 이전 카드의 사진을 표시하지 않는다.
+  sd_port.replace_media();
+  advance();
+  assert(!gallery.snapshot().storage_ready && gallery.snapshot().item_count == 0U);
+  press("Camera & Gallery", false, LV_EVENT_CLICKED);
+  advance();
+  assert(gallery.snapshot().storage_ready && gallery.snapshot().item_count == 0U);
+  assert(!visible_label(lv_scr_act(), latest.data()));
 }

@@ -505,12 +505,12 @@ class EspHostedWifiAp::Impl {
       using hmi::connectivity::WifiApWebFrameStatus;
       if (status == WifiApWebFrameStatus::authenticated) {
         char snapshot[hmi::connectivity::kWifiApWebMaximumReplyBytes]{};
-        if (web_controller_->copy_web_snapshot_json(snapshot, sizeof(snapshot))) {
+        if (web_controller_->copy_web_snapshot(snapshot, sizeof(snapshot))) {
           send_websocket(slot, snapshot, std::strlen(snapshot), 0x1U);
         }
       } else if (status == WifiApWebFrameStatus::queue_full) {
         char snapshot[hmi::connectivity::kWifiApWebMaximumReplyBytes]{};
-        if (web_controller_->copy_web_snapshot_json(snapshot, sizeof(snapshot))) {
+        if (web_controller_->copy_web_snapshot(snapshot, sizeof(snapshot))) {
           send_websocket(slot, snapshot, std::strlen(snapshot), 0x1U);
         }
       } else if (status != WifiApWebFrameStatus::queued) {
@@ -559,19 +559,8 @@ class EspHostedWifiAp::Impl {
     }
   }
 
-  bool authenticated(const std::uint32_t client_id) const noexcept {
-    if (web_controller_ == nullptr) {
-      return false;
-    }
-    std::uint32_t clients[hmi::connectivity::kWifiApWebMaximumClients]{};
-    const std::size_t count = web_controller_->copy_authenticated_web_clients(
-        clients, hmi::connectivity::kWifiApWebMaximumClients);
-    for (std::size_t index = 0U; index < count; ++index) {
-      if (clients[index] == client_id) {
-        return true;
-      }
-    }
-    return false;
+  bool authenticated(std::uint32_t client_id) const noexcept {
+    return web_controller_ && web_controller_->client_authenticated(client_id);
   }
 
   void broadcast(const char* payload) {
@@ -595,9 +584,9 @@ class EspHostedWifiAp::Impl {
       broadcast(reply);
       sent = true;
     }
-    const std::uint32_t revision = web_controller_->snapshot().revision;
+    const std::uint32_t revision = web_controller_->web_revision();
     if (!sent && revision != last_broadcast_revision_ &&
-        web_controller_->copy_web_snapshot_json(reply, sizeof(reply))) {
+        web_controller_->copy_web_snapshot(reply, sizeof(reply))) {
       broadcast(reply);
     }
     last_broadcast_revision_ = revision;

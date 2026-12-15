@@ -4,6 +4,8 @@
 #include <limits>
 #include <utility>
 
+#include "storage/virtual_storage_access.hpp"
+
 namespace hmi::platform::windows::camera {
 namespace {
 using namespace hmi::camera;
@@ -14,9 +16,21 @@ constexpr auto kHeight = VirtualCameraPort::kHeight;
 constexpr std::size_t kRowBytes = kWidth * 2U;
 }  // namespace
 
+VirtualGalleryStorage::VirtualGalleryStorage(VirtualStorageAccess* card) noexcept
+    : card_(card), card_id_(card ? card->card_id() : 0U) {}
+
 bool VirtualGalleryStorage::request(Work work, std::uint32_t token) noexcept {
   if (token == 0U || busy()) {
     return false;
+  }
+  if (card_) {
+    if (!card_->begin_file_work()) return false;
+    work_generation_ = card_->snapshot().media_generation;
+    if (card_id_ != card_->card_id()) {
+      for (auto& file : files_) file.name = {};
+      last_id_ = 0U;
+      card_id_ = card_->card_id();
+    }
   }
   work_ = work;
   request_token_ = token;
@@ -203,10 +217,15 @@ void VirtualGalleryStorage::finish(GalleryError error) noexcept {
   work_ = Work::none;
   staged_ = nullptr;
   frame_.reset();
+  if (card_) card_->end_file_work();
 }
 
 void VirtualGalleryStorage::advance() noexcept {
   if (work_ == Work::none || completion_.token != 0U) {
+    return;
+  }
+  if (card_ && card_->snapshot().media_generation != work_generation_) {
+    finish(GalleryError::not_ready);
     return;
   }
   // write_failed는 임시 파일을 쓴 다음 commit 전에 주입한다.
@@ -253,6 +272,7 @@ void VirtualGalleryStorage::cancel_and_drain() noexcept {
   frame_.reset();
   completion_ = {};
   request_token_ = 0U;
+  if (card_ && work_ != Work::none) card_->end_file_work();
   work_ = Work::none;
   staged_ = nullptr;
   next_error_ = GalleryError::none;

@@ -18,7 +18,7 @@ class VirtualStorageAccess final : public storage::StorageAccessPort {
   bool request(storage::StorageOperation operation) noexcept override {
     using storage::StorageOperation;
     using storage::StorageResult;
-    if (wav_.reading()) {
+    if (file_work_ || wav_.reading()) {
       return false;
     }
     if (snapshot_.usb_active) {
@@ -29,24 +29,28 @@ class VirtualStorageAccess final : public storage::StorageAccessPort {
     } else if (operation == StorageOperation::reclaim_usb) {
       return false;
     }
+    auto generation = snapshot_.media_generation;
     if (!inserted_) {
-      snapshot_ = {0, 0, StorageResult::mount_failed};
+      snapshot_ = {0, 0, StorageResult::mount_failed, false, false, false, generation};
     } else if (operation == StorageOperation::expose_usb) {
-      snapshot_ = {0, 0, StorageResult::usb_shared, true, !host_connected_};
+      snapshot_ = {0, 0, StorageResult::usb_shared, true, !host_connected_, false, ++generation};
       usb_wait_started_ = std::chrono::steady_clock::now();
     } else {
       constexpr std::uint64_t gib = 1024ULL * 1024 * 1024;
       snapshot_ = {32 * gib, 24 * gib,
                    operation == storage::StorageOperation::inspect
-                       ? StorageResult::ready : StorageResult::verified};
+                       ? StorageResult::ready : StorageResult::verified,
+                   false, false, false,
+                   operation == StorageOperation::inspect ? ++generation : generation, true};
     }
     return true;
   }
   [[nodiscard]] storage::StorageSnapshot snapshot() const noexcept override {
-    if (wav_.reading()) {
-      return {0, 0, storage::StorageResult::busy};
-    }
     auto value = snapshot_;
+    if (file_work_ || wav_.reading()) {
+      value.result = storage::StorageResult::busy;
+      return value;
+    }
     if (value.usb_active && !host_connected_) {
       const auto waited = std::chrono::steady_clock::now() - usb_wait_started_;
       value.result = waited < std::chrono::milliseconds(storage::kUsbHostWaitMs)
@@ -58,7 +62,7 @@ class VirtualStorageAccess final : public storage::StorageAccessPort {
 
   storage::WavStatus request_wav(const char *path) noexcept override {
     using storage::WavStatus;
-    if (snapshot_.usb_active || wav_.reading()) {
+    if (snapshot_.usb_active || file_work_ || wav_.reading()) {
       return WavStatus::busy;
     }
     if (!inserted_) {
@@ -92,8 +96,30 @@ class VirtualStorageAccess final : public storage::StorageAccessPort {
   }
 
   hmi::audio::PcmStream wav_stream() noexcept override { return wav_.stream(); }
-  /** 다음 요청부터 모의 카드 유무를 적용한다. */
-  void set_inserted(bool inserted) noexcept { inserted_ = inserted; }
+  /** 갤러리 작업이 모의 카드의 실제 파일 작업을 배타적으로 사용한다. */
+  bool begin_file_work() noexcept {
+    if (!snapshot_.media_ready || snapshot_.usb_active || file_work_ || wav_.reading()) return false;
+    file_work_ = true;
+    return true;
+  }
+  void end_file_work() noexcept { file_work_ = false; }
+
+  /** 재삽입은 같은 카드, 교체는 다른 카드로 모사한다. */
+  void set_inserted(bool inserted) noexcept {
+    if (inserted_ == inserted) return;
+    inserted_ = inserted;
+    ++snapshot_.media_generation;
+    snapshot_.media_ready = false;
+    snapshot_.total_bytes = 0U;
+    snapshot_.free_bytes = 0U;
+    if (!snapshot_.usb_active) snapshot_.result = storage::StorageResult::mount_failed;
+  }
+  void replace_media() noexcept {
+    set_inserted(false);
+    ++card_id_;
+    set_inserted(true);
+  }
+  [[nodiscard]] std::uint32_t card_id() const noexcept { return card_id_; }
   void set_usb_host_connected(bool connected) noexcept {
     if (host_connected_ && !connected) usb_wait_started_ = std::chrono::steady_clock::now();
     host_connected_ = connected;
@@ -107,6 +133,8 @@ class VirtualStorageAccess final : public storage::StorageAccessPort {
   storage::WavStream wav_;
   bool inserted_ = true;
   bool host_connected_ = false;
+  bool file_work_ = false;
+  std::uint32_t card_id_ = 1U;
   std::chrono::steady_clock::time_point usb_wait_started_{};
   storage::StorageSnapshot snapshot_{};
 };

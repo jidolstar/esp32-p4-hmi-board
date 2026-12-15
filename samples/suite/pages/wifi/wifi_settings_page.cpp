@@ -26,6 +26,8 @@ constexpr lv_coord_t kEditorGap = 8;
 constexpr lv_coord_t kEditorHeaderHeight = 46;
 constexpr lv_coord_t kSelectionHeight = 48;
 constexpr lv_coord_t kFieldsHeight = 96;
+constexpr lv_coord_t kPasswordToggleWidth = 44;
+constexpr lv_coord_t kPasswordToggleGap = 8;
 constexpr lv_coord_t kEditorStatusHeight = 44;
 constexpr lv_coord_t kEditorWidth = 960;
 constexpr lv_coord_t kEditorHeight = 620;
@@ -604,6 +606,7 @@ bool WifiSettingsPage::create_fields(lv_obj_t* parent) noexcept {
   constexpr std::array<TextId, kFieldCount> labels = {
       TextId::wifi_field_ssid, TextId::wifi_field_password};
   for (std::size_t index = 0U; index < fields.size(); ++index) {
+    const bool password = index == field_index(WifiInputField::password);
     *fields[index] = lv_obj_create(fields_row_);
     if (*fields[index] == nullptr) {
       return false;
@@ -618,8 +621,10 @@ bool WifiSettingsPage::create_fields(lv_obj_t* parent) noexcept {
     lv_obj_set_style_pad_all(*fields[index], 12, 0);
     lv_obj_t* label = create_fixed_label(*fields[index], labels[index],
                                          hmi::ui::TextRole::kMuted);
+    const auto input_width = password ? line_width - kPasswordToggleWidth - kPasswordToggleGap
+                                      : line_width;
     if (label == nullptr ||
-        !input_lines_[index].create(*fields[index], fonts_, line_width, 38)) {
+        !input_lines_[index].create(*fields[index], fonts_, input_width, 38)) {
       return false;
     }
     lv_obj_align(label, LV_ALIGN_TOP_LEFT, 4, 0);
@@ -627,6 +632,19 @@ bool WifiSettingsPage::create_fields(lv_obj_t* parent) noexcept {
     lv_obj_add_flag(input_lines_[index].object(), LV_OBJ_FLAG_EVENT_BUBBLE);
     input_lines_[index].set_colors(context_.theme->text_color(),
                                    context_.theme->accent_color());
+    if (password) {
+      password_visibility_button_ = hmi::ui::create_button(
+          password_field_, LV_SYMBOL_EYE_OPEN, *context_.theme,
+          hmi::ui::ButtonVariant::kGhost, &WifiSettingsPage::handle_event, this);
+      if (password_visibility_button_ == nullptr) {
+        return false;
+      }
+      lv_obj_set_size(password_visibility_button_, kPasswordToggleWidth, kPasswordToggleWidth);
+      lv_obj_set_style_pad_all(password_visibility_button_, 0, 0);
+      lv_obj_align(password_visibility_button_, LV_ALIGN_BOTTOM_RIGHT, 0, 0);
+      lv_obj_t* icon = lv_obj_get_child(password_visibility_button_, 0);
+      lv_obj_set_style_text_font(icon, &lv_font_montserrat_24, 0);
+    }
   }
 
   return true;
@@ -688,16 +706,28 @@ void WifiSettingsPage::refresh_locale() noexcept {
 void WifiSettingsPage::refresh_field(std::size_t index) noexcept {
   const auto& model = models_[index];
   const auto& editor = model.editor();
-  if (index == field_index(WifiInputField::password)) {
-    std::array<char, hmi::connectivity::kMaximumPasswordBytes> mask{};
-    const auto count = std::min(editor.codepoint_count(), mask.size());
-    mask.fill('*');
-    (void)input_lines_[index].render(std::string_view(mask.data(), count),
-                                     std::min(editor.cursor_codepoint_index(), count));
-  } else {
-    (void)input_lines_[index].render(editor.text(), editor.cursor_codepoint_index(),
-                                     model.preview_codepoint());
+  auto& line = input_lines_[index];
+  if (index != field_index(WifiInputField::password)) {
+    (void)line.render(editor.text(), editor.cursor_codepoint_index(), model.preview_codepoint());
+    return;
   }
+
+  lv_obj_t* icon = lv_obj_get_child(password_visibility_button_, 0);
+  const char* symbol = password_visible_ ? LV_SYMBOL_EYE_CLOSE : LV_SYMBOL_EYE_OPEN;
+  if (std::strcmp(lv_label_get_text(icon), symbol) != 0) {
+    lv_label_set_text_static(icon, symbol);
+  }
+
+  std::array<char, hmi::connectivity::kMaximumPasswordBytes> mask{};
+  const auto count = std::min(editor.codepoint_count(), mask.size());
+  mask.fill('*');
+  const auto status = password_visible_
+      ? line.render(editor.text(), editor.cursor_codepoint_index())
+      : line.render(std::string_view(mask.data(), count),
+                    std::min(editor.cursor_codepoint_index(), count));
+  // 렌더링에 실패하면 기존 위젯이 남으므로 이전 평문이 계속 보이지 않게 한다.
+  using RenderStatus = hmi::ui::UserTextInputLineStatus;
+  set_hidden(line.object(), status != RenderStatus::ok && status != RenderStatus::missing_glyph);
 }
 
 void WifiSettingsPage::refresh_fields() noexcept {
@@ -1060,6 +1090,9 @@ void WifiSettingsPage::handle_event(lv_event_t* event) {
     self->select_field(WifiInputField::ssid);
   } else if (target == self->password_field_) {
     self->select_field(WifiInputField::password);
+  } else if (target == self->password_visibility_button_ && self->can_type()) {
+    self->password_visible_ = !self->password_visible_;
+    self->refresh_field(field_index(WifiInputField::password));
   } else if (target == self->connect_button_) {
     self->connect();
   } else if (target == self->disconnect_button_) {
@@ -1254,6 +1287,10 @@ bool WifiSettingsPage::connect() noexcept {
     // 검색 종료나 RSSI 응답을 기다리는 동안 입력 모델에 자격 증명을 보관한다.
     // 진행 모달로 입력을 잠그고 타이머가 다음 가용 시점에 같은 요청을 제출한다.
     connection_pending_ = true;
+    if (password_visible_) {
+      password_visible_ = false;
+      refresh_field(field_index(WifiInputField::password));
+    }
     refresh_status();
     return true;
   }
@@ -1495,6 +1532,7 @@ const hmi::text::InputModel& WifiSettingsPage::active_model() const noexcept {
 }
 
 void WifiSettingsPage::clear_password() noexcept {
+  password_visible_ = false;
   // Editor의 logical clear 뒤에도 배열에 남을 수 있는 비밀을 객체 전체에서 지운다.
   auto& password = models_[field_index(WifiInputField::password)];
   password.~InputModel();
@@ -1574,6 +1612,7 @@ void WifiSettingsPage::destroy() noexcept {
   network_rows_container_ = nullptr;
   ssid_field_ = nullptr;
   password_field_ = nullptr;
+  password_visibility_button_ = nullptr;
   connect_button_ = nullptr;
   disconnect_button_ = nullptr;
   retry_button_ = nullptr;

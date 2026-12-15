@@ -7,7 +7,7 @@ import subprocess
 import sys
 from pathlib import Path
 
-from .generate import check_generated_isolation, prepare_profile
+from .generate import check_generated_isolation, platformio_environment_name, prepare_profile
 from .manifest import ManifestError, Profile, ProfileRegistry
 from .windows_tools import (
     compiler_available,
@@ -182,26 +182,27 @@ def build_profile(
             environment=environment,
         )
 
-    return _run_hmi_profile(repository_root, generated, profile.id)
+    return _run_hmi_profile(repository_root, profile)
 
 
 def upload_profile(
     repository_root: Path, registry: ProfileRegistry, profile_id: str, port: str
 ) -> int:
-    generated = prepare_profile(repository_root, registry, "hmi", profile_id)
+    profile = registry.get(profile_id)
+    prepare_profile(repository_root, registry, "hmi", profile_id)
     return _run_hmi_profile(
-        repository_root, generated, profile_id, "-t", "upload", "--upload-port", port
+        repository_root, profile, "-t", "upload", "--upload-port", port
     )
 
 
 def _run_hmi_profile(
-    repository_root: Path, generated: Path, profile_id: str, *arguments: str
+    repository_root: Path, profile: Profile, *arguments: str
 ) -> int:
     platformio = _platformio_command()
     if platformio is None:
         print("error: PlatformIO command is not available", file=sys.stderr)
         return 3
-    configuration = generated / "platformio.ini"
+    board_id = profile.data["hosts"]["hmi"]["board"]
     environment = platformio_environment(repository_root, download=True)
     return _run(
         [
@@ -209,10 +210,8 @@ def _run_hmi_profile(
             "run",
             "-d",
             str(repository_root),
-            "-c",
-            str(configuration),
             "-e",
-            f"hmi-{profile_id}",
+            platformio_environment_name(board_id, profile.id),
             *arguments,
         ],
         working_directory=repository_root,
@@ -262,6 +261,7 @@ def run_profile(
     registry: ProfileRegistry,
     host: str,
     profile_id: str,
+    board_id: str | None = None,
 ) -> int:
     if host != "windows":
         raise ManifestError(
@@ -286,8 +286,11 @@ def run_profile(
     if not executable.is_file():
         print(f"error: Windows executable is missing: {executable.name}", file=sys.stderr)
         return 4
+    command = [str(executable)]
+    if board_id is not None:
+        command.extend(("--board", board_id))
     return _run(
-        [str(executable)],
+        command,
         working_directory=repository_root,
         environment=windows_environment(repository_root),
     )

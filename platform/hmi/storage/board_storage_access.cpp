@@ -72,7 +72,7 @@ bool BoardStorageAccess::request(StorageOperation operation) noexcept {
       (!current.usb_active && operation == StorageOperation::reclaim_usb)) {
     return false;
   }
-  publish({0, 0, StorageResult::busy, current.usb_active});
+  publish_busy(current);
   // 제출자는 LVGL 태스크 하나다. 완료 전에는 새 요청을 받지 않는다.
   xTaskNotify(task_, static_cast<std::uint32_t>(operation), eSetValueWithOverwrite);
   return true;
@@ -83,7 +83,7 @@ bool BoardStorageAccess::request_file_work(void *context, FileWork work) noexcep
   if (!task_ || !work || current.usb_active || current.result == StorageResult::busy) return false;
   file_context_ = context;
   file_work_ = work;
-  publish({0, 0, StorageResult::busy});
+  publish_busy(current);
   xTaskNotify(task_, kFileWork, eSetValueWithOverwrite);
   return true;
 }
@@ -102,7 +102,7 @@ WavStatus BoardStorageAccess::request_wav(const char *path) noexcept {
   std::strcpy(wav_path_, path);
   wav_.reset();
   cancel_wav_.store(false, std::memory_order_relaxed);
-  publish({0, 0, StorageResult::busy});
+  publish_busy(current);
   xTaskNotify(task_, kStreamWav, eSetValueWithOverwrite);
   return WavStatus::loading;
 }
@@ -111,14 +111,17 @@ void BoardStorageAccess::cancel_wav() noexcept {
   cancel_wav_.store(true, std::memory_order_release);
 }
 
-void BoardStorageAccess::stream_wav() noexcept {
+void BoardStorageAccess::stream_wav(StorageSnapshot& current) noexcept {
   if (cancel_wav_.load(std::memory_order_acquire)) {
     return;
   }
   if (!board_.begin_storage()) {
     wav_.fail(WavStatus::no_card);
+    observe_media(current, 0U);
+    current.result = StorageResult::mount_failed;
     return;
   }
+  const auto mounted_id = board_.storage().media_id();
   errno = 0;
   auto *file = board_.storage().open_read_file(wav_path_);
   if (!file && errno != ENOENT) {
@@ -132,8 +135,13 @@ void BoardStorageAccess::stream_wav() noexcept {
     vTaskDelay(pdMS_TO_TICKS(10) ? pdMS_TO_TICKS(10) : 1);
   }
   wav_.close();
-  if (!board_.end_storage() && !cancel_wav_.load(std::memory_order_acquire)) {
-    wav_.fail(WavStatus::read_failed);
+  const bool ended = board_.end_storage();
+  observe_media(current, ended ? mounted_id : 0U);
+  if (!ended) {
+    current.result = StorageResult::io_failed;
+    if (!cancel_wav_.load(std::memory_order_acquire)) wav_.fail(WavStatus::read_failed);
+  } else if (current.result == StorageResult::idle || current.result == StorageResult::mount_failed) {
+    current.result = StorageResult::ready;
   }
 }
 
@@ -143,7 +151,7 @@ bool BoardStorageAccess::request_probe(bool matrix) noexcept {
   if (!task_ || current.result == StorageResult::busy || current.usb_active) {
     return false;
   }
-  publish({0, 0, StorageResult::busy});
+  publish_busy(current);
   xTaskNotify(task_, matrix ? kProbeMatrix : kProbeBaseline, eSetValueWithOverwrite);
   return true;
 }
@@ -221,6 +229,22 @@ void BoardStorageAccess::publish(StorageSnapshot value) noexcept {
   taskEXIT_CRITICAL(&snapshot_lock_);
 }
 
+void BoardStorageAccess::publish_busy(StorageSnapshot current) noexcept {
+  current.result = StorageResult::busy;
+  publish(current);
+}
+
+void BoardStorageAccess::observe_media(StorageSnapshot& current, std::uint64_t id,
+                                        bool rescan) noexcept {
+  if (id != media_id_) {
+    current.total_bytes = 0U;
+    current.free_bytes = 0U;
+  }
+  if (id != media_id_ || rescan) ++current.media_generation;
+  media_id_ = id;
+  current.media_ready = id != 0U;
+}
+
 void BoardStorageAccess::worker_entry(void *context) {
   static_cast<BoardStorageAccess *>(context)->worker();
 }
@@ -240,21 +264,23 @@ void BoardStorageAccess::worker() noexcept {
       }
 #endif
       if (command == kStreamWav) {
-        stream_wav();
+        stream_wav(current);
         publish(current);
         continue;
       }
       if (command == kFileWork) {
         const bool mounted = board_.begin_storage();
+        const auto mounted_id = mounted ? board_.storage().media_id() : 0U;
         file_work_(file_context_, mounted ? &board_.storage() : nullptr);
         file_work_ = nullptr;
         file_context_ = nullptr;
         const bool still_mounted = mounted && board_.storage_ready();
         const bool ended = !mounted || board_.end_storage();
+        observe_media(current, still_mounted && ended ? mounted_id : 0U);
         if (!still_mounted) {
-          current = {0, 0, StorageResult::mount_failed};
+          current.result = StorageResult::mount_failed;
         } else if (!ended) {
-          current = {0, 0, StorageResult::io_failed};
+          current.result = StorageResult::io_failed;
         } else {
           current.result = StorageResult::ready;
         }
@@ -262,7 +288,17 @@ void BoardStorageAccess::worker() noexcept {
         continue;
       }
       const bool sharing = current.usb_active;
-      current = run(static_cast<StorageOperation>(command));
+      const auto operation = static_cast<StorageOperation>(command);
+      std::uint64_t mounted_id = 0U;
+      auto result = run(operation, mounted_id);
+      const auto total = result.total_bytes;
+      const auto free = result.free_bytes;
+      result.media_generation = current.media_generation;
+      observe_media(result, mounted_id, mounted_id != 0U &&
+                    (operation == StorageOperation::inspect || operation == StorageOperation::reclaim_usb));
+      result.total_bytes = total;
+      result.free_bytes = free;
+      current = result;
       if (!sharing && current.usb_active) {
         last_usb_seen = xTaskGetTickCount();
       }
@@ -287,7 +323,7 @@ void BoardStorageAccess::worker() noexcept {
   }
 }
 
-StorageSnapshot BoardStorageAccess::run(StorageOperation operation) noexcept {
+StorageSnapshot BoardStorageAccess::run(StorageOperation operation, std::uint64_t& mounted_id) noexcept {
   using boards::jc8012p4a1::StorageUsbRelease;
   using boards::jc8012p4a1::StorageUsbStart;
   if (operation == StorageOperation::expose_usb) {
@@ -319,11 +355,14 @@ StorageSnapshot BoardStorageAccess::run(StorageOperation operation) noexcept {
   }
   auto &card = board_.storage();
   const auto status = card.check_capacity();
+  // 용량 확인은 내부에서 다시 마운트할 수 있어서 최종 FAT의 카드 ID를 읽는다.
+  mounted_id = status.mounted ? card.media_id() : 0U;
   StorageResult result = status.mounted ? StorageResult::ready : StorageResult::io_failed;
   if (status.mounted && operation == StorageOperation::verify_file) {
     result = verify_file(card) ? StorageResult::verified : StorageResult::io_failed;
   }
   if (!board_.end_storage()) {
+    mounted_id = 0U;
     result = StorageResult::io_failed;
   }
   ESP_LOGI("sd", "%s result=%u total=%llu free=%llu",

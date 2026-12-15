@@ -45,7 +45,8 @@ struct WifiPageSnapshot {
  * 검색 목록과 자격 증명 입력을 단계별 화면으로 분리하는 Wi-Fi 설정 page다.
  *
  * registration은 host가 소유한다. page는 검색 작업과 입력·진행 모달의 수명을 관리한다.
- * password model은 표시나 snapshot에 노출하지 않고 연결 요청 직후와 destroy에서 비운다.
+ * 비밀번호는 사용자가 표시를 선택한 동안 편집기에만 나타난다. 연결 요청 직후와
+ * destroy에서 입력 모델을 비우고, 페이지 snapshot에는 비밀번호를 담지 않는다.
  */
 class WifiSettingsPage final : public SamplePage {
  public:
@@ -157,6 +158,7 @@ class WifiSettingsPage final : public SamplePage {
   bool selected_open_ = false;
   bool connection_attempted_ = false;
   bool connection_pending_ = false;
+  bool password_visible_ = false;
   bool operation_owned_ = false;
   bool scan_pending_ = false;
   bool input_initialized_ = false;
@@ -179,6 +181,7 @@ class WifiSettingsPage final : public SamplePage {
   lv_obj_t* network_rows_container_ = nullptr;
   lv_obj_t* ssid_field_ = nullptr;
   lv_obj_t* password_field_ = nullptr;
+  lv_obj_t* password_visibility_button_ = nullptr;
   lv_obj_t* connect_button_ = nullptr;
   lv_obj_t* disconnect_button_ = nullptr;
   lv_obj_t* retry_button_ = nullptr;

@@ -4,17 +4,17 @@
 
 #include <lvgl.h>
 
-#include "hmi/connectivity/wifi_ap_web_controller.hpp"
 #include "hmi/ui/components.hpp"
 #include "page_contract.hpp"
+#include "pages/wifi_ap_web/switch_web_application.hpp"
 
 namespace hmi::samples::suite {
 
 /**
  * AP 연결 안내, 두 QR 단계와 네 canonical switch를 한 화면에서 조립한다.
  *
- * 컨트롤러는 호스트가 소유한다. 언어·테마 변경 시 위젯을 다시 그리며, 페이지가
- * 파괴될 때는 타이머와 모달을 해제하고 진행 중인 AP 세션을 정리한다.
+ * 컨트롤러는 호스트가 소유하고, 스위치 상태는 페이지가 소유한다. 언어·테마 변경 시
+ * 위젯을 다시 그리며, 페이지가 파괴되기 전에 AP 세션과 스위치 처리기 연결을 해제한다.
  */
 class WifiApWebPage final : public SamplePage {
  public:
@@ -59,13 +59,14 @@ class WifiApWebPage final : public SamplePage {
 
   PageContext context_{};
   hmi::connectivity::WifiApWebController* controller_ = nullptr;
+  wifi_ap_web::SwitchWebApplication switches_;
   lv_obj_t* root_ = nullptr;
   lv_obj_t* body_ = nullptr;
   lv_obj_t* status_label_ = nullptr;
   lv_obj_t* message_label_ = nullptr;
   lv_obj_t* qr_ = nullptr;
-  lv_obj_t* switch_cards_[hmi::connectivity::kWifiApWebSwitchCount]{};
-  lv_obj_t* switch_value_labels_[hmi::connectivity::kWifiApWebSwitchCount]{};
+  lv_obj_t* switch_cards_[wifi_ap_web::kSwitchCount]{};
+  lv_obj_t* switch_value_labels_[wifi_ap_web::kSwitchCount]{};
   hmi::ui::ConfirmationWidgets confirmation_{};
   lv_timer_t* timer_ = nullptr;
   VisualState visual_state_ = VisualState::invalid;
@@ -76,6 +77,6 @@ class WifiApWebPage final : public SamplePage {
 };
 
 static_assert(sizeof(WifiApWebPage) <= 512U,
-              "S07 page keeps only widget handles and bounded UI flags");
+              "The AP page keeps bounded demo state and widget handles");
 
 }  // namespace hmi::samples::suite

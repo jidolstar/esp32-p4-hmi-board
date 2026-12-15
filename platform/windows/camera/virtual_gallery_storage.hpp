@@ -5,6 +5,8 @@
 
 #include "camera/virtual_camera_port.hpp"
 
+namespace hmi::platform::windows { class VirtualStorageAccess; }
+
 namespace hmi::platform::windows::camera {
 
 /** 메모리 안에서 SD 파일의 임시 저장, 최종 이름 전환과 뷰어 대여를 재현한다. */
@@ -12,7 +14,7 @@ class VirtualGalleryStorage final : public hmi::camera::GalleryStoragePort {
  public:
   enum class FileKind : std::uint8_t { photo, corrupt, non_regular };
 
-  VirtualGalleryStorage() = default;
+  explicit VirtualGalleryStorage(VirtualStorageAccess* card = nullptr) noexcept;
   ~VirtualGalleryStorage() override { cancel_and_drain(); }
   VirtualGalleryStorage(const VirtualGalleryStorage&) = delete;
   VirtualGalleryStorage& operator=(const VirtualGalleryStorage&) = delete;
@@ -66,6 +68,10 @@ class VirtualGalleryStorage final : public hmi::camera::GalleryStoragePort {
   std::uint32_t request_token_ = 0U;
   hmi::camera::GalleryError next_error_ = hmi::camera::GalleryError::none;
   Work work_ = Work::none;
+  // 카드 어댑터를 연결한 경우 같은 파일 작업 슬롯과 매체를 사용한다.
+  VirtualStorageAccess* card_ = nullptr;
+  std::uint32_t card_id_ = 0U;
+  std::uint32_t work_generation_ = 0U;
   bool viewer_borrowed_ = false;
 };
 

@@ -24,7 +24,9 @@ endif()
 if(BUILD_TESTING)
   set(HMI_PROFILE_SMOKE_TEST "hmi_${HMI_PROFILE_TARGET_SUFFIX}_windows_smoke")
   add_test(NAME "${HMI_PROFILE_SMOKE_TEST}"
-    COMMAND hmi_profile_windows --smoke)
-  set_tests_properties("${HMI_PROFILE_SMOKE_TEST}" PROPERTIES
+    COMMAND hmi_profile_windows --board jc8012p4a1 --smoke)
+  add_test(NAME "${HMI_PROFILE_SMOKE_TEST}_jc1060p470c"
+    COMMAND hmi_profile_windows --board jc1060p470c --smoke)
+  set_tests_properties("${HMI_PROFILE_SMOKE_TEST}" "${HMI_PROFILE_SMOKE_TEST}_jc1060p470c" PROPERTIES
     ENVIRONMENT "SDL_VIDEODRIVER=dummy")
 endif()

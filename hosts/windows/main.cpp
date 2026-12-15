@@ -1,3 +1,4 @@
+#include <cstdio>
 #include <cstring>
 
 #include "level_settings_adapter.hpp"
@@ -9,11 +10,15 @@
 #endif
 #if HMI_PROFILE_HAS_CAMERA
 #include "camera/virtual_camera_port.hpp"
-#include "camera/virtual_gallery_storage.hpp"
 #include "hmi/camera/camera_gallery_controller.hpp"
 #endif
 #if HMI_PROFILE_HAS_STORAGE
+#include "hmi/storage/storage_access_controller.hpp"
 #include "storage/virtual_storage_access.hpp"
+#endif
+#if HMI_PROFILE_HAS_STORAGE && HMI_PROFILE_HAS_CAMERA
+#include "camera/virtual_gallery_storage.hpp"
+#include "hmi/camera/gallery_media_sync.hpp"
 #endif
 #if HMI_PROFILE_HAS_TIME
 #include "time/virtual_time_sync_ports.hpp"
@@ -26,10 +31,40 @@
 #endif
 
 int main(int argc, char **argv) {
-  const bool capture = argc == 3 && std::strcmp(argv[1], "--screenshot") == 0;
-  const bool smoke = capture || (argc == 2 && std::strcmp(argv[1], "--smoke") == 0);
+  const char *title = "ESP32-P4 10.1-inch HMI (JC8012P4A1)";
+  auto width = hmi::display::kWidth;
+  auto height = hmi::display::kHeight;
+  const char *screenshot = nullptr;
+  bool smoke = false;
+  for (int i = 1; i < argc; ++i) {
+    if (std::strcmp(argv[i], "--board") == 0 && i + 1 < argc) {
+      const char *board = argv[++i];
+      if (std::strcmp(board, "jc1060p470c") == 0) {
+        title = "ESP32-P4 7-inch HMI (JC1060P470C)";
+        width = 1024;
+        height = 600;
+        continue;
+      }
+      if (std::strcmp(board, "jc8012p4a1") == 0) {
+        title = "ESP32-P4 10.1-inch HMI (JC8012P4A1)";
+        width = hmi::display::kWidth;
+        height = hmi::display::kHeight;
+        continue;
+      }
+    } else if (std::strcmp(argv[i], "--screenshot") == 0 && i + 1 < argc) {
+      screenshot = argv[++i];
+      smoke = true;
+      continue;
+    } else if (std::strcmp(argv[i], "--smoke") == 0) {
+      smoke = true;
+      continue;
+    }
+    std::fputs("Usage: simulator [--board jc8012p4a1|jc1060p470c] [--smoke|--screenshot PATH]\n",
+               stderr);
+    return 4;
+  }
   hmi::platform::windows::SdlLvglPort port;
-  if (!port.begin("ESP32-P4 10.1-inch HMI", !smoke)) {
+  if (!port.begin(title, !smoke, width, height)) {
     return 1;
   }
   hmi::platform::windows::LevelSettingsAdapter settings(port);
@@ -37,16 +72,20 @@ int main(int argc, char **argv) {
   context.clip_playback = settings.clip_playback_port();
 #if HMI_PROFILE_HAS_STORAGE
   hmi::platform::windows::VirtualStorageAccess storage;
-  context.storage = &storage;
+  hmi::storage::StorageAccessController storage_access(storage);
+  context.storage = &storage_access;
 #endif
 #if HMI_PROFILE_HAS_CAMERA
   hmi::platform::windows::camera::VirtualCameraPort camera;
-  hmi::platform::windows::camera::VirtualGalleryStorage gallery;
-  hmi::camera::CameraGalleryController camera_controller(camera, gallery);
-  context.camera_controller = &camera_controller;
 #if HMI_PROFILE_HAS_STORAGE
-  storage.request(hmi::storage::StorageOperation::inspect);
+  hmi::platform::windows::camera::VirtualGalleryStorage gallery(&storage);
+  hmi::camera::CameraGalleryController camera_controller(camera, gallery);
+  storage_access.request(hmi::storage::StorageOperation::inspect);
+  hmi::camera::sync_gallery_media(camera_controller, storage_access.snapshot());
+#else
+  hmi::camera::CameraGalleryController camera_controller(camera);
 #endif
+  context.camera_controller = &camera_controller;
 #endif
 #if HMI_PROFILE_HAS_CONNECTIVITY
   hmi::platform::connectivity::VirtualWifiSta wifi_port;
@@ -125,7 +164,7 @@ int main(int argc, char **argv) {
   }
   if (smoke) {
     lv_refr_now(nullptr);
-    return capture && !port.save_screenshot(argv[2]) ? 3 : 0;
+    return screenshot && !port.save_screenshot(screenshot) ? 3 : 0;
   }
   using App = hmi::profiles::generated::SelectedProfileApp;
   port.set_text_input({
@@ -136,7 +175,10 @@ int main(int argc, char **argv) {
   while (port.process_events()) {
 #if HMI_PROFILE_HAS_CAMERA
     camera.advance();
+#if HMI_PROFILE_HAS_STORAGE
     gallery.advance();
+    hmi::camera::sync_gallery_media(camera_controller, storage_access.snapshot());
+#endif
 #endif
 #if HMI_PROFILE_HAS_CONNECTIVITY
     ap_control.tick(lv_tick_get());

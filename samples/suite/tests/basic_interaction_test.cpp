@@ -6,6 +6,7 @@
 #include "app.hpp"
 #include "connectivity/virtual_wifi_sta.hpp"
 #include "hmi/connectivity/wifi_sta_registration.hpp"
+#include "hmi/storage/storage_access_controller.hpp"
 #include "level_settings_adapter.hpp"
 #include "sdl_lvgl_port.hpp"
 #include "storage/virtual_storage_access.hpp"
@@ -406,6 +407,20 @@ bool verify_wifi(SdlLvglPort &port, lv_obj_t *screen,
     return false;
   }
 
+  auto* show_password = find_label(modal_layer, LV_SYMBOL_EYE_OPEN);
+  auto* password_field = show_password ? lv_obj_get_parent(lv_obj_get_parent(show_password))
+                                      : nullptr;
+  if (!password_field || !find_label(password_field, "*") || find_label(password_field, "n") ||
+      !click_label_on(port, modal_layer, LV_SYMBOL_EYE_OPEN) ||
+      !find_label(password_field, LV_SYMBOL_EYE_CLOSE) || !find_label(password_field, "n") ||
+      find_label(password_field, "*") || !capture_scene(port, "wifi-password-visible") ||
+      !click_label_on(port, modal_layer, LV_SYMBOL_EYE_CLOSE) ||
+      !find_label(password_field, "*") || find_label(password_field, "n") ||
+      !click_label_on(port, modal_layer, LV_SYMBOL_EYE_OPEN)) {
+    std::fputs("Wi-Fi password visibility did not toggle.\n", stderr);
+    return false;
+  }
+
   // 가상 드라이버의 완료를 미뤄 진행 모달이 터치와 물리 키를 모두 막는 시간을 확보한다.
   wifi_port.set_scenario(VirtualWifiScenario::connection_timeout);
   if (!click_label_on(port, modal_layer, "Connect") || wifi_submission_count != 1 ||
@@ -424,6 +439,7 @@ bool verify_wifi(SdlLvglPort &port, lv_obj_t *screen,
   }
   wifi_port.set_scenario(VirtualWifiScenario::normal);
   if (!wait_for_wifi_label(port, modal_layer, "The password is incorrect.") ||
+      !find_label(password_field, LV_SYMBOL_EYE_OPEN) || find_label(password_field, "n") ||
       !send_text(port, "starter123") || !click_label_on(port, modal_layer, "Connect") ||
       wifi_submission_count != 2 ||
       !wait_for_wifi_label(port, screen, "Network connected and settings saved.") ||
@@ -440,6 +456,7 @@ bool verify_wifi(SdlLvglPort &port, lv_obj_t *screen,
       !send_text(port, "Guest-Network") || !click_label_on(port, modal_layer, "Next") ||
       wifi_submission_count != 2 || find_label(modal_layer, "Next") ||
       !find_label(modal_layer, "For an open network, leave the password blank.") ||
+      !find_label(modal_layer, LV_SYMBOL_EYE_OPEN) ||
       !capture_scene(port, "wifi-manual-password") || !send_key(port, SDLK_RETURN) ||
       !wait_for_wifi_label(port, screen, "Network connected and settings saved.") ||
       wifi_submission_count != 3) {
@@ -455,7 +472,8 @@ bool verify_wifi(SdlLvglPort &port, lv_obj_t *screen,
   auto *networks = lv_obj_get_parent(lv_obj_get_parent(networks_heading));
   if (!click_label_on(port, networks, "Guest-Network") ||
       !find_label(modal_layer, "This network does not require a password.") ||
-      find_label(modal_layer, "Password") || find_label(modal_layer, "Next") ||
+      find_label(modal_layer, "Password") || find_label(modal_layer, LV_SYMBOL_EYE_OPEN) ||
+      find_label(modal_layer, "Next") ||
       !capture_scene(port, "wifi-open-network")) {
     std::fputs("Wi-Fi open network editor did not open without a password field.\n", stderr);
     return false;
@@ -740,11 +758,12 @@ bool verify(lv_coord_t width, lv_coord_t height) {
       return false;
     }
     hmi::platform::windows::VirtualStorageAccess card(fixture.path);
+    hmi::storage::StorageAccessController storage_access(card);
     hmi::platform::windows::time::VirtualTimeSyncPorts time;
     auto time_ports = time.ports();
     time_ports.rtc = {};
     hmi::samples::suite::SampleSuiteApp app;
-    if (!app.begin({"windows", settings.port(), &wifi, verify_wifi_submission, &card, &time_ports,
+    if (!app.begin({"windows", settings.port(), &wifi, verify_wifi_submission, &storage_access, &time_ports,
                     settings.clip_playback_port()}) ||
         !find_label(screen, "Sample Dashboard") ||
         lv_disp_get_hor_res(nullptr) != width || lv_disp_get_ver_res(nullptr) != height ||

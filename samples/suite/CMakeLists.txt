@@ -4,15 +4,19 @@ add_test(NAME hmi_sample_suite_basic_interaction COMMAND hmi_sample_suite_basic_
 set_tests_properties(hmi_sample_suite_basic_interaction PROPERTIES
   ENVIRONMENT "SDL_VIDEODRIVER=dummy;SDL_AUDIODRIVER=dummy")
 
-function(add_suite_module_test name source)
+function(add_suite_test name source)
   add_executable(${name} "${PROJECT_SOURCE_DIR}/${source}")
-  target_link_libraries(${name} PRIVATE hmi_selected_app)
   if(MSVC)
     target_compile_options(${name} PRIVATE /UNDEBUG)
   else()
     target_compile_options(${name} PRIVATE -UNDEBUG)
   endif()
   add_test(NAME ${name} COMMAND ${name})
+endfunction()
+
+function(add_suite_module_test name source)
+  add_suite_test(${name} "${source}")
+  target_link_libraries(${name} PRIVATE hmi_selected_app)
 endfunction()
 
 foreach(test utf8 editor hangul_composer input_model keyboard_layout)
@@ -26,6 +30,8 @@ target_sources(hmi_wifi_sta_registration PRIVATE
 target_include_directories(hmi_wifi_sta_registration PRIVATE "${PROJECT_SOURCE_DIR}/platform/windows")
 
 add_suite_module_test(hmi_date_time modules/time/tests/date_time_test.cpp)
+add_subdirectory("${PROJECT_SOURCE_DIR}/modules/ui/tests"
+  "${CMAKE_CURRENT_BINARY_DIR}/ui-module-tests")
 add_suite_module_test(hmi_rx8025t_calendar boards/jc8012p4a1/tests/rx8025t_calendar_test.cpp)
 add_suite_module_test(hmi_msc_sector_transfer boards/jc8012p4a1/tests/msc_sector_transfer_test.cpp)
 add_suite_module_test(hmi_time_sync_controller modules/time/tests/time_sync_controller_test.cpp)
@@ -34,6 +40,8 @@ target_sources(hmi_virtual_time_sync_ports PRIVATE
   "${PROJECT_SOURCE_DIR}/platform/windows/time/virtual_time_sync_ports.cpp")
 target_include_directories(hmi_virtual_time_sync_ports PRIVATE "${PROJECT_SOURCE_DIR}/platform/windows")
 add_suite_module_test(hmi_wav_stream modules/storage/tests/wav_stream_test.cpp)
+add_suite_module_test(hmi_storage_access modules/storage/tests/storage_access_controller_test.cpp)
+target_include_directories(hmi_storage_access PRIVATE "${PROJECT_SOURCE_DIR}/platform/windows")
 add_suite_module_test(hmi_screen_power modules/power/tests/screen_power_controller_test.cpp)
 add_suite_module_test(hmi_power_saving_state samples/suite/pages/power_saving/tests/power_saving_state_test.cpp)
 add_suite_module_test(hmi_screen_wake samples/suite/tests/screen_power_wake_test.cpp)
@@ -52,13 +60,26 @@ target_link_libraries(hmi_camera_gallery_interaction PRIVATE hmi_windows_lvgl)
 set_tests_properties(hmi_camera_gallery_interaction PROPERTIES
   ENVIRONMENT "SDL_VIDEODRIVER=dummy;SDL_AUDIODRIVER=dummy")
 
+set(connectivity_sources ${HMI_MODULE_SOURCES})
+list(FILTER connectivity_sources INCLUDE REGEX "/modules/connectivity/src/")
+add_library(hmi_connectivity_test_support STATIC
+  ${connectivity_sources}
+  "${PROJECT_SOURCE_DIR}/platform/windows/connectivity/virtual_wifi_sta.cpp"
+  "${PROJECT_SOURCE_DIR}/platform/windows/connectivity/virtual_wifi_ap.cpp")
+target_compile_features(hmi_connectivity_test_support PUBLIC cxx_std_17)
+target_include_directories(hmi_connectivity_test_support PUBLIC
+  "${PROJECT_SOURCE_DIR}/modules/connectivity/include"
+  "${PROJECT_SOURCE_DIR}/platform/windows")
+
 foreach(test wifi_ap_runtime wifi_ap_web_controller)
-  add_suite_module_test(hmi_${test} modules/connectivity/tests/${test}_test.cpp)
-  target_sources(hmi_${test} PRIVATE
-    "${PROJECT_SOURCE_DIR}/platform/windows/connectivity/virtual_wifi_sta.cpp"
-    "${PROJECT_SOURCE_DIR}/platform/windows/connectivity/virtual_wifi_ap.cpp")
-  target_include_directories(hmi_${test} PRIVATE "${PROJECT_SOURCE_DIR}/platform/windows")
+  add_suite_test(hmi_${test} modules/connectivity/tests/${test}_test.cpp)
+  target_link_libraries(hmi_${test} PRIVATE hmi_connectivity_test_support)
 endforeach()
+add_suite_test(hmi_wifi_ap_web_switches samples/suite/pages/wifi_ap_web/tests/switch_web_application_test.cpp)
+target_sources(hmi_wifi_ap_web_switches PRIVATE pages/wifi_ap_web/switch_web_application.cpp)
+target_include_directories(hmi_wifi_ap_web_switches PRIVATE "${CMAKE_CURRENT_SOURCE_DIR}")
+target_link_libraries(hmi_wifi_ap_web_switches PRIVATE hmi_connectivity_test_support)
+
 add_suite_module_test(hmi_wifi_ap_web_qr samples/suite/pages/wifi_ap_web/tests/wifi_ap_web_qr_test.cpp)
 add_suite_module_test(hmi_wifi_ap_web_interaction samples/suite/pages/wifi_ap_web/tests/wifi_ap_web_interaction_test.cpp)
 target_link_libraries(hmi_wifi_ap_web_interaction PRIVATE hmi_windows_lvgl)

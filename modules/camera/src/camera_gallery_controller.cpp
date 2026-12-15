@@ -74,9 +74,10 @@ void CameraGalleryController::stop() noexcept {
   snapshot_.session = CameraSession::idle;
   snapshot_.camera_error = CameraError::none;
   snapshot_.last_saved_id = 0U;
-  // 다음 진입에서는 새 카드 확인 결과를 받은 뒤에만 첫 목록을 요청한다.
-  snapshot_.storage_ready = false;
-  if (storage_ && !storage_locked_) snapshot_.storage_error = GalleryError::not_ready;
+  // 매체는 페이지와 별도 수명으로 갱신된다. 다음 진입은 호스트가 확인한 상태를 쓴다.
+  if (storage_ && !storage_locked_) {
+    snapshot_.storage_error = snapshot_.storage_ready ? GalleryError::none : GalleryError::not_ready;
+  }
   clear_page();
 }
 

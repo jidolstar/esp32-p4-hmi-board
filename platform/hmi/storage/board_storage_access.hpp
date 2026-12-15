@@ -36,8 +36,12 @@ class BoardStorageAccess final : public storage::StorageAccessPort {
  private:
   static void worker_entry(void *context);
   void worker() noexcept;
-  void stream_wav() noexcept;
-  storage::StorageSnapshot run(storage::StorageOperation operation) noexcept;
+  void stream_wav(storage::StorageSnapshot& current) noexcept;
+  storage::StorageSnapshot run(storage::StorageOperation operation,
+                               std::uint64_t& mounted_id) noexcept;
+  void observe_media(storage::StorageSnapshot& current, std::uint64_t id,
+                     bool rescan = false) noexcept;
+  void publish_busy(storage::StorageSnapshot current) noexcept;
   void publish(storage::StorageSnapshot snapshot) noexcept;
 #if HMI_SD_WIFI_PROBE
   void run_probe(bool matrix) noexcept;
@@ -47,6 +51,8 @@ class BoardStorageAccess final : public storage::StorageAccessPort {
   TaskHandle_t task_ = nullptr;
   mutable portMUX_TYPE snapshot_lock_ = portMUX_INITIALIZER_UNLOCKED;
   storage::StorageSnapshot snapshot_{};
+  // FAT에 접근하는 작업 태스크만 마지막으로 확인한 카드 식별자를 소유한다.
+  std::uint64_t media_id_ = 0U;
   storage::WavStream wav_;
   std::atomic<bool> cancel_wav_{false};
   char wav_path_[128]{};

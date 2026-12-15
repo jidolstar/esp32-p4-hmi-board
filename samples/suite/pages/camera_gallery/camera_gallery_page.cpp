@@ -344,24 +344,16 @@ void CameraGalleryPage::update_media() noexcept {
   const auto access = context_.storage->snapshot();
   const bool worker_busy = access.result == StorageResult::busy;
   media_busy_ = worker_busy && !controller_->thumbnail_loading();
-  if (worker_busy) return;
-
-  if (refresh_requested_ && !access.usb_active) {
-    if (context_.storage->request(hmi::storage::StorageOperation::inspect)) {
-      refresh_requested_ = false;
-      refresh_in_flight_ = true;
-      media_busy_ = true;
-      return;
-    }
+  if (refresh_requested_ && !worker_busy && !access.usb_active) {
+    if (context_.storage->request(hmi::storage::StorageOperation::inspect)) media_busy_ = true;
     refresh_requested_ = false;
   }
 
-  const bool refreshed = std::exchange(refresh_in_flight_, false);
-  if (refreshed) ++media_generation_;
-  const bool ready = access.result == StorageResult::ready || access.result == StorageResult::verified;
-  const bool locked = access.usb_active;
-  controller_->update_storage({ready, locked, media_generation_});
-  if (refreshed || ready != media_ready_ || locked != media_locked_) {
+  const bool ready = access.owner() == hmi::storage::StorageOwner::hmi;
+  const bool locked = access.owner() == hmi::storage::StorageOwner::usb_msc;
+  if (access.media_generation != media_generation_ || ready != media_ready_ || locked != media_locked_) {
+    hide_confirmation();
+    media_generation_ = access.media_generation;
     for (auto& thumbnail : thumbnails_) thumbnail.id = 0U;
     next_thumbnail_ = 0;
     capture_thumbnail_pending_ = false;
@@ -376,7 +368,7 @@ void CameraGalleryPage::render() noexcept {
   unavailable.camera_error = CameraError::unsupported;
   if (controller_) {
     update_media();
-    if (controller_->snapshot().session == CameraSession::idle &&
+    if (!media_busy_ && controller_->snapshot().session == CameraSession::idle &&
         controller_->snapshot().storage_error != GalleryError::pc_owner) controller_->start();
     controller_->poll(on_capture_frame, this, on_thumbnail);
   }

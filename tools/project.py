@@ -42,6 +42,7 @@ def make_parser() -> argparse.ArgumentParser:
     )
     prepare_parser.add_argument("--host", required=True, choices=("windows", "hmi"))
     prepare_parser.add_argument("--profile", required=True)
+    prepare_parser.add_argument("--board", help="expected HMI board ID")
 
     check_parser = subparsers.add_parser("check", help="validate generated inputs")
     check_parser.add_argument("--scope", choices=("isolation",))
@@ -53,14 +54,18 @@ def make_parser() -> argparse.ArgumentParser:
     )
     build_parser.add_argument("--host", required=True, choices=("windows", "hmi"))
     build_parser.add_argument("--profile", required=True)
+    build_parser.add_argument("--board", help="expected HMI board ID")
 
     upload_parser = subparsers.add_parser("upload", help="build and upload an HMI profile")
     upload_parser.add_argument("--profile", required=True)
+    upload_parser.add_argument("--board", help="expected HMI board ID")
     upload_parser.add_argument("--port", required=True, help="serial port connected to the HMI")
 
     run_parser = subparsers.add_parser("run", help="build and run a Windows profile")
     run_parser.add_argument("--host", required=True, choices=("windows", "hmi"))
     run_parser.add_argument("--profile", required=True)
+    run_parser.add_argument("--board", choices=("jc1060p470c", "jc8012p4a1"),
+                            help="Windows display target (default: jc8012p4a1)")
     return parser
 
 
@@ -69,6 +74,16 @@ def main(argv: list[str] | None = None) -> int:
     try:
         root = repository_root()
         registry = load_registry(root)
+        if args.command in ("prepare", "build", "upload") and args.board is not None:
+            if getattr(args, "host", "hmi") != "hmi":
+                parser = make_parser()
+                parser.error("use 'run --host windows --board' to select a Windows display")
+            hmi = registry.get(args.profile).data["hosts"].get("hmi", {})
+            if not hmi.get("enabled") or hmi.get("board") != args.board:
+                raise ManifestError(
+                    "unsupported-profile-board", "--board",
+                    f"profile '{args.profile}' does not enable HMI board '{args.board}'",
+                )
         if args.command == "list":
             return list_profiles(registry)
         if args.command == "doctor":
@@ -88,7 +103,7 @@ def main(argv: list[str] | None = None) -> int:
         if args.command == "upload":
             return upload_profile(root, registry, args.profile, args.port)
         if args.command == "run":
-            return run_profile(root, registry, args.host, args.profile)
+            return run_profile(root, registry, args.host, args.profile, args.board)
     except (ManifestError, GenerationError) as error:
         print(f"error: {error}", file=sys.stderr)
         return 2

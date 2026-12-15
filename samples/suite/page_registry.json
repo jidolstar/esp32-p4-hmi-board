@@ -129,12 +129,12 @@
         "type": "hmi::samples::suite::WifiApWebPage"
       },
       "sources": {
-        "common": ["pages/wifi_ap_web/wifi_ap_web_page.cpp", "pages/wifi_ap_web/wifi_ap_web_qr.cpp"],
+        "common": ["pages/wifi_ap_web/wifi_ap_web_page.cpp", "pages/wifi_ap_web/wifi_ap_web_qr.cpp", "pages/wifi_ap_web/switch_web_application.cpp"],
         "windows": [],
         "hmi": []
       },
       "capabilities": [],
-      "verification": ["hmi_wifi_ap_runtime", "hmi_wifi_ap_web_controller", "hmi_wifi_ap_web_qr", "hmi_wifi_ap_web_interaction", "hmi_wifi_ap_web_interaction_1024"],
+      "verification": ["hmi_wifi_ap_runtime", "hmi_wifi_ap_web_controller", "hmi_wifi_ap_web_switches", "hmi_wifi_ap_web_qr", "hmi_wifi_ap_web_interaction", "hmi_wifi_ap_web_interaction_1024"],
       "data_key": "wifi_ap_web",
       "section": "settings"
     },
@@ -174,7 +174,7 @@
         "hmi": []
       },
       "capabilities": [],
-      "verification": ["hmi_sample_suite_basic_interaction", "hmi_date_time", "hmi_time_sync_controller"],
+      "verification": ["hmi_sample_suite_basic_interaction", "hmi_date_time", "hmi_date_time_view", "hmi_time_sync_controller"],
       "data_key": "date_time",
       "section": "settings"
     },

@@ -12,9 +12,11 @@
 #include "hmi/camera/camera_gallery_controller.hpp"
 #if HMI_PROFILE_HAS_STORAGE
 #include "camera/board_gallery_storage.hpp"
+#include "hmi/camera/gallery_media_sync.hpp"
 #endif
 #endif
 #if HMI_PROFILE_HAS_STORAGE
+#include "hmi/storage/storage_access_controller.hpp"
 #include "storage/board_storage_access.hpp"
 #endif
 #if HMI_PROFILE_HAS_TIME
@@ -41,6 +43,10 @@ hmi::ui::ScreenWakeGuard wake_guard;
 #endif
 #if HMI_PROFILE_HAS_STORAGE
 hmi::platform::embedded::BoardStorageAccess storage(board);
+hmi::storage::StorageAccessController storage_access(storage);
+#endif
+#if HMI_PROFILE_HAS_STORAGE && HMI_PROFILE_HAS_CAMERA
+hmi::camera::CameraGalleryController* gallery_controller = nullptr;
 #endif
 hmi::platform::embedded::LevelSettingsAdapter settings(board, hmi::profiles::generated::kSelectedNvsNamespace);
 #if HMI_PROFILE_HAS_CONNECTIVITY
@@ -136,7 +142,7 @@ void setup() {
   const bool board_ready = board.begin();
 #if HMI_PROFILE_HAS_STORAGE
   const bool storage_ready = board_ready && storage.begin();
-  if (board_ready) context.storage = &storage;
+  if (board_ready) context.storage = &storage_access;
 #endif
 #if HMI_PROFILE_HAS_POWER
   if (board_ready && wake_guard.create()) {
@@ -168,6 +174,7 @@ void setup() {
         static hmi::platform::embedded::BoardGalleryStorage gallery(
             storage, board.storage(), hmi::profiles::generated::kSelectedAssetStorageRoot);
         static hmi::camera::CameraGalleryController camera_gallery(preview, gallery);
+        gallery_controller = &camera_gallery;
         context.camera_controller = &camera_gallery;
       }
 #endif
@@ -190,6 +197,11 @@ void setup() {
   }
   Serial.println("[sd-probe] UART: d=normal x3, m=matrix x2, ?=help");
 #endif
+#if HMI_PROFILE_HAS_CAMERA && HMI_PROFILE_HAS_STORAGE
+  if (gallery_controller) {
+    hmi::camera::sync_gallery_media(*gallery_controller, storage_access.snapshot());
+  }
+#endif
   running = board_ready && app.begin(context);
   Serial.printf("[hmi] %s %s\n", hmi::profiles::generated::kSelectedProfileId,
                 running ? "ready" : "startup failed");
@@ -203,6 +215,11 @@ void loop() {
 #if HMI_PROFILE_HAS_CONNECTIVITY
     if (ap_control) {
       ap_control->tick(lv_tick_get());
+    }
+#endif
+#if HMI_PROFILE_HAS_CAMERA && HMI_PROFILE_HAS_STORAGE
+    if (gallery_controller) {
+      hmi::camera::sync_gallery_media(*gallery_controller, storage_access.snapshot());
     }
 #endif
     board.tick();

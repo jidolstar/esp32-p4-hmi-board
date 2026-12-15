@@ -2,7 +2,7 @@
 
 JC8012P4A1 보드와 Windows 시뮬레이터에서 같은 LVGL 샘플을 실행합니다. Dashboard에서 `Basic`, `UI Basics`, `Text Input`, `Display & Audio`를 열 수 있습니다. 상단 버튼으로 화면 언어를 바꾸고, `Text Input`의 가상 키보드에서 입력 언어를 별도로 선택합니다.
 
-[하드웨어 참고자료](_doc/README.md) · [첫 샘플 이식 계획](_plan/2026-12/20261208_001_Jc8012p4a1SampleBootstrap.md)
+[하드웨어 참고자료](_doc/README.md) · [첫 샘플 이식 계획](_plan/2026-12/20261208_001_Jc8012p4a1SampleBootstrap.md) · [7인치·10.1인치 통합 계획](_plan/2026-12/20261215_002_DualBoardBuild.md)
 
 ## Windows에서 실행
 
@@ -15,20 +15,40 @@ JC8012P4A1 보드와 Windows 시뮬레이터에서 같은 LVGL 샘플을 실행�
 .\tools\project.bat check --host windows --profile sample-suite
 ```
 
-Windows 실행 파일에 `--screenshot <경로.bmp>`를 전달하면 1280×800 시작 화면을 저장할 수 있습니다.
+`samples_run_windows.bat`는 10.1인치 JC8012P4A1 화면(1280×800)을 엽니다. 같은 `sample-suite` 실행 파일을 7인치 JC1060P470C 화면(1024×600)으로 열려면 아래 명령을 실행합니다. 창 제목에서 선택한 보드를 확인할 수 있습니다.
+
+```powershell
+.\tools\project.bat run --host windows --profile sample-suite --board jc1060p470c
+```
+
+Windows 실행 파일에 `--board jc1060p470c --screenshot <경로.bmp>`를 전달하면 7인치 시작 화면을 저장할 수 있습니다. `--board jc8012p4a1`을 선택하면 10.1인치 시작 화면을 저장합니다. Windows에서 보드 ID는 화면 크기를 선택합니다. 가상 서비스와 **인터페이스 정보** 페이지는 현재 JC8012P4A1 V3 샘플 구성을 사용합니다. 실기기 빌드에는 현재 JC8012P4A1 V3가 등록되어 있습니다.
 
 ## 10.1인치 보드용 펌웨어 빌드
 
-PlatformIO Core를 준비하고 `samples_build_hmi.bat`를 실행합니다. Windows에서 Git이 PATH에 없으면 배치가 프로젝트 로컬 MinGit을 사용하고, 캐시가 비어 있으면 첫 빌드 때 준비합니다. 생성되는 펌웨어는 `.pio/build/hmi/sample-suite/hmi-sample-suite/firmware.bin`입니다. 설치 중 `WindowsLongPathError`가 발생하면 그 PowerShell 세션에서 짧은 PlatformIO 캐시 경로를 지정하고 다시 빌드합니다.
+PlatformIO 확장에 포함된 Core 또는 별도로 설치한 Core로 `samples_build_hmi.bat`를 실행합니다. Windows에서 Git이 PATH에 없으면 배치가 프로젝트 로컬 MinGit을 사용하고, 캐시가 비어 있으면 첫 빌드 때 준비합니다. VS Code와 BAT는 `hmi-jc8012p4a1-sample-suite` 환경과 `.pio/build/hmi/hmi-jc8012p4a1-sample-suite/firmware.bin` 출력 경로를 함께 사용합니다. 설치 중 `WindowsLongPathError`가 발생하면 그 PowerShell 세션에서 짧은 PlatformIO 캐시 경로를 지정하고 다시 빌드합니다.
 
 ```powershell
 $env:PLATFORMIO_CACHE_DIR = 'C:/p4-pio-cache'
 .\samples_build_hmi.bat
 ```
 
-### 실기기에서 실행
+### VS Code PlatformIO에서 업로드
 
-장치 관리자에서 P4의 CH340 시리얼 COM 포트를 확인합니다. 현재 펌웨어는 ROM 로그에 `esp32p4-eco7`이 표시되는 JC8012P4A1 V3 보드용입니다. PlatformIO의 `esp32-p4_r3` 환경이 생산 칩용 부트로더와 SDK를 선택하며, 앱은 V3 패널 초기화 설정을 사용합니다.
+앱은 프로필로, 업로드 대상은 **보드 ID가 포함된 PlatformIO 환경**으로 고릅니다. `hmi-jc8012p4a1-sample-suite`는 10.1인치 JC8012P4A1에서 `sample-suite`를 실행하는 환경입니다.
+
+1. 새 체크아웃에서는 저장소 루트에서 `.\jc8012p4a1_prepare_vscode.bat`를 실행하고 이 폴더를 VS Code로 엽니다. `profile.json`, `page_registry.json` 등 빌드 입력 선택이 바뀌면 BAT를 다시 실행합니다. 환경 목록 갱신이 필요하면 **Developer: Reload Window**를 실행합니다.
+2. PlatformIO **Project Tasks**에서 `hmi-jc8012p4a1-sample-suite` 아래 **Build** 또는 **Upload**를 선택합니다. 하단 환경 선택기가 표시되면 같은 이름을 선택하고 툴바의 **Upload** 화살표를 사용할 수 있습니다. 기존 창에서 `env:hmi-sample-suite`가 남아 있으면 하단 환경 이름을 눌러 새 이름을 선택합니다. [PlatformIO VS Code 가이드](https://docs.piolabs.com/guides/ide/vscode#platformio-toolbar)
+3. 여러 장치가 연결된 PC에서는 아래처럼 `.pio/ports.ini`에 실제 보드의 COM 포트를 지정합니다. `COM13`은 예시입니다. 이 파일은 PC별 설정이고 Git에서 제외됩니다. 환경 이름은 펌웨어 대상을 고르고 `upload_port`는 전송 포트를 고릅니다. [PlatformIO 포트 설정](https://docs.piolabs.com/reference/platformio-ini/env/upload-port)
+
+```ini
+[env:hmi-jc8012p4a1-sample-suite]
+upload_port = COM13
+monitor_port = COM13
+```
+
+### BAT로 업로드 및 실기기 확인
+
+장치 관리자에서 P4의 CH340 시리얼 COM 포트를 확인합니다. 현재 펌웨어는 ROM 로그에 `esp32p4-eco7`이 표시되는 JC8012P4A1 V3 보드용입니다. PlatformIO의 `esp32-p4_r3` 보드 설정이 생산 칩용 부트로더와 SDK를 선택하며, 앱은 V3 패널 초기화 설정을 사용합니다.
 
 시리얼 모니터가 열려 있으면 먼저 닫습니다. 아래 예시의 `COM13`에 보드가 연결되어 있으면 그대로 실행합니다. 배치는 필요한 소스를 빌드하고 선택한 포트로 펌웨어를 업로드합니다. 업로드가 성공하면 보드가 재시작해 샘플 화면을 엽니다.
 

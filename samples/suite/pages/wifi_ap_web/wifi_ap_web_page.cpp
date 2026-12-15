@@ -107,11 +107,11 @@ bool WifiApWebPage::mount(lv_obj_t* parent, const PageContext& context) {
       context.ap_control == nullptr) {
     return false;
   }
-  controller_ = context.ap_control;
-  if (!controller_->set_web_bundle(wifi_ap_web::generated::kBundle,
-                                   wifi_ap_web::generated::kBundleSize)) {
+  if (!context.ap_control->bind_application(switches_, wifi_ap_web::generated::kBundle,
+                                             wifi_ap_web::generated::kBundleSize)) {
     return false;
   }
+  controller_ = context.ap_control;
   context_ = context;
   hmi::ui::UiTheme& theme = *context_.theme;
 
@@ -187,7 +187,7 @@ bool WifiApWebPage::rebuild_body() noexcept {
   message_label_ = nullptr;
   qr_ = nullptr;
   for (std::size_t index = 0U;
-       index < hmi::connectivity::kWifiApWebSwitchCount; ++index) {
+       index < wifi_ap_web::kSwitchCount; ++index) {
     switch_cards_[index] = nullptr;
     switch_value_labels_[index] = nullptr;
   }
@@ -418,7 +418,7 @@ bool WifiApWebPage::build_active(const VisualState state) noexcept {
       generated::TextId::wifi_ap_switch_four,
   };
   for (std::size_t index = 0U;
-       index < hmi::connectivity::kWifiApWebSwitchCount; ++index) {
+       index < wifi_ap_web::kSwitchCount; ++index) {
     lv_obj_t* card = lv_obj_create(grid);
     if (card == nullptr) {
       return false;
@@ -486,9 +486,9 @@ void WifiApWebPage::update_switches() noexcept {
   if (controller_ == nullptr || context_.theme == nullptr) {
     return;
   }
-  const auto snapshot = controller_->snapshot();
+  const auto snapshot = switches_.snapshot();
   for (std::size_t index = 0U;
-       index < hmi::connectivity::kWifiApWebSwitchCount; ++index) {
+       index < wifi_ap_web::kSwitchCount; ++index) {
     if (switch_cards_[index] == nullptr ||
         switch_value_labels_[index] == nullptr) {
       continue;
@@ -582,14 +582,15 @@ void WifiApWebPage::handle_switch(lv_event_t* event) {
   }
   auto* self = static_cast<WifiApWebPage*>(lv_event_get_user_data(event));
   lv_obj_t* target = lv_event_get_target(event);
-  const auto snapshot = self->controller_->snapshot();
+  const auto snapshot = self->switches_.snapshot();
+  const bool ready = self->controller_->snapshot().runtime.state ==
+                     hmi::connectivity::WifiApRuntimeState::ready;
   for (std::size_t index = 0U;
-       index < hmi::connectivity::kWifiApWebSwitchCount; ++index) {
+       index < wifi_ap_web::kSwitchCount; ++index) {
     if (self->switch_cards_[index] == target) {
-      const auto result = self->controller_->apply(
+      static_cast<void>(self->switches_.apply(
           {snapshot.revision, static_cast<std::uint8_t>(index + 1U),
-           !snapshot.switch_values[index]});
-      (void)result;
+           !snapshot.switch_values[index]}, ready));
       self->update_switches();
       return;
     }
@@ -665,19 +666,18 @@ void WifiApWebPage::destroy() noexcept {
   message_label_ = nullptr;
   qr_ = nullptr;
   for (std::size_t index = 0U;
-       index < hmi::connectivity::kWifiApWebSwitchCount; ++index) {
+       index < wifi_ap_web::kSwitchCount; ++index) {
     switch_cards_[index] = nullptr;
     switch_value_labels_[index] = nullptr;
   }
   visual_state_ = VisualState::invalid;
   context_ = {};
+  if (controller_ != nullptr) {
+    controller_->unbind_application(switches_, lv_tick_get());
+    controller_ = nullptr;
+  }
 }
 
-WifiApWebPage::~WifiApWebPage() {
-  if (controller_ != nullptr) {
-    controller_->shutdown(lv_tick_get());
-  }
-  destroy();
-}
+WifiApWebPage::~WifiApWebPage() { destroy(); }
 
 }  // namespace hmi::samples::suite

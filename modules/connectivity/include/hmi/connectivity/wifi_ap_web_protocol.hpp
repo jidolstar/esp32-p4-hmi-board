@@ -8,7 +8,6 @@ namespace hmi::connectivity {
 inline constexpr std::size_t kWifiApWebTokenHexBytes = 32U;
 inline constexpr std::size_t kWifiApWebMaximumFrameBytes = 256U;
 inline constexpr std::size_t kWifiApWebMaximumClients = 2U;
-inline constexpr std::size_t kWifiApWebCommandQueueCapacity = 8U;
 inline constexpr std::size_t kWifiApWebMaximumReplyBytes = 256U;
 
 enum class WifiApWebHttpRoute : std::uint8_t {

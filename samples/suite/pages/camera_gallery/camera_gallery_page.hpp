@@ -71,7 +71,6 @@ class CameraGalleryPage final : public SamplePage {
   bool media_locked_ = false;
   bool media_busy_ = false;
   bool refresh_requested_ = true;
-  bool refresh_in_flight_ = false;
   std::uint32_t media_generation_ = 0;
   lv_timer_t* timer_ = nullptr;
   lv_color_t* pixels_ = nullptr;
