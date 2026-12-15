@@ -22,3 +22,6 @@
 - [10.1인치 카메라·갤러리 이식](2026-12/20261211_002_CameraGalleryPort.md)
 - [샘플 검증 코드와 앱 공통 코드 분리](2026-12/20261215_001_SampleReuseBoundaries.md)
 - [7인치·10.1인치 공통 앱과 보드별 빌드](2026-12/20261215_002_DualBoardBuild.md)
+- [JC1060P470C 7인치 실기기용 sample-suite 통합](2026-12/20261215_003_Jc1060p470cSampleSuiteIntegration.md)
+- [JC1060P470C USB·SD 복구와 터치 응답 보강](2026-12/20261215_004_Jc1060p470cReliabilityFollowup.md)
+- [공통 포트 동작 계약 정리](2026-12/20261215_005_SharedPortContracts.md)

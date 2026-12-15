@@ -8,7 +8,7 @@
 
 7인치 `boards/jc1060p470c/`가 후속으로 이 저장소에 들어온다는 전제로 첫 샘플부터 설계한다. `sample-suite`의 앱·페이지·레지스트리는 한 벌로 유지한다. 현재 10.1인치 보드와 Windows에서 샘플 개발을 진행하고, 7인치 패키지가 들어오면 같은 샘플을 7인치 대상으로도 빌드·검증한다.
 
-- `main10` 작업 트리의 `samples/suite/page_registry.json`에는 `basic`, `ui-basics`, `text-input`, `display-audio`, `wifi`, `sd-storage`, `date-time`, `wav-sounds`가 등록돼 있다. V3 실기기 기본 구동과 `display-audio`, `wifi` 인수가 끝났다. `sd-storage`의 V3 읽기·쓰기와 고속 USB MSC 인식을 확인했다. SD 저장소 기본 인수와 WAV 재생·카드 재삽입·USB 공유 중 차단을 확인했다. USB MSC의 별도 인수 항목은 SD 저장소 계획에 기록한다. `date-time`은 V3에서 RTC 시각 복원과 인터넷 동기화를 확인했다.
+- `main10`의 `samples/suite/page_registry.json`에는 `basic`, `ui-basics`, `text-input`, `display-audio`, `wifi`, `sd-storage`, `date-time`, `wav-sounds`가 등록돼 있다. V3에서 기본 구동, 화면과 음량, Wi-Fi, SD 카드 읽기·쓰기, 내장 및 SD WAV 재생을 인수했다. USB MSC와 오프라인 시각의 남은 실기기 확인은 3단계에 기록한다.
 - 7인치판의 기준은 형제 프로젝트 `../esp32-p4-hmi-board-main/`의 `samples/suite/page_registry.json`, `samples/suite/profile.json`, `_plan/2026-11/20261108_001_PageByPageDevelopmentRoadmap.md`다. 가져오는 단위마다 원본 경로와 필요한 계약을 기록한다. 기존 10인치 검증 근거는 [첫 샘플 이식 계획](20261208_001_Jc8012p4a1SampleBootstrap.md)을 따른다.
 
 ## 2. 이식 범위와 역할
@@ -97,20 +97,27 @@
 
 ### 3단계 · 주변장치 샘플을 기능 경계별로 이식
 
-첫 샘플 `display-audio`는 Windows 검증과 HMI 빌드를 마쳤고 2026-12-09 사용자 실기기 확인과 완료 승인으로 마감했다. `wifi`는 2026-12-09 사용자가 모든 수동 검증 항목의 정상 동작과 인수 완료를 확인했다. [`wav-sounds`](20261210_002_WavSoundsPort.md)의 내장 음원과 SD WAV 재생을 인수했다. Board 기능 자체의 의존성은 Board 패키지 계획을 따른다. 샘플 페이지의 통합 검증에는 1단계 탐색 기반과 해당 Board 서비스가 필요하다. 2단계 입력·글꼴 작업은 이를 실제로 사용하는 페이지의 의존성으로 적용한다. 표의 우선순위는 샘플 연결 순서다.
+2026-12-09 사용자가 `display-audio`와 `wifi`의 실기기 인수를 완료했다. 샘플 통합에는 1단계 탐색 기반과 해당 Board 서비스가 필요하다. 2단계 입력·글꼴 작업은 이를 사용하는 페이지의 의존성으로 적용한다.
+
+| 구현한 페이지 | 인수 상태 |
+| --- | --- |
+| [`wav-sounds`](20261210_002_WavSoundsPort.md) | W1·W2 인수 완료. W3에 Wi-Fi 연결 중 SD WAV 재생, Dashboard 복귀 후 SD 검사, 누락·손상 파일 안내의 V3 회귀 확인이 남았다. |
+| [`sd-storage`](20261209_004_SdStoragePort.md) | S1 인수 완료. S2 USB MSC는 V3의 Windows 장치 인식까지 확인했다. 파일 복사·읽기, 안전 제거 후 HMI 반환, 케이블 분리 후 재공유 검증이 남았다. |
+| [`date-time`](20261210_001_DateTimePort.md) | T1 완료. T2는 V3에서 네트워크 시각 동기화를 확인했다. 오프라인 수동 설정과 Dashboard 왕복 후 시각 진행을 확인한다. T3는 오프라인 RTC 출처 표시를 확인했다. CR1220 장착·제거에 따른 전원 차단 후 동작을 확인한다. |
+
+2026-12-10 위 세 기능이 포함된 `sample-suite`의 Windows 재빌드 및 CTest 16개, V3 HMI 컴파일, Windows/HMI 입력 격리 검사가 통과했다.
+
+[`wifi-ap-web`](20261210_003_WifiApWebPort.md)은 V3 인수를 완료했고 후속 회귀 확인이 남았다. [`interfaces-info`](20261210_004_InterfacesInfoPort.md)는 구현과 로컬 검증을 완료했고 V3 인수가 남았다.
+
+#### 다음 개발 순서
 
 | 우선순위 | 기존 Page ID | 이식 의존성과 완료 근거 |
 | --- | --- | --- |
-| 1 | [`display-audio`](20261209_002_DisplayAudioPort.md) | PWM 백라이트, 밝기·음량 저장, 스피커가 장착된 보드용 ES8311 미리 듣기를 이식한다. 실기기에서 밝기 범위, 음소거, 재부팅 후 복원을 확인한다. |
-| 2 | [`wifi`](20261209_003_WifiStationPort.md) | 공통 STA 상태와 Windows 가상 어댑터를 재사용하고 실제 ESP32-P4↔C6 통신을 검증한다. 검색, 연결, 인증 실패 후 재입력을 확인한다. |
-| 3 | [`sd-storage`](20261209_004_SdStoragePort.md), [`wav-sounds`](20261210_002_WavSoundsPort.md) | SD 읽기·복구와 USB MSC 소유권 전환을 확인한다. 내장 WAV는 검증한 오디오 경로를 재사용하고, SD WAV는 저장소 실기기 인수 뒤 연결한다. |
-| 4 | [`date-time`](20261210_001_DateTimePort.md), `wifi-ap-web`, `camera-gallery` | 각각 Wi-Fi/SNTP, AP+STA, 카메라·SD가 필요하다. `date-time`은 SD 카드 인수를 기다리는 동안 진행한다. 시간 동기화, AP 웹 조작, 촬영·저장 중 해당 페이지의 실기기 흐름을 확인한다. |
-| 후순위 | `interfaces-info`, `mqtt-data`, `power-saving`, `polylink`, `polylink2` | 실제 보드 인터페이스, 연결성, 백라이트·깨우기, 외부 서비스 계약을 확인한 뒤 별도 페이지 계획을 작성한다. |
-
-#### V3 카메라와 절전
-
-- [카메라와 사진](20261211_002_CameraGalleryPort.md)의 미리보기·촬영·갤러리 기능을 사용자 실기기에서 확인했다.
-- [절전](20261211_001_PowerSavingPort.md)의 화면 소등·터치 복귀, MCU light sleep, Wi-Fi 복원과 USB 공유 중 PC 접근 유지를 사용자 실기기에서 확인했다. 반복 시험과 전류 측정은 절전 계획에 남긴다.
+| 1 | [`camera-gallery`](20261211_002_CameraGalleryPort.md) | V3 카메라·사진 동작을 사용자가 확인했다. 상단 Back은 Dashboard로 이동한다. |
+| 2 | [`power-saving`](20261211_001_PowerSavingPort.md) | 10.1인치 구현과 로컬 검증이 완료됐다. V3에서 터치 깨우기, Wi-Fi 복귀, 활성 서비스 보호와 입력 전류를 인수한다. |
+| 3 | `mqtt-data` | Wi-Fi 연결을 재사용해 브로커 연결, 토픽 구독, 메시지 표시와 재연결을 검증한다. |
+| 4 | `polylink`, `polylink2` | MQTT 기반 환경 지표와 HTTPS 기반 사이트·포인트별 그래프를 각각 이식한다. |
+| 이후 | 7인치 Board 통합, `main` 앱 이식 | 7인치 공개 계약을 대조하고 동일한 샘플을 두 보드에서 빌드·검증한다. 검증한 계약을 제품 앱에서 재사용한다. |
 
 - 자동 검증은 각 페이지의 상태 테스트, Windows의 해당 어댑터 테스트, HMI 빌드와 생성 입력 격리 검사다. SD와 USB를 변경하는 페이지는 점유·해제·복구를 검사한다.
 - [ ] 이번 계획의 종료 기준은 선택해 이식한 각 페이지가 위 표의 실기기 동작을 통과하고, 사용한 보드 설정과 검증 결과가 기록되는 것이다.

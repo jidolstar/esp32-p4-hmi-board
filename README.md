@@ -1,6 +1,6 @@
-# ESP32-P4 10.1인치 HMI
+# ESP32-P4 7인치·10.1인치 HMI
 
-JC8012P4A1 보드와 Windows 시뮬레이터에서 같은 LVGL 샘플을 실행합니다. Dashboard에서 `Basic`, `UI Basics`, `Text Input`, `Display & Audio`를 열 수 있습니다. 상단 버튼으로 화면 언어를 바꾸고, `Text Input`의 가상 키보드에서 입력 언어를 별도로 선택합니다.
+7인치 JC1060P470C, 10.1인치 JC8012P4A1 V3와 Windows 시뮬레이터에서 같은 LVGL `sample-suite`를 실행합니다. Dashboard에서 `Basic`, `UI Basics`, `Text Input`, `Display & Audio`를 열 수 있습니다. 상단 버튼으로 화면 언어를 바꾸고, `Text Input`의 가상 키보드에서 입력 언어를 별도로 선택합니다.
 
 [하드웨어 참고자료](_doc/README.md) · [첫 샘플 이식 계획](_plan/2026-12/20261208_001_Jc8012p4a1SampleBootstrap.md) · [7인치·10.1인치 통합 계획](_plan/2026-12/20261215_002_DualBoardBuild.md)
 
@@ -21,11 +21,18 @@ JC8012P4A1 보드와 Windows 시뮬레이터에서 같은 LVGL 샘플을 실행�
 .\tools\project.bat run --host windows --profile sample-suite --board jc1060p470c
 ```
 
-Windows 실행 파일에 `--board jc1060p470c --screenshot <경로.bmp>`를 전달하면 7인치 시작 화면을 저장할 수 있습니다. `--board jc8012p4a1`을 선택하면 10.1인치 시작 화면을 저장합니다. Windows에서 보드 ID는 화면 크기를 선택합니다. 가상 서비스와 **인터페이스 정보** 페이지는 현재 JC8012P4A1 V3 샘플 구성을 사용합니다. 실기기 빌드에는 현재 JC8012P4A1 V3가 등록되어 있습니다.
+Windows 실행 파일에 `--board jc1060p470c --screenshot <경로.bmp>`를 전달하면 7인치 시작 화면을 저장할 수 있습니다. `--board jc8012p4a1`을 선택하면 10.1인치 시작 화면을 저장합니다. Windows의 보드 ID는 화면 크기와 **인터페이스 정보**의 안내 대상을 선택합니다.
 
-## 10.1인치 보드용 펌웨어 빌드
+## 실기기용 펌웨어 빌드
 
-PlatformIO 확장에 포함된 Core 또는 별도로 설치한 Core로 `samples_build_hmi.bat`를 실행합니다. Windows에서 Git이 PATH에 없으면 배치가 프로젝트 로컬 MinGit을 사용하고, 캐시가 비어 있으면 첫 빌드 때 준비합니다. VS Code와 BAT는 `hmi-jc8012p4a1-sample-suite` 환경과 `.pio/build/hmi/hmi-jc8012p4a1-sample-suite/firmware.bin` 출력 경로를 함께 사용합니다. 설치 중 `WindowsLongPathError`가 발생하면 그 PowerShell 세션에서 짧은 PlatformIO 캐시 경로를 지정하고 다시 빌드합니다.
+PlatformIO 확장에 포함된 Core 또는 별도로 설치한 Core를 사용합니다. 각 BAT와 VS Code가 같은 환경 및 `.pio/build/hmi/<환경 이름>/firmware.bin`을 사용합니다. 보드를 생략한 프로젝트 빌드는 10.1인치 환경을 선택합니다.
+
+| 보드 | PlatformIO 환경 | 빌드 BAT | 수동 업로드 BAT |
+| --- | --- | --- | --- |
+| 7인치 JC1060P470C | `hmi-jc1060p470c-sample-suite` | `jc1060p470c_build_hmi.bat` | `jc1060p470c_upload_hmi.bat COMx` |
+| 10.1인치 JC8012P4A1 V3 | `hmi-jc8012p4a1-sample-suite` | `samples_build_hmi.bat` | `samples_upload_hmi.bat COMx` |
+
+Windows에서 Git이 PATH에 없으면 배치가 프로젝트 로컬 MinGit을 준비합니다. 설치 중 `WindowsLongPathError`가 발생하면 그 PowerShell 세션에서 짧은 PlatformIO 캐시 경로를 지정하고 다시 빌드합니다.
 
 ```powershell
 $env:PLATFORMIO_CACHE_DIR = 'C:/p4-pio-cache'
@@ -34,19 +41,27 @@ $env:PLATFORMIO_CACHE_DIR = 'C:/p4-pio-cache'
 
 ### VS Code PlatformIO에서 업로드
 
-앱은 프로필로, 업로드 대상은 **보드 ID가 포함된 PlatformIO 환경**으로 고릅니다. `hmi-jc8012p4a1-sample-suite`는 10.1인치 JC8012P4A1에서 `sample-suite`를 실행하는 환경입니다.
+앱은 프로필로, 업로드 대상은 **보드 ID가 포함된 PlatformIO 환경**으로 고릅니다.
 
-1. 새 체크아웃에서는 저장소 루트에서 `.\jc8012p4a1_prepare_vscode.bat`를 실행하고 이 폴더를 VS Code로 엽니다. `profile.json`, `page_registry.json` 등 빌드 입력 선택이 바뀌면 BAT를 다시 실행합니다. 환경 목록 갱신이 필요하면 **Developer: Reload Window**를 실행합니다.
-2. PlatformIO **Project Tasks**에서 `hmi-jc8012p4a1-sample-suite` 아래 **Build** 또는 **Upload**를 선택합니다. 하단 환경 선택기가 표시되면 같은 이름을 선택하고 툴바의 **Upload** 화살표를 사용할 수 있습니다. 기존 창에서 `env:hmi-sample-suite`가 남아 있으면 하단 환경 이름을 눌러 새 이름을 선택합니다. [PlatformIO VS Code 가이드](https://docs.piolabs.com/guides/ide/vscode#platformio-toolbar)
-3. 여러 장치가 연결된 PC에서는 아래처럼 `.pio/ports.ini`에 실제 보드의 COM 포트를 지정합니다. `COM13`은 예시입니다. 이 파일은 PC별 설정이고 Git에서 제외됩니다. 환경 이름은 펌웨어 대상을 고르고 `upload_port`는 전송 포트를 고릅니다. [PlatformIO 포트 설정](https://docs.piolabs.com/reference/platformio-ini/env/upload-port)
+1. 새 체크아웃에서는 저장소 루트에서 `.\samples_prepare_vscode.bat`로 두 환경을 생성하고 이 폴더를 VS Code로 엽니다. `profile.json`, `page_registry.json` 등 빌드 입력 선택이 바뀌면 BAT를 다시 실행합니다. 환경 목록 갱신이 필요하면 **Developer: Reload Window**를 실행합니다.
+2. PlatformIO **Project Tasks**에서 위 표의 보드 환경 아래 **Build** 또는 **Upload**를 선택합니다. 하단 환경 선택기에서 같은 이름을 고르면 툴바의 **Upload** 화살표를 사용할 수 있습니다. [PlatformIO VS Code 가이드](https://docs.piolabs.com/guides/ide/vscode#platformio-toolbar)
+3. 여러 장치가 연결된 PC에서는 `.pio/ports.ini`에 각 환경의 실제 COM 포트를 지정합니다. 아래 COM 번호는 예시입니다. 파일은 PC별 설정이며 Git에서 제외됩니다. 환경 이름은 펌웨어 대상을 고르고 `upload_port`는 전송 포트를 고릅니다. [PlatformIO 포트 설정](https://docs.piolabs.com/reference/platformio-ini/env/upload-port)
 
 ```ini
+[env:hmi-jc1060p470c-sample-suite]
+upload_port = COM16
+monitor_port = COM16
+
 [env:hmi-jc8012p4a1-sample-suite]
 upload_port = COM13
 monitor_port = COM13
 ```
 
 ### BAT로 업로드 및 실기기 확인
+
+7인치는 장치 관리자에서 HMI의 USB CDC COM 포트를 확인한 뒤 `jc1060p470c_upload_hmi.bat`에 해당 포트를 전달합니다. 업로드 후 115200 모니터에서 `[hmi] sample-suite starting (JC1060P470C)`와 `[hmi] sample-suite ready`를 확인하고 1024×600 터치, SD 공유와 반환, 카메라, 오디오, 절전 복귀를 검사합니다. [두 실기기 인수 항목](_plan/2026-12/20261215_003_Jc1060p470cSampleSuiteIntegration.md#2-두-실기기-인수)
+
+아래 절차는 10.1인치 V3를 기준으로 합니다.
 
 장치 관리자에서 P4의 CH340 시리얼 COM 포트를 확인합니다. 현재 펌웨어는 ROM 로그에 `esp32p4-eco7`이 표시되는 JC8012P4A1 V3 보드용입니다. PlatformIO의 `esp32-p4_r3` 보드 설정이 생산 칩용 부트로더와 SDK를 선택하며, 앱은 V3 패널 초기화 설정을 사용합니다.
 
@@ -67,7 +82,7 @@ monitor_port = COM13
 
 ### 인터페이스 정보와 홈 화면 스크롤
 
-Dashboard에서 **인터페이스 정보**를 열면 JC8012P4A1 V3의 USB 포트, microSD, Wi-Fi, 확장 커넥터 등 각 인터페이스의 연결 위치와 용도를 확인할 수 있습니다. 목록에서 항목을 누르면 상세가 열립니다.
+Dashboard에서 **인터페이스 정보**를 열면 선택한 보드의 USB 포트, microSD, Wi-Fi, 확장 커넥터 등의 연결 위치와 용도를 확인할 수 있습니다. 목록에서 항목을 누르면 상세가 열립니다.
 
 V3 일반 펌웨어는 홈 화면의 카드 배치와 스타일을 유지합니다. 마지막 화면 제출 이후 세로 이동이 1~48px이고 함께 갱신할 다른 영역이 없으면, 이전 픽셀을 재사용하고 새로 드러난 부분과 스크롤바 주변을 다시 그립니다. 이동량이 더 크거나 목록 내용이 바뀌면 기존 갱신 경로를 사용하므로 빠르게 길게 밀 때 지연이 느껴질 수 있습니다.
 
@@ -99,4 +114,16 @@ Windows와 HMI는 같은 한·영 카탈로그와 내장 글꼴을 사용합니�
 
 ## 프로젝트 구조
 
-`samples/suite/`가 샘플과 화면 상태를, `profiles/`가 프로필 선택을, `hosts/`가 앱과 실행 환경의 조립을 담당합니다. Windows SDL 처리는 `platform/windows/`에 있습니다. JD9365, GSL3680 및 실기기 LVGL 포트는 `boards/jc8012p4a1/`의 공개 `Board` 뒤에서 관리합니다. [보드 드라이버 출처](boards/jc8012p4a1/internal/vendor/README.md)
+`samples/suite/`가 샘플과 화면 상태를, `profiles/`가 프로필 선택을, `hosts/`가 앱과 실행 환경의 조립을 담당합니다. Windows SDL 처리는 `platform/windows/`에 있습니다. 실기기 드라이버와 LVGL 포트는 `boards/jc1060p470c/`와 `boards/jc8012p4a1/`의 공개 `Board` 뒤에서 관리합니다. [10.1인치 드라이버 출처](boards/jc8012p4a1/internal/vendor/README.md)
+
+### 공통 포트의 동작 기준
+
+앱은 호스트가 전달한 포트로 요청하고 상태와 완료를 확인합니다. 보드 ID는 화면 크기나 장치 안내 데이터를 선택할 때 사용합니다.
+
+| 포트 | 앱에서 지킬 동작 기준 |
+| --- | --- |
+| [오디오](include/hmi/audio/clip_playback_port.hpp) | 재생 중에 일시정지하고, 일시정지 상태에서 재개합니다. 잘못된 PCM과 음량 0인 재생 요청은 기존 상태를 유지한 채 거절됩니다. PCM 원본은 재생 종료 또는 정지 성공까지 유지합니다. |
+| [SD·USB](modules/storage/include/hmi/storage/storage_access_port.hpp) | 작업이 진행 중이면 새 저장소 요청은 거절됩니다. HMI가 확인한 카드만 PC에 공유할 수 있고, PC 소유 중에는 HMI 파일 접근이 차단됩니다. 반환 후 재마운트에 실패하면 카드를 다시 확인할 수 있습니다. |
+| [카메라·갤러리](modules/camera/include/hmi/camera/camera_gallery_ports.hpp) | 0이 아닌 토큰으로 한 작업씩 요청합니다. 완료를 수거하거나 작업을 취소하면 다음 요청을 보낼 수 있습니다. 카메라를 정지하거나 다른 사진을 열기 전에 호출자가 가진 프레임을 반환합니다. |
+
+Windows 회귀 테스트와 두 보드의 빌드 결과, 실기기 확인 순서는 [공통 포트 검증 기록](_plan/2026-12/20261215_005_SharedPortContracts.md)에 정리했습니다.
