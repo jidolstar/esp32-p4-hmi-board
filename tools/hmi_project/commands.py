@@ -258,21 +258,14 @@ def check_profile(
     )
 
 
-def run_profile(
+def run_windows_profile(
     repository_root: Path,
     registry: ProfileRegistry,
-    host: str,
     profile_id: str,
     board_id: str | None = None,
 ) -> int:
-    if host != "windows":
-        raise ManifestError(
-            "unsupported-run-host",
-            "--host",
-            "HMI run/upload is intentionally manual; build the firmware and upload it yourself",
-        )
     build_result = build_profile(
-        repository_root, registry, host, profile_id, download_windows_tools=True
+        repository_root, registry, "windows", profile_id, download_windows_tools=True
     )
     if build_result != 0:
         return build_result

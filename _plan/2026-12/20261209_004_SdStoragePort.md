@@ -36,7 +36,7 @@
 
 ```powershell
 $env:PLATFORMIO_BUILD_SRC_FLAGS = '-DHMI_SD_WIFI_PROBE=1'
-.\samples_upload_hmi.bat COM13
+.\samples_run_hmi.bat --board jc8012p4a1 --port COM13
 Remove-Item Env:PLATFORMIO_BUILD_SRC_FLAGS
 ```
 

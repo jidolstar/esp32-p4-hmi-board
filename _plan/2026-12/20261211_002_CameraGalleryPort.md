@@ -51,7 +51,7 @@
 - **산출물과 범위** V3 센서 드라이버와 `Board::camera()`를 HMI 작업자에 연결한다. DMA가 완성한 프레임만 대여하며 반환 전 재사용하지 않는다. 취소·페이지 이탈·시작 실패 때 스트림과 콜백을 중지하고 모든 대여가 끝난 뒤 버퍼를 해제한다. 이후 `power-saving`이 카메라 사용 중 진입을 보류할 수 있도록 Board 내부에서 정확한 활성 상태를 유지한다.
 - **자동 검증** Windows build/check에서 7인치 프레임 대여 추적기의 반환·중지·재시작 사례를 확인하고 HMI build를 통과한다. 최대 두 프레임의 `stride × height × 2`에 디스플레이 프레임·JPEG·뷰어 버퍼의 동시 사용량을 더해 기록한다. 프레임은 task stack에 두지 않으며 PSRAM·DMA 요구조건과 실패 시 반환 순서를 점검한다.
 - **로컬 결과** Windows 빌드 및 CTest 28/28, HMI 빌드, 두 호스트 입력 격리, 카탈로그·폰트 검사에 통과했다. HMI 앱 체크섬·검증 해시와 병합 이미지 배치를 확인했다. RAM 114,268/327,680 B, Flash 3,108,294/6,553,600 B. 카메라 DMA 3,750,656 B, LCD 두 프레임 4,096,000 B, LVGL 그리기 두 버퍼 최대 819,200 B, 미리보기 복사본 최대 434,000 B를 합쳐 최대 9,099,856 B를 계획했다. JPEG·뷰어 비용과 실측 여유는 후속 단계에서 기록한다.
-- **실기기 이미지** `build/camera-preview-v3.bin`을 `0x0`에 적용하거나 일반 `./samples_upload_hmi.bat COM13`으로 올린다. `카메라와 사진`을 열어 첫 영상과 색·방향을 확인하고, Dashboard를 왕복해 다시 시작한다. `camera-preview`의 `first frame`, `started`, `stopped` 로그로 프레임 형식·정리 및 메모리 여유를 확인한다.
+- **실기기 이미지** `build/camera-preview-v3.bin`을 `0x0`에 적용하거나 일반 `./samples_run_hmi.bat --board jc8012p4a1 --port COM13`으로 올린다. `카메라와 사진`을 열어 첫 영상과 색·방향을 확인하고, Dashboard를 왕복해 다시 시작한다. `camera-preview`의 `first frame`, `started`, `stopped` 로그로 프레임 형식·정리 및 메모리 여유를 확인한다.
 - [x] Board 미리보기 어댑터, 프레임 수명 검사, HMI 및 Windows 빌드 결과를 기록했다.
 
 ### C3 · SD JPEG 저장·보기·삭제와 USB 소유권 전환

@@ -4,6 +4,7 @@
 from __future__ import annotations
 
 import argparse
+import subprocess
 import sys
 from pathlib import Path
 
@@ -14,11 +15,12 @@ from hmi_project.commands import (
     doctor,
     list_profiles,
     prepare,
-    run_profile,
+    run_windows_profile,
     upload_profile,
 )
 from hmi_project.generate import GenerationError
 from hmi_project.manifest import ManifestError, load_registry
+from hmi_project.samples_launcher import configure_samples, launch_samples
 from hmi_project.windows_tools import WindowsToolError
 
 
@@ -30,6 +32,7 @@ def make_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(description="Validate and inspect HMI build profiles.")
     subparsers = parser.add_subparsers(dest="command", required=True)
     subparsers.add_parser("list", help="validate and list registered profiles")
+    configure_samples(subparsers.add_parser("samples", help="open the sample-suite launch menus"))
 
     doctor_parser = subparsers.add_parser(
         "doctor", help="run read-only manifest and host tool checks"
@@ -56,22 +59,26 @@ def make_parser() -> argparse.ArgumentParser:
     build_parser.add_argument("--profile", required=True)
     build_parser.add_argument("--board", help="select HMI board ID")
 
-    upload_parser = subparsers.add_parser("upload", help="build and upload an HMI profile")
-    upload_parser.add_argument("--profile", required=True)
-    upload_parser.add_argument("--board", help="select HMI board ID")
-    upload_parser.add_argument("--port", required=True, help="serial port connected to the HMI")
-
-    run_parser = subparsers.add_parser("run", help="build and run a Windows profile")
+    run_parser = subparsers.add_parser("run", help="build and run a Windows or HMI profile")
     run_parser.add_argument("--host", required=True, choices=("windows", "hmi"))
     run_parser.add_argument("--profile", required=True)
     run_parser.add_argument("--board", choices=("jc1060p470c", "jc8012p4a1"),
-                            help="Windows display target (default: jc8012p4a1)")
+                            help="Windows display or HMI board (default: jc8012p4a1)")
+    run_parser.add_argument("--port", help="serial port required when running on HMI")
     return parser
 
 
 def main(argv: list[str] | None = None) -> int:
     args = make_parser().parse_args(argv)
     try:
+        if args.command == "samples":
+            if args.action == "fonts":
+                root = repository_root()
+                command = [str(root / "samples_generate_fonts.bat")]
+                if args.check:
+                    command.append("--check")
+                return subprocess.run(command, cwd=root, check=False).returncode
+            return launch_samples(args, main)
         root = repository_root()
         registry = load_registry(root)
         if args.command in ("prepare", "build") and args.host == "windows" and args.board is not None:
@@ -92,10 +99,14 @@ def main(argv: list[str] | None = None) -> int:
             )
         if args.command == "build":
             return build_profile(root, registry, args.host, args.profile, board_id=args.board)
-        if args.command == "upload":
-            return upload_profile(root, registry, args.profile, args.port, args.board)
         if args.command == "run":
-            return run_profile(root, registry, args.host, args.profile, args.board)
+            if args.host == "hmi":
+                if not args.port:
+                    make_parser().error("run --host hmi requires --port")
+                return upload_profile(root, registry, args.profile, args.port, args.board)
+            if args.port is not None:
+                make_parser().error("--port is only accepted with run --host hmi")
+            return run_windows_profile(root, registry, args.profile, args.board)
     except (ManifestError, GenerationError) as error:
         print(f"error: {error}", file=sys.stderr)
         return 2

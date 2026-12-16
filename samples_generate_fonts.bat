@@ -1,10 +1,19 @@
 @echo off
 setlocal
 pushd "%~dp0" || exit /b 1
+if "%~1"=="" call :show_commands
+if /i "%~1"=="--check" if "%~2"=="" call :show_commands --check
 call :generate %*
 set "RESULT=%ERRORLEVEL%"
 popd
 exit /b %RESULT%
+
+:show_commands
+echo Run either of these equivalent commands from the repository root:
+echo   .\samples_generate_fonts.bat %*
+echo   .\tools\project.bat samples fonts %*
+echo.
+exit /b 0
 
 :generate
 if not exist ".venv\Scripts\python.exe" (

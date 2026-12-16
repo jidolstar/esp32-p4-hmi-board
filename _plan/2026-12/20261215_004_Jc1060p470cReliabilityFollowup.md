@@ -50,7 +50,7 @@
 
 입력 주기의 효과를 비교하는 진단 빌드는 다른 보강을 동일하게 적용한다. `.pio/build/hmi-touch-baseline/hmi-jc1060p470c-sample-suite/`의 빌드는 30ms 기본 입력 주기로 동작하고, `.pio/build/hmi-touch-probe/hmi-jc1060p470c-sample-suite/`의 빌드는 10ms와 같은 순회의 갱신 예약을 사용한다. 두 이미지의 `firmware.bin`을 각각 적용해 USB CDC 115200에서 동일한 드래그의 `[7in-touch]` 로그를 비교한다. `frames`, `avg_submit_us`, `max_submit_us`는 해당 드래그 동안 실제 제출된 프레임 기준이며 `max_gap_us`는 연속 입력 읽기 간격의 최댓값이다. 측정 후에는 일반 펌웨어로 돌아간다.
 
-진단 이미지를 다시 만들 때는 별도의 PowerShell 세션에서 아래처럼 `PLATFORMIO_BUILD_DIR`과 `PLATFORMIO_BUILD_SRC_FLAGS`를 지정한다. 이 세션에서 1단계의 7인치 빌드 명령을 실행하면 해당 진단 이미지가 생성된다. 진단 이미지를 올릴 때는 사용자가 같은 세션에서 `jc1060p470c_upload_hmi.bat`에 실제 COM 포트를 전달한다. 일반 펌웨어로 돌아갈 때는 이 세션을 닫고 기존 업로드 절차를 사용한다. [PlatformIO 소스 플래그](https://docs.piolabs.com/reference/platformio-ini/env/build-src-flags)
+진단 이미지를 다시 만들 때는 별도의 PowerShell 세션에서 아래처럼 `PLATFORMIO_BUILD_DIR`과 `PLATFORMIO_BUILD_SRC_FLAGS`를 지정한다. 이 세션에서 1단계의 7인치 빌드 명령을 실행하면 해당 진단 이미지가 생성된다. 진단 이미지를 올릴 때는 사용자가 같은 세션에서 `./samples_run_hmi.bat --board jc1060p470c --port COMx`의 `COMx`에 실제 포트를 지정한다. 일반 펌웨어로 돌아갈 때는 이 세션을 닫고 기존 업로드 절차를 사용한다. [PlatformIO 소스 플래그](https://docs.piolabs.com/reference/platformio-ini/env/build-src-flags)
 
 | 진단 | `PLATFORMIO_BUILD_DIR` | `PLATFORMIO_BUILD_SRC_FLAGS` |
 | --- | --- | --- |

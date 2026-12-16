@@ -73,7 +73,7 @@ V3에서 회전 경로를 바꾼 뒤에도 스크롤이 느리고 잔상은 없�
 $env:PLATFORMIO_BUILD_SRC_FLAGS = '-DHMI_LCD_SCROLL_PROBE=1'
 $env:PLATFORMIO_BUILD_DIR = Join-Path (Get-Location).Path '.local/lcd-scroll-probe'
 try {
-  .\samples_upload_hmi.bat COM13
+  .\samples_run_hmi.bat --board jc8012p4a1 --port COM13
 } finally {
   Remove-Item Env:PLATFORMIO_BUILD_SRC_FLAGS, Env:PLATFORMIO_BUILD_DIR
 }
@@ -114,7 +114,7 @@ $env:PLATFORMIO_BUILD_SRC_FLAGS = if ($reuse) {
 $buildFolder = if ($reuse) { '.local/lcd-scroll-reuse' } else { '.local/lcd-scroll-probe' }
 $env:PLATFORMIO_BUILD_DIR = Join-Path (Get-Location).Path $buildFolder
 try {
-  .\samples_upload_hmi.bat COM13
+  .\samples_run_hmi.bat --board jc8012p4a1 --port COM13
 } finally {
   Remove-Item Env:PLATFORMIO_BUILD_SRC_FLAGS, Env:PLATFORMIO_BUILD_DIR
 }
@@ -141,7 +141,7 @@ try {
 - V3에서 확인한 48px 상한으로 실험을 종료했다. `platformio.ini`의 HMI 기본 빌드에 `HMI_LCD_SCROLL_REUSE=1`을 적용했다.
 - HMI `sample-suite` 일반 컴파일과 입력 격리 검사를 통과했다. 일반 펌웨어에 재사용 함수가 링크됐고 스크롤 계측 출력은 진단 빌드에서만 활성화된다.
 - 사용자가 일반 업로드 명령으로 V3에 설치하고 홈 화면 동작을 확인했다. 일부 스크롤은 여전히 느리게 느껴졌으며 추가 계측은 종료했다.
-- 시리얼 모니터를 닫고 저장소 루트에서 평소처럼 `./samples_upload_hmi.bat COM13`을 실행한다. `COM13`은 실제 CH340 포트로 바꾼다.
+- 시리얼 모니터를 닫고 저장소 루트에서 평소처럼 `./samples_run_hmi.bat --board jc8012p4a1 --port COM13`을 실행한다. `COM13`은 실제 CH340 포트로 바꾼다.
 
 ### 계측 결과를 반영한 PPA 및 그리기 버퍼 적용
 

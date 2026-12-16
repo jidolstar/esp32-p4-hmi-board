@@ -6,44 +6,53 @@
 
 ## Windows에서 실행
 
-루트의 `samples_run_windows.bat`를 실행합니다. 첫 실행에서는 `uv`가 프로젝트의 `.local/python/`에 Python 3.12를 준비하고 `.venv/`를 만듭니다. 이후 Windows 실행과 HMI 빌드는 모두 `.venv/Scripts/python.exe`로 프로젝트 명령을 실행합니다. 가상환경 활성화는 배치 실행에 필요하지 않습니다.
+루트의 `samples_run_windows.bat`를 더블클릭한 다음 `1`로 7인치(1024×600), `2`로 10.1인치(1280×800)를 선택하고 Enter를 누릅니다. `Q`를 입력하면 종료합니다. `samples_*.bat`는 `sample-suite` 전용입니다. 첫 실행에서는 `uv`가 프로젝트의 `.local/python/`에 Python 3.12를 준비하고 `.venv/`를 만듭니다. 이후 Windows 실행과 HMI 빌드는 모두 `.venv/Scripts/python.exe`로 프로젝트 명령을 실행합니다. 가상환경 활성화는 배치 실행에 필요하지 않습니다.
 
 새 PC에서는 `uv`를 먼저 설치합니다. 배치는 사용자 설치 경로인 `%USERPROFILE%\.local\bin`과 PATH에서 `uv.exe`를 찾습니다. Windows 첫 빌드에서는 CMake, Ninja, 컴파일러와 Git 중 필요한 도구를 프로젝트 로컬 캐시에 준비하고 LVGL과 SDL2를 가져옵니다. 창 닫기 또는 Esc로 종료합니다.
 
 ```powershell
-.\tools\project.bat build --host windows --profile sample-suite
+.\samples_build.bat --host windows
 .\tools\project.bat check --host windows --profile sample-suite
 ```
 
-`samples_run_windows.bat`는 10.1인치 JC8012P4A1 화면(1280×800)을 엽니다. 같은 `sample-suite` 실행 파일을 7인치 JC1060P470C 화면(1024×600)으로 열려면 아래 명령을 실행합니다. 창 제목에서 선택한 보드를 확인할 수 있습니다.
+메뉴에서 보드를 고르면 다음에 같은 보드를 바로 실행할 수 있는 명령이 표시됩니다. 자동 실행에서는 아래처럼 `--board` 옵션으로 보드를 지정합니다. 창 제목에서 선택한 보드를 확인할 수 있습니다.
 
 ```powershell
-.\tools\project.bat run --host windows --profile sample-suite --board jc1060p470c
+.\samples_run_windows.bat --board jc1060p470c
+.\samples_run_windows.bat --board jc8012p4a1
 ```
 
 Windows 실행 파일에 `--board jc1060p470c --screenshot <경로.bmp>`를 전달하면 7인치 시작 화면을 저장할 수 있습니다. `--board jc8012p4a1`을 선택하면 10.1인치 시작 화면을 저장합니다. Windows의 보드 ID는 화면 크기와 **인터페이스 정보**의 안내 대상을 선택합니다.
 
-## 실기기용 펌웨어 빌드
+## Windows·HMI 준비와 빌드
 
-PlatformIO 확장에 포함된 Core 또는 별도로 설치한 Core를 사용합니다. 각 BAT와 VS Code가 같은 환경 및 `.pio/build/hmi/<환경 이름>/firmware.bin`을 사용합니다. 보드를 생략한 프로젝트 빌드는 10.1인치 환경을 선택합니다.
+`samples_prepare.bat`와 `samples_build.bat`에서 Windows, 7인치 HMI, 10.1인치 HMI, 전체를 선택할 수 있습니다. 전체를 선택하면 Windows와 두 HMI 보드를 차례로 처리합니다. 대상 선택 후에는 다음에 바로 쓸 BAT 명령과 같은 작업을 하는 `tools/project.bat` 명령이 표시됩니다. 여러 대상을 선택한 경우 BAT를 한 번 실행하거나 표시된 프로젝트 명령을 위에서부터 실행하면 됩니다.
 
-| 보드 | PlatformIO 환경 | 빌드 BAT | 수동 업로드 BAT |
-| --- | --- | --- | --- |
-| 7인치 JC1060P470C | `hmi-jc1060p470c-sample-suite` | `jc1060p470c_build_hmi.bat` | `jc1060p470c_upload_hmi.bat COMx` |
-| 10.1인치 JC8012P4A1 V3 | `hmi-jc8012p4a1-sample-suite` | `samples_build_hmi.bat` | `samples_upload_hmi.bat COMx` |
+```powershell
+.\samples_prepare.bat --host all
+.\samples_build.bat --host hmi --board jc1060p470c
+.\samples_build.bat --host all
+```
+
+HMI 빌드는 PlatformIO 확장에 포함된 Core 또는 별도로 설치한 Core를 사용합니다. BAT와 VS Code는 같은 환경과 `.pio/build/hmi/<환경 이름>/firmware.bin`을 사용합니다.
+
+| 보드 | PlatformIO 환경 |
+| --- | --- |
+| 7인치 JC1060P470C | `hmi-jc1060p470c-sample-suite` |
+| 10.1인치 JC8012P4A1 V3 | `hmi-jc8012p4a1-sample-suite` |
 
 Windows에서 Git이 PATH에 없으면 배치가 프로젝트 로컬 MinGit을 준비합니다. 설치 중 `WindowsLongPathError`가 발생하면 그 PowerShell 세션에서 짧은 PlatformIO 캐시 경로를 지정하고 다시 빌드합니다.
 
 ```powershell
 $env:PLATFORMIO_CACHE_DIR = 'C:/p4-pio-cache'
-.\samples_build_hmi.bat
+.\samples_build.bat --host hmi --board jc8012p4a1
 ```
 
 ### VS Code PlatformIO에서 업로드
 
 앱은 프로필로, 업로드 대상은 **보드 ID가 포함된 PlatformIO 환경**으로 고릅니다.
 
-1. 새 체크아웃에서는 저장소 루트에서 `.\samples_prepare_vscode.bat`로 두 환경을 생성하고 이 폴더를 VS Code로 엽니다. `profile.json`, `page_registry.json` 등 빌드 입력 선택이 바뀌면 BAT를 다시 실행합니다. 환경 목록 갱신이 필요하면 **Developer: Reload Window**를 실행합니다.
+1. 새 체크아웃에서는 저장소 루트에서 `.\samples_prepare.bat --host all`로 Windows와 두 HMI 환경을 준비하고 이 폴더를 VS Code로 엽니다. `profile.json`, `page_registry.json` 등 빌드 입력 선택이 바뀌면 BAT를 다시 실행합니다. 환경 목록 갱신이 필요하면 **Developer: Reload Window**를 실행합니다.
 2. PlatformIO **Project Tasks**에서 위 표의 보드 환경 아래 **Build** 또는 **Upload**를 선택합니다. 하단 환경 선택기에서 같은 이름을 고르면 툴바의 **Upload** 화살표를 사용할 수 있습니다. [PlatformIO VS Code 가이드](https://docs.piolabs.com/guides/ide/vscode#platformio-toolbar)
 3. 여러 장치가 연결된 PC에서는 `.pio/ports.ini`에 각 환경의 실제 COM 포트를 지정합니다. 아래 COM 번호는 예시입니다. 파일은 PC별 설정이며 Git에서 제외됩니다. 환경 이름은 펌웨어 대상을 고르고 `upload_port`는 전송 포트를 고릅니다. [PlatformIO 포트 설정](https://docs.piolabs.com/reference/platformio-ini/env/upload-port)
 
@@ -57,19 +66,22 @@ upload_port = COM13
 monitor_port = COM13
 ```
 
-### BAT로 업로드 및 실기기 확인
+### BAT로 실기기에서 실행
 
-7인치는 장치 관리자에서 HMI의 USB CDC COM 포트를 확인한 뒤 `jc1060p470c_upload_hmi.bat`에 해당 포트를 전달합니다. 업로드 후 115200 모니터에서 `[hmi] sample-suite starting (JC1060P470C)`와 `[hmi] sample-suite ready`를 확인하고 1024×600 터치, SD 공유와 반환, 카메라, 오디오, 절전 복귀를 검사합니다. [두 실기기 인수 항목](_plan/2026-12/20261215_003_Jc1060p470cSampleSuiteIntegration.md#2-두-실기기-인수)
+`samples_run_hmi.bat`를 더블클릭하고 `1`로 7인치, `2`로 10.1인치를 선택한 뒤 Enter를 누릅니다. 연결한 보드의 COM 포트를 입력하면 다음에 바로 실행할 수 있는 `samples_run_hmi.bat` 명령과 같은 동작을 하는 `tools/project.bat` 명령이 표시됩니다. 이어서 펌웨어를 빌드하고 선택한 보드에 기록해 실행합니다. 보드 메뉴에 `Q`를 입력하거나 COM 포트 입력란에서 빈 Enter를 누르면 종료합니다.
+
+시리얼 모니터가 열려 있으면 먼저 닫습니다. 아래 COM 번호를 장치 관리자에서 확인한 실제 포트로 바꿔 실행하면 메뉴를 건너뜁니다. 배치는 필요한 소스를 빌드하고 선택한 포트로 펌웨어를 업로드합니다.
+
+```powershell
+.\samples_run_hmi.bat --board jc1060p470c --port COM16
+.\samples_run_hmi.bat --board jc8012p4a1 --port COM13
+```
+
+7인치는 장치 관리자에서 HMI의 USB CDC COM 포트를 확인합니다. 업로드 후 115200 모니터에서 `[hmi] sample-suite starting (JC1060P470C)`와 `[hmi] sample-suite ready`를 확인하고 1024×600 터치, SD 공유와 반환, 카메라, 오디오, 절전 복귀를 검사합니다. [두 실기기 인수 항목](_plan/2026-12/20261215_003_Jc1060p470cSampleSuiteIntegration.md#2-두-실기기-인수)
 
 아래 절차는 10.1인치 V3를 기준으로 합니다.
 
 장치 관리자에서 P4의 CH340 시리얼 COM 포트를 확인합니다. 현재 펌웨어는 ROM 로그에 `esp32p4-eco7`이 표시되는 JC8012P4A1 V3 보드용입니다. PlatformIO의 `esp32-p4_r3` 보드 설정이 생산 칩용 부트로더와 SDK를 선택하며, 앱은 V3 패널 초기화 설정을 사용합니다.
-
-시리얼 모니터가 열려 있으면 먼저 닫습니다. 아래 예시의 `COM13`에 보드가 연결되어 있으면 그대로 실행합니다. 배치는 필요한 소스를 빌드하고 선택한 포트로 펌웨어를 업로드합니다. 업로드가 성공하면 보드가 재시작해 샘플 화면을 엽니다.
-
-```powershell
-.\samples_upload_hmi.bat COM13
-```
 
 1. 업로드 후 CH340 포트의 시리얼 모니터를 115200으로 열고 필요하면 RESET을 누릅니다. `sample-suite starting (ESP32-P4 rev3)`, `JD9365 ready`, `GSL3680 ready`, `sample-suite ready`를 확인합니다.
 2. 1280×800 가로 Dashboard에서 `Basic`을 엽니다. `Tap` 세 번에 `Count: 3`이 되는지 확인합니다.
@@ -104,7 +116,7 @@ Dashboard에서 **절전**을 엽니다. 기본 설정은 입력이 없으면 60
 
 Windows와 HMI는 같은 한·영 카탈로그와 내장 글꼴을 사용합니다. 한글 완성형과 기본 영문·숫자·기호 입력에 필요한 글꼴을 펌웨어에 포함합니다. 기본 빌드는 저장소에 포함된 생성물을 사용합니다.
 
-문구나 글꼴 범위를 바꾼 경우 Node.js와 npm이 설치된 환경에서 `.\samples_generate_fonts.bat`를 실행합니다. 이 배치는 프로젝트의 Python 가상 환경을 사용하고 카탈로그, 고정 글꼴, 사용자 글꼴을 다시 생성합니다. 생성 결과의 검증은 `.\samples_generate_fonts.bat --check`로 실행합니다. [글꼴 도구](tools/assets/typography/README.md) · [원본 글꼴과 라이선스](tools/assets/typography/source/pyeojin-gothic/README.md)
+문구나 글꼴 범위를 바꾼 경우 Node.js와 npm이 설치된 환경에서 `.\samples_generate_fonts.bat` 또는 `.\tools\project.bat samples fonts`를 실행합니다. 두 명령은 프로젝트의 Python 가상 환경을 사용해 카탈로그, 고정 글꼴, 사용자 글꼴을 다시 생성합니다. 생성 결과만 검증하려면 어느 명령에든 `--check`를 추가합니다. [글꼴 도구](tools/assets/typography/README.md) · [원본 글꼴과 라이선스](tools/assets/typography/source/pyeojin-gothic/README.md)
 
 ### 화면 스타일
 

@@ -28,7 +28,7 @@
 
 숫자·문자행의 배치와 키 위치가 일치하고, 전체 화면이 어두워지며 키와 버튼의 잘림이 없었다. 모달이 열린 상태에서 뒤로 가기, 테마, 언어와 Wi-Fi 검색 갱신을 누르면 동작하지 않았다. 모달을 닫은 뒤에는 Dashboard로 이동할 수 있었다. Wi-Fi의 `KO/EN`과 MQTT의 `Connect` 등 화면별 기능 키는 각 입력 정책을 따른다.
 
-Windows에서 실행할 때는 `./tools/project.bat run --host windows --profile sample-suite --board <id>`를 사용한다. 프로젝트 명령이 실행 프로세스의 PATH에 Windows 도구 경로를 넣어 MinGW 런타임 DLL을 찾을 수 있게 한다.
+Windows에서 실행할 때는 `./samples_run_windows.bat --board <id>`를 사용한다. 프로젝트 명령이 실행 프로세스의 PATH에 Windows 도구 경로를 넣어 MinGW 런타임 DLL을 찾을 수 있게 한다.
 
 ## 새 화면 구현 기준
 
@@ -46,5 +46,5 @@ Windows에서 실행할 때는 `./tools/project.bat run --host windows --profile
 
 ## 수동 검증 체크리스트
 
-- [ ] 새 화면을 Windows에서 `./tools/project.bat run --host windows --profile sample-suite --board <id>`로 7인치(1024×600)와 10.1인치(1280×800) 크기에서 연다. 라이트·다크 테마에서 모달 배경이 화면 전체를 덮고, 뒤쪽 버튼이 눌리지 않으며, 키보드와 확인·취소 버튼이 잘리지 않는지 확인한다.
+- [ ] 새 화면을 Windows에서 `./samples_run_windows.bat --board <id>`로 7인치(1024×600)와 10.1인치(1280×800) 크기에서 연다. 라이트·다크 테마에서 모달 배경이 화면 전체를 덮고, 뒤쪽 버튼이 눌리지 않으며, 키보드와 확인·취소 버튼이 잘리지 않는지 확인한다.
 - [ ] 입력 모달을 추가하거나 공통 입력 동작을 바꾸면 입력란 전환, 키 입력, 취소 후 재진입을 확인한다. 실기기 검증 대상이면 두 보드에서 터치로 같은 동작을 확인한다.

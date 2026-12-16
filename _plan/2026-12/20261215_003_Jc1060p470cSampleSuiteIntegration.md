@@ -41,7 +41,7 @@
 | 10.1인치 | `hmi-jc8012p4a1-sample-suite` | `.pio/build/hmi/hmi-jc8012p4a1-sample-suite/firmware.bin` |
 
 ```powershell
-.\samples_prepare_vscode.bat
+.\samples_prepare.bat --host all
 pio project config
 .\tools\project.bat build --host hmi --profile sample-suite --board jc1060p470c
 .\tools\project.bat build --host hmi --profile sample-suite --board jc8012p4a1
