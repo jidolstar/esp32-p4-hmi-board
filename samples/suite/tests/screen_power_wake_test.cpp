@@ -1,11 +1,13 @@
 #include <cassert>
 #include <cstring>
+#include <string>
 
 #include "app.hpp"
 #include "hmi/power/screen_power_controller.hpp"
 #include "hmi/ui/screen_wake_guard.hpp"
 #include "power/memory_screen_power_settings.hpp"
 #include "sdl_lvgl_port.hpp"
+#include "tests/window_test_mode.hpp"
 
 namespace {
 
@@ -18,10 +20,11 @@ lv_obj_t* find_label(lv_obj_t* root, const char* text) {
   return nullptr;
 }
 
-void click_label(const char* text, lv_event_code_t event) {
+void click_label(const char* text, lv_event_code_t event, bool closes_menu = false) {
   auto* label = find_label(lv_scr_act(), text);
   assert(label);
-  assert(lv_event_send(lv_obj_get_parent(label), event, nullptr) == LV_RES_OK);
+  assert(lv_event_send(lv_obj_get_parent(label), event, nullptr) ==
+         (closes_menu ? LV_RES_INV : LV_RES_OK));
   lv_tick_inc(260);
   lv_timer_handler();
 }
@@ -73,7 +76,16 @@ int main(int argc, char** argv) {
   using namespace hmi::power;
   const bool compact = argc == 2 && std::strcmp(argv[1], "--compact") == 0;
   hmi::platform::windows::SdlLvglPort port;
-  assert(port.begin("Power saving", false, compact ? 1024 : 1280, compact ? 600 : 800));
+  const bool visible = hmi::samples::suite::test::show_window();
+  assert(port.begin("Power saving", visible, compact ? 1024 : 1280, compact ? 600 : 800));
+  const auto capture = [&](const char* state) {
+    if (const char* prefix = SDL_getenv("HMI_TEST_SCREENSHOT_PREFIX")) {
+      const auto path = std::string(prefix) + state + (compact ? "-1024.bmp" : "-1280.bmp");
+      lv_refr_now(nullptr);
+      assert(port.save_screenshot(path.c_str()));
+      if (visible) SDL_Delay(300);
+    }
+  };
   hmi::ui::ScreenWakeGuard guard;
   assert(guard.create());
   hmi::platform::windows::power::MemoryScreenPowerSettings settings;
@@ -94,7 +106,8 @@ int main(int argc, char** argv) {
   hmi::samples::suite::SampleSuiteApp app;
   assert(app.begin(context));
   click_label("Power Saving", LV_EVENT_CLICKED);
-  assert(find_label(lv_scr_act(), "Screen"));
+  auto* screen_title = find_label(lv_scr_act(), "Screen");
+  assert(screen_title);
   constexpr const char* en_notice =
       "Wi-Fi turns off just before MCU sleep even if “Wi-Fi off with screen” is off.";
   constexpr const char* ko_notice =
@@ -102,15 +115,18 @@ int main(int argc, char** argv) {
   assert(!find_label(lv_scr_act(), en_notice));
   click_toggle("Use MCU sleep", "On");
   verify_notice_layout(en_notice, "MCU sleep after screen off");
+  capture("-power-en-light");
   click_toggle("Wi-Fi off with screen", "On");
   assert(!find_label(lv_scr_act(), en_notice));
   click_toggle("Wi-Fi off with screen", "Off");
   click_label("한국어", LV_EVENT_CLICKED);
-  assert(find_label(lv_scr_act(), "현재 화면"));
+  assert(find_label(lv_scr_act(), "현재 화면") == screen_title);
   verify_notice_layout(ko_notice, "화면 꺼진 뒤 MCU 절전까지");
-  click_label("다크", LV_EVENT_CLICKED);
-  assert(find_label(lv_scr_act(), "라이트"));
+  click_label("테마 · 라이트", LV_EVENT_CLICKED);
+  click_label("다크", LV_EVENT_CLICKED, true);
+  assert(find_label(lv_scr_act(), "테마 · 다크"));
   verify_notice_layout(ko_notice, "화면 꺼진 뒤 MCU 절전까지");
+  capture("-power-ko-dark");
   click_toggle("MCU 절전 사용", "사용 안 함");
   assert(!find_label(lv_scr_act(), ko_notice));
   if (compact) return 0;

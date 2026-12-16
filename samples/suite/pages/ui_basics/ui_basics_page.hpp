@@ -1,6 +1,7 @@
 #pragma once
 
 #include "hmi/ui/components.hpp"
+#include "i18n/catalog.hpp"
 #include "page_contract.hpp"
 
 namespace hmi::samples::suite {
@@ -13,8 +14,8 @@ class UiBasicsPage final : public SamplePage {
   void set_locale(hmi::i18n::Locale locale) override;
 
  private:
-  void mount_controls(lv_obj_t *parent);
-  void mount_list(lv_obj_t *parent);
+  bool mount_controls(lv_obj_t *parent);
+  bool mount_list(lv_obj_t *parent);
   void render_counts();
   void show_toast();
   void open_dialog();
@@ -31,6 +32,8 @@ class UiBasicsPage final : public SamplePage {
   hmi::ui::UiTheme *theme_ = nullptr;
   hmi::ui::Toast toast_;
   hmi::ui::ConfirmationWidgets dialog_;
+  suite_text::Bindings<16> captions_;
+  generated::TextId feedback_id_ = generated::TextId::count;
   hmi::i18n::Locale locale_ = hmi::i18n::Locale::en_us;
   unsigned press_count_ = 0;
   unsigned long_press_count_ = 0;

@@ -5,6 +5,7 @@
 #include <cstring>
 
 #include "hmi/i18n/format.hpp"
+#include "hmi/ui/layout.hpp"
 #include "hmi/ui/components.hpp"
 #include "i18n/catalog.hpp"
 
@@ -97,18 +98,6 @@ void format_frames(char (&buffer)[20], std::size_t frames) {
   std::snprintf(buffer, sizeof(buffer), "%lu:%02lu.%lu", tenths / 600, tenths / 10 % 60, tenths % 10);
 }
 
-lv_obj_t *panel(lv_obj_t *parent, hmi::ui::UiTheme &theme, int grow) {
-  auto *result = lv_obj_create(parent);
-  theme.apply_card(result);
-  lv_obj_set_size(result, 0, LV_PCT(100));
-  lv_obj_set_flex_grow(result, grow);
-  lv_obj_set_flex_flow(result, LV_FLEX_FLOW_COLUMN);
-  lv_obj_set_style_pad_all(result, 16, 0);
-  lv_obj_set_style_pad_row(result, 10, 0);
-  lv_obj_set_scroll_dir(result, LV_DIR_VER);
-  return result;
-}
-
 }  // namespace
 
 WavSoundsPage::~WavSoundsPage() {
@@ -128,62 +117,50 @@ bool WavSoundsPage::mount(lv_obj_t *parent, const PageContext &context) {
   if (!parent || !context.theme || root_) {
     return false;
   }
-  context_ = context;
+  locale_ = context.locale;
+  storage_ = context.storage;
+  playback_ = context.clip_playback;
   auto &theme = *context.theme;
-  root_ = lv_obj_create(parent);
-  lv_obj_remove_style_all(root_);
-  theme.apply_surface(root_);
-  lv_obj_set_size(root_, LV_PCT(100), LV_PCT(100));
-  lv_obj_set_style_pad_all(root_, 16, 0);
-  lv_obj_set_style_pad_column(root_, 16, 0);
-  lv_obj_set_flex_flow(root_, LV_FLEX_FLOW_ROW);
-  lv_obj_clear_flag(root_, LV_OBJ_FLAG_SCROLLABLE);
-
-  auto *list = panel(root_, theme, 2);
-  list_title_ = hmi::ui::create_label(list, "", theme, TextRole::kTitle);
+  using namespace hmi::ui;
+  root_ = create_panel(parent, theme, PanelRole::surface, {LV_PCT(100), LV_PCT(100), 16, 16, LV_FLEX_FLOW_ROW});
+  PanelLayout panel{0, LV_PCT(100), 16, 10};
+  panel.scroll = true;
+  panel.grow = 2;
+  auto *list = create_panel(root_, theme, PanelRole::card, panel);
+  list_title_ = create_paragraph(list, theme, TextRole::kTitle);
+  if (!list_title_) return false;
+  const auto clip_action = [&] {
+    auto action = create_action(list, theme, {""}, ButtonVariant::kSecondary, on_click, this, LV_PCT(100));
+    if (action) {
+      theme.apply_selection(action.button);
+      configure_multiline(action.caption, LV_PCT(100), LV_SIZE_CONTENT, 5, LV_TEXT_ALIGN_CENTER);
+    }
+    return action.button;
+  };
   for (auto &button : clip_buttons_) {
-    button = hmi::ui::create_button(list, "", theme, ButtonVariant::kSecondary, on_click, this);
-    lv_obj_set_size(button, LV_PCT(100), 48);
-    lv_obj_set_style_border_width(button, 2, LV_STATE_CHECKED);
-    lv_obj_set_style_opa(button, LV_OPA_50, LV_STATE_DISABLED);
-    hmi::ui::configure_multiline(lv_obj_get_child(button, 0), LV_PCT(100), LV_SIZE_CONTENT, 5,
-                                 LV_TEXT_ALIGN_CENTER);
-    set_enabled(button, context_.clip_playback.valid());
+    button = clip_action();
+    if (!button) return false;
+    set_enabled(button, playback_.valid());
   }
-
-  sd_button_ = hmi::ui::create_button(list, "", theme, ButtonVariant::kSecondary, on_click, this);
-  lv_obj_set_size(sd_button_, LV_PCT(100), 48);
-  lv_obj_set_style_border_width(sd_button_, 2, LV_STATE_CHECKED);
-  lv_obj_set_style_opa(sd_button_, LV_OPA_50, LV_STATE_DISABLED);
+  sd_button_ = clip_action();
+  if (!sd_button_) return false;
   set_enabled(sd_button_, context.storage && context.clip_playback.valid() && context.clip_playback.play_stream);
 
-  auto *player = panel(root_, theme, 3);
-  title_ = hmi::ui::create_label(player, "", theme, TextRole::kTitle);
-  status_ = hmi::ui::create_label(player, "", theme, TextRole::kMuted);
-  hmi::ui::configure_multiline(title_, LV_PCT(100), LV_SIZE_CONTENT, 6);
+  panel.grow = 3;
+  auto *player = create_panel(root_, theme, PanelRole::card, panel);
+  title_ = create_paragraph(player, theme, TextRole::kTitle, 6);
+  status_ = create_paragraph(player, theme, TextRole::kMuted);
+  progress_ = create_meter(player, theme, 1000);
+  time_ = create_paragraph(player, theme, TextRole::kBody);
+  auto *actions = create_panel(player, theme, PanelRole::plain,
+                               {LV_PCT(100), LV_SIZE_CONTENT, 0, 10, LV_FLEX_FLOW_ROW});
+  primary_ = create_action(actions, theme, {""}, ButtonVariant::kPrimary, on_click, this, 0).button;
+  stop_ = create_action(actions, theme, {""}, ButtonVariant::kSecondary, on_click, this, 0).button;
+  if (!title_ || !status_ || !progress_ || !time_ || !primary_ || !stop_) return false;
   lv_obj_set_style_min_height(title_, 38, 0);
-  hmi::ui::configure_multiline(status_, LV_PCT(100), LV_SIZE_CONTENT, 5);
-  progress_ = lv_bar_create(player);
-  lv_obj_set_size(progress_, LV_PCT(100), 14);
-  lv_bar_set_range(progress_, 0, 1000);
-  time_ = hmi::ui::create_label(player, "", theme, TextRole::kBody);
-  hmi::ui::configure_multiline(time_, LV_PCT(100), LV_SIZE_CONTENT, 5);
+  lv_obj_set_flex_grow(primary_, 1);
+  lv_obj_set_flex_grow(stop_, 1);
 
-  auto *actions = lv_obj_create(player);
-  lv_obj_remove_style_all(actions);
-  lv_obj_set_size(actions, LV_PCT(100), LV_SIZE_CONTENT);
-  lv_obj_set_flex_flow(actions, LV_FLEX_FLOW_ROW);
-  lv_obj_set_style_pad_column(actions, 10, 0);
-  lv_obj_clear_flag(actions, LV_OBJ_FLAG_SCROLLABLE);
-  primary_ = hmi::ui::create_button(actions, "", theme, ButtonVariant::kPrimary, on_click, this);
-  stop_ = hmi::ui::create_button(actions, "", theme, ButtonVariant::kSecondary, on_click, this);
-  for (auto *button : {primary_, stop_}) {
-    lv_obj_set_height(button, 48);
-    lv_obj_set_flex_grow(button, 1);
-    lv_obj_set_style_opa(button, LV_OPA_50, LV_STATE_DISABLED);
-  }
-
-  theme_changed();
   set_locale(context.locale);
   timer_ = lv_timer_create([](lv_timer_t *timer) {
     static_cast<WavSoundsPage *>(timer->user_data)->refresh();
@@ -192,7 +169,7 @@ bool WavSoundsPage::mount(lv_obj_t *parent, const PageContext &context) {
 }
 
 void WavSoundsPage::set_locale(hmi::i18n::Locale locale) {
-  context_.locale = locale;
+  locale_ = locale;
   suite_text::label(list_title_, locale, TextId::wav_sounds_list_title);
   for (std::size_t index = 0; index < clip_buttons_.size(); ++index) {
     suite_text::label(lv_obj_get_child(clip_buttons_[index], 0), locale, kSounds[index].title);
@@ -202,24 +179,12 @@ void WavSoundsPage::set_locale(hmi::i18n::Locale locale) {
   refresh();
 }
 
-void WavSoundsPage::theme_changed() {
-  const auto &palette = context_.theme->palette();
-  lv_obj_set_style_bg_color(progress_, lv_color_hex(palette.border), LV_PART_MAIN);
-  lv_obj_set_style_bg_color(progress_, lv_color_hex(palette.primary), LV_PART_INDICATOR);
-  lv_obj_set_style_border_color(sd_button_, lv_color_hex(palette.primary), LV_STATE_CHECKED);
-  lv_obj_set_style_bg_color(sd_button_, lv_color_hex(palette.elevated), LV_STATE_CHECKED);
-  for (auto *button : clip_buttons_) {
-    lv_obj_set_style_border_color(button, lv_color_hex(palette.primary), LV_STATE_CHECKED);
-    lv_obj_set_style_bg_color(button, lv_color_hex(palette.elevated), LV_STATE_CHECKED);
-  }
-}
-
 void WavSoundsPage::on_click(lv_event_t *event) {
   if (lv_event_get_code(event) != LV_EVENT_CLICKED) {
     return;
   }
   auto &page = *static_cast<WavSoundsPage *>(lv_event_get_user_data(event));
-  const auto &port = page.context_.clip_playback;
+  const auto &port = page.playback_;
   if (!port.valid()) {
     return;
   }
@@ -256,12 +221,12 @@ void WavSoundsPage::on_click(lv_event_t *event) {
 }
 
 void WavSoundsPage::play_selected() {
-  const auto &port = context_.clip_playback;
+  const auto &port = playback_;
   if (selected_ != kSdIndex) {
     port.play(port.context, kSounds[selected_].clip);
     return;
   }
-  if (!context_.storage || !port.play_stream || sd_status_ == WavStatus::loading) {
+  if (!storage_ || !port.play_stream || sd_status_ == WavStatus::loading) {
     return;
   }
   if (sd_status_ == WavStatus::ready && port.snapshot(port.context).state != ClipState::completed) {
@@ -269,14 +234,14 @@ void WavSoundsPage::play_selected() {
   }
   port.stop(port.context);
   sd_frames_ = 0;
-  sd_status_ = context_.storage->request_wav(kSdWavFile);
+  sd_status_ = storage_->request_wav(kSdWavFile);
 }
 
 void WavSoundsPage::stop_selected() {
-  const auto &port = context_.clip_playback;
+  const auto &port = playback_;
   port.stop(port.context);
-  if (selected_ == kSdIndex && context_.storage) {
-    context_.storage->cancel_wav();
+  if (selected_ == kSdIndex && storage_) {
+    storage_->cancel_wav();
     sd_status_ = WavStatus::idle;
   }
 }
@@ -285,34 +250,34 @@ void WavSoundsPage::poll_sd() {
   if (sd_status_ != WavStatus::loading && sd_status_ != WavStatus::ready) {
     return;
   }
-  const auto &port = context_.clip_playback;
-  sd_status_ = context_.storage->wav_status();
+  const auto &port = playback_;
+  sd_status_ = storage_->wav_status();
   if (sd_status_ != WavStatus::ready) {
     if (sd_status_ != WavStatus::loading) {
       port.stop(port.context);
-      context_.storage->cancel_wav();
+      storage_->cancel_wav();
     }
     return;
   }
   if (!sd_frames_) {
-    const auto source = context_.storage->wav_stream();
+    const auto source = storage_->wav_stream();
     sd_frames_ = source.frames;
     if (!port.play_stream(port.context, source)) {
-      context_.storage->cancel_wav();
+      storage_->cancel_wav();
       sd_status_ = WavStatus::idle;
     }
   } else {
     const auto state = port.snapshot(port.context).state;
     if (state == ClipState::error || state == ClipState::completed || state == ClipState::stopped) {
-      context_.storage->cancel_wav();
+      storage_->cancel_wav();
       sd_status_ = WavStatus::idle;
     }
   }
 }
 
 void WavSoundsPage::refresh() {
-  const auto &port = context_.clip_playback;
-  const auto locale = context_.locale;
+  const auto &port = playback_;
+  const auto locale = locale_;
   const bool sd = selected_ == kSdIndex;
   const bool selected = selected_ != kNoSelection;
   if (sd) {

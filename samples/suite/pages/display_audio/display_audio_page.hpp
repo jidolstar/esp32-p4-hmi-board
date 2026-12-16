@@ -12,7 +12,6 @@ class DisplayAudioPage final : public SamplePage {
   ~DisplayAudioPage() override;
   bool mount(lv_obj_t *parent, const PageContext &context) override;
   void set_locale(hmi::i18n::Locale locale) override;
-  void theme_changed() override;
 
  private:
   struct Control {
@@ -26,7 +25,7 @@ class DisplayAudioPage final : public SamplePage {
     lv_obj_t *plus = nullptr;
   };
 
-  void mount_control(Control &control);
+  bool mount_control(Control &control);
   void render(Control &control, int level);
   void update_status(hmi::settings::LevelSettingsResult result);
   static void on_adjust(lv_event_t *event);

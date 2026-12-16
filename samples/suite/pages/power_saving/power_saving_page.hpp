@@ -7,6 +7,7 @@
 #include "generated/text_catalog.hpp"
 #include "hmi/power/screen_power_controller.hpp"
 #include "hmi/ui/components.hpp"
+#include "i18n/catalog.hpp"
 #include "page_contract.hpp"
 
 namespace hmi::samples::suite {
@@ -29,7 +30,6 @@ class PowerSavingPage final : public SamplePage {
 
   bool mount(lv_obj_t* parent, const PageContext& context) override;
   void set_locale(hmi::i18n::Locale locale) override;
-  void theme_changed() override;
 
  private:
   /** 제목과 사용/사용 안 함 두 버튼으로 된 설정 행이다. 버튼은 선택이 바뀔 때 다시 만든다. */
@@ -63,7 +63,7 @@ class PowerSavingPage final : public SamplePage {
   lv_obj_t* create_text(lv_obj_t* parent, generated::TextId id,
                         hmi::ui::TextRole role) noexcept;
   lv_obj_t* create_button(lv_obj_t* parent, generated::TextId id,
-                          hmi::ui::ButtonVariant variant) noexcept;
+                          hmi::ui::ButtonVariant variant, bool persistent = true) noexcept;
   bool rebuild_toggle(ToggleRow& toggle, bool value, bool supported) noexcept;
   void set_catalog_text(lv_obj_t* label, generated::TextId id) noexcept;
   void set_duration(lv_obj_t* label, std::uint16_t seconds) noexcept;
@@ -76,6 +76,7 @@ class PowerSavingPage final : public SamplePage {
   void refresh(bool force, bool allow_rebuild) noexcept;
 
   PageContext context_{};
+  suite_text::Bindings<26> captions_;
   lv_obj_t* root_ = nullptr;
   lv_obj_t* state_label_ = nullptr;
   lv_obj_t* until_dim_label_ = nullptr;
@@ -101,8 +102,8 @@ class PowerSavingPage final : public SamplePage {
   std::uint32_t rendered_until_mcu_ = 0U;
 };
 
-// 토글 행 2개와 시간 행 1개, 상태 label 2개를 더해 400 byte에서 늘렸다. 모두 widget handle이다.
-static_assert(sizeof(PowerSavingPage) <= 512U,
+// 화면을 재생성하지 않는 고정 문구 바인딩을 포함한 힙 소유 객체의 상한이다.
+static_assert(sizeof(PowerSavingPage) <= 800U,
               "절전 page는 widget handle과 작은 표시 상태만 보관해야 한다");
 
 }  // namespace hmi::samples::suite

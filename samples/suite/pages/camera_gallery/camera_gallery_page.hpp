@@ -9,13 +9,12 @@
 
 namespace hmi::samples::suite {
 
-/** 화면과 표시 버퍼를 소유한다. locale/theme 재생성 동안 host controller는 계속 살아 있다. */
+/** 화면과 표시 버퍼를 소유한다. host controller가 제공하는 프레임을 현재 화면과 분리해 관리한다. */
 class CameraGalleryPage final : public SamplePage {
  public:
   ~CameraGalleryPage() override;
   bool mount(lv_obj_t* parent, const PageContext& context) override;
   void set_locale(hmi::i18n::Locale locale) override;
-  void theme_changed() override;
 
  private:
   static void on_event(lv_event_t* event);
@@ -25,7 +24,6 @@ class CameraGalleryPage final : public SamplePage {
                            const hmi::camera::CameraFrameView& frame) noexcept;
   bool create_body() noexcept;
   void destroy_view() noexcept;
-  void refresh_view();
   void open_confirmation(hmi::camera::PhotoId id) noexcept;
   void handle_action(lv_obj_t* target) noexcept;
   void render() noexcept;
@@ -43,11 +41,11 @@ class CameraGalleryPage final : public SamplePage {
 
   PageContext context_{};
   hmi::camera::CameraGalleryController* controller_ = nullptr;
-  lv_obj_t* parent_ = nullptr;
   lv_obj_t* root_ = nullptr;
   lv_obj_t* image_ = nullptr;
   lv_obj_t* status_ = nullptr;
   lv_obj_t* empty_ = nullptr;
+  lv_obj_t* heading_ = nullptr;
   lv_obj_t* capture_ = nullptr;
   lv_obj_t* preview_ = nullptr;
   lv_obj_t* retry_ = nullptr;

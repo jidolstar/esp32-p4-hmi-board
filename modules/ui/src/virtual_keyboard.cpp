@@ -35,7 +35,8 @@ bool VirtualKeyboard::create(lv_obj_t* parent, FontRepository& fonts,
   }
   const lv_coord_t row_height =
       static_cast<lv_coord_t>((height - kGap * (kRowCount - 1U)) / kRowCount);
-  if (row_height < kMinimumKeyHeight) {
+  const auto key_width = static_cast<lv_coord_t>((width - (9 * kGap)) / 10);
+  if (row_height < kMinimumKeyHeight || key_width < kMinimumKeyHeight) {
     return false;
   }
 
@@ -49,7 +50,7 @@ bool VirtualKeyboard::create(lv_obj_t* parent, FontRepository& fonts,
   width_ = width;
   height_ = height;
   row_height_ = row_height;
-  key_width_ = static_cast<lv_coord_t>((width_ - (9 * kGap)) / 10);
+  key_width_ = key_width;
   theme_->apply_transparent(root_);
   lv_obj_set_size(root_, width_, height_);
   lv_obj_clear_flag(root_, LV_OBJ_FLAG_SCROLLABLE);
@@ -233,7 +234,8 @@ bool VirtualKeyboard::add_layout_row(
     if (action_width < 2 * kMinimumKeyHeight) {
       return false;
     }
-    shift_width = static_cast<lv_coord_t>(action_width * 15 / 32);
+    shift_width = std::clamp<lv_coord_t>(action_width * 15 / 32, kMinimumKeyHeight,
+                                        action_width - kMinimumKeyHeight);
     submit_width = static_cast<lv_coord_t>(action_width - shift_width);
   }
   if (include_shift) {
@@ -332,6 +334,12 @@ bool VirtualKeyboard::render(hmi::text::KeyboardMode mode, bool shift,
     allocated = static_cast<lv_coord_t>(allocated + widths[index]);
   }
   widths.back() = static_cast<lv_coord_t>(available - allocated);
+  // 좁은 화면에서 쉼표와 마침표의 부족한 폭을 공백 키에서 확보한다.
+  for (const auto index : {2U, 4U}) {
+    const auto extra = std::max<lv_coord_t>(0, kMinimumKeyHeight - widths[index]);
+    widths[index] += extra;
+    widths[3] -= extra;
+  }
   const bool symbol_active = mode == hmi::text::KeyboardMode::symbol;
   return add_action_key(rows_[4], 4U, widths[0], VirtualKeyAction::symbol,
                         captions.symbol,

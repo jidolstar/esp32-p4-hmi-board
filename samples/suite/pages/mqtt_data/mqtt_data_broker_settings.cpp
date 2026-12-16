@@ -6,13 +6,15 @@
 
 #include "generated/fixed_fonts.hpp"
 #include "hmi/text/utf8.hpp"
-#include "hmi/ui/components.hpp"
+#include "hmi/ui/layout.hpp"
+#include "i18n/catalog.hpp"
 #include "pages/mqtt_data/mqtt_data_view.hpp"
 
 namespace hmi::samples::suite {
 namespace {
 
 using generated::TextId;
+using namespace hmi::ui;
 constexpr char kHostCharacters[] = "abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789.:-_";
 constexpr char kPortCharacters[] = "0123456789";
 constexpr std::uint32_t kBrokerAttemptTimeoutMs = 20000;
@@ -28,49 +30,30 @@ bool MqttDataPage::create_broker_settings() noexcept {
   auto* panel = broker_form_ = hmi::ui::create_input_modal_panel(broker_settings_, theme);
   if (!panel) return false;
 
-  const auto row = [&](lv_coord_t height) -> lv_obj_t* {
-    auto* fields = lv_obj_create(panel);
-    if (!fields) return nullptr;
-    theme.apply_transparent(fields);
-    lv_obj_set_size(fields, LV_PCT(100), height);
-    lv_obj_set_style_pad_all(fields, 0, 0);
-    lv_obj_set_style_pad_column(fields, 12, 0);
-    lv_obj_set_flex_flow(fields, LV_FLEX_FLOW_ROW);
-    lv_obj_clear_flag(fields, LV_OBJ_FLAG_SCROLLABLE);
-    return fields;
+  const auto text = [&](lv_obj_t* parent, TextId id, TextRole role) -> lv_obj_t* {
+    auto* label = hmi::ui::create_label(parent, theme, suite_text::resolve(context_.locale, id), role);
+    return broker_captions_.add(label, id) ? label : nullptr;
   };
-  auto* header = row(hmi::ui::kInputModalHeaderHeight);
-  if (!header) return false;
-  lv_obj_set_flex_align(header, LV_FLEX_ALIGN_START, LV_FLEX_ALIGN_CENTER, LV_FLEX_ALIGN_CENTER);
-  cancel_button_ = hmi::ui::create_button(header, generated::text(context_.locale, TextId::mqtt_data_broker_cancel).data(),
-      theme, hmi::ui::ButtonVariant::kSecondary, &MqttDataPage::handle_broker_event, this);
-  if (!cancel_button_ || !create_text(header, TextId::mqtt_data_broker_dialog_title, hmi::ui::TextRole::kTitle)) return false;
-  lv_obj_set_style_text_font(lv_obj_get_child(cancel_button_, 0),
-                            generated::fixed_font(generated::typography(TextId::mqtt_data_broker_cancel)), 0);
-  lv_obj_set_size(cancel_button_, 140, hmi::ui::kInputModalHeaderHeight);
+  const auto row = [&](lv_coord_t height) {
+    return create_panel(panel, theme, PanelRole::plain,
+        {LV_PCT(100), height, 0, 12, LV_FLEX_FLOW_ROW, LV_FLEX_ALIGN_START, LV_FLEX_ALIGN_CENTER});
+  };
+  auto* header = row(kInputModalHeaderHeight);
+  cancel_button_ = create_action(header, theme, suite_text::resolve(context_.locale, TextId::mqtt_data_broker_cancel),
+      ButtonVariant::kSecondary, &MqttDataPage::handle_broker_event, this, 140,
+      kInputModalHeaderHeight, LV_EVENT_ALL).button;
+  if (!cancel_button_ ||
+      !broker_captions_.add(lv_obj_get_child(cancel_button_, 0), TextId::mqtt_data_broker_cancel) ||
+      !text(header, TextId::mqtt_data_broker_dialog_title, TextRole::kTitle)) return false;
 
   const auto input = [&](lv_obj_t* fields, TextId label, const char* chars, uint32_t length, lv_coord_t width) {
-    auto* column = lv_obj_create(fields);
+    PanelLayout layout{width, LV_PCT(100), 0, 4, LV_FLEX_FLOW_COLUMN, LV_FLEX_ALIGN_CENTER};
+    layout.grow = width == 0 ? 1 : 0;
+    auto* column = create_panel(fields, theme, PanelRole::plain, layout);
     if (!column) return static_cast<lv_obj_t*>(nullptr);
-    theme.apply_transparent(column);
-    lv_obj_set_size(column, width, LV_PCT(100));
-    lv_obj_set_style_pad_all(column, 0, 0);
-    lv_obj_set_style_pad_row(column, 4, 0);
-    if (width == 0) lv_obj_set_flex_grow(column, 1);
-    lv_obj_set_flex_flow(column, LV_FLEX_FLOW_COLUMN);
-    lv_obj_set_flex_align(column, LV_FLEX_ALIGN_CENTER, LV_FLEX_ALIGN_START, LV_FLEX_ALIGN_START);
-    lv_obj_clear_flag(column, LV_OBJ_FLAG_SCROLLABLE);
-    if (!create_text(column, label, hmi::ui::TextRole::kBody)) return static_cast<lv_obj_t*>(nullptr);
-    auto* field = lv_textarea_create(column);
+    if (!text(column, label, hmi::ui::TextRole::kBody)) return static_cast<lv_obj_t*>(nullptr);
+    auto* field = create_input_field(column, theme, length, chars);
     if (!field) return field;
-    theme.apply_surface(field);
-    theme.apply_label(field, hmi::ui::TextRole::kBody);
-    lv_textarea_set_one_line(field, true);
-    lv_textarea_set_max_length(field, length);
-    lv_textarea_set_accepted_chars(field, chars);
-    lv_textarea_set_text_selection(field, true);
-    lv_obj_set_size(field, LV_PCT(100), 48);
-    lv_obj_set_style_pad_ver(field, 10, 0);
     lv_obj_add_event_cb(field, &MqttDataPage::handle_broker_event, LV_EVENT_ALL, this);
     return field;
   };
@@ -85,10 +68,9 @@ bool MqttDataPage::create_broker_settings() noexcept {
   if (!broker_host_input_ || !broker_port_input_ || !subscribe_input_ || !publish_input_) return false;
   lv_textarea_set_placeholder_text(broker_host_input_, "127.0.0.1");
 
-  broker_feedback_ = create_text(panel, TextId::mqtt_data_broker_invalid, hmi::ui::TextRole::kMuted);
+  broker_feedback_ = hmi::ui::create_label(panel, "", theme, TextRole::kMuted);
   if (!broker_feedback_) return false;
-  lv_obj_set_size(broker_feedback_, LV_PCT(100), kFeedbackHeight);
-  lv_label_set_long_mode(broker_feedback_, LV_LABEL_LONG_WRAP);
+  configure_multiline(broker_feedback_, LV_PCT(100), kFeedbackHeight, 5);
 
   const auto keyboard_height = hmi::ui::input_modal_keyboard_height(panel);
   if (!keyboard_.create(panel, fonts_, theme, generated::fixed_font(
@@ -107,7 +89,7 @@ bool MqttDataPage::create_broker_settings() noexcept {
             page->close_broker_settings();
           }
         }, this);
-    if (cancel) {
+    if (cancel && broker_captions_.add(lv_obj_get_child(cancel, 0), TextId::mqtt_data_broker_cancel)) {
       set_catalog_text(lv_obj_get_child(cancel, 0), TextId::mqtt_data_broker_cancel);
       lv_obj_set_size(cancel, 140, hmi::ui::kInputModalHeaderHeight);
       lv_obj_align(cancel, LV_ALIGN_BOTTOM_MID, 0, 0);
@@ -122,6 +104,7 @@ bool MqttDataPage::create_broker_settings() noexcept {
 
 void MqttDataPage::open_broker_settings() noexcept {
   if (!broker_settings_ && !create_broker_settings()) {
+    broker_captions_.clear();
     if (broker_settings_) lv_obj_del(broker_settings_);
     broker_settings_ = nullptr;
     return;
@@ -133,6 +116,7 @@ void MqttDataPage::open_broker_settings() noexcept {
   lv_textarea_set_text(subscribe_input_, config_.subscription.topic);
   lv_textarea_set_text(publish_input_, config_.publish_topic);
   focus_broker_field(broker_host_input_);
+  broker_feedback_id_ = TextId::count;
   lv_label_set_text(broker_feedback_, "");
   lv_obj_clear_flag(broker_settings_, LV_OBJ_FLAG_HIDDEN);
   lv_obj_move_foreground(broker_settings_);
@@ -241,6 +225,7 @@ void MqttDataPage::cancel_broker_attempt() noexcept {
 }
 
 void MqttDataPage::show_broker_feedback(TextId id) noexcept {
+  broker_feedback_id_ = id;
   auto* label = broker_attempt_ != BrokerAttempt::idle && broker_progress_.message
       ? broker_progress_.message : broker_feedback_;
   if (generated::text(context_.locale, id) != lv_label_get_text(label)) {

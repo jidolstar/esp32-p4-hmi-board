@@ -116,7 +116,8 @@
       "hmi_camera_gallery_interaction",
       "hmi_interfaces_info_state",
       "hmi_interfaces_info_interaction",
-      "hmi_interfaces_info_interaction_1024"
+      "hmi_interfaces_info_interaction_1024",
+      "hmi_material_ui_consumer"
     ]
   }
 }

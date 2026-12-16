@@ -5,7 +5,8 @@
 #include "generated/fixed_fonts.hpp"
 #include "generated/text_catalog.hpp"
 #include "hmi/i18n/format.hpp"
-#include "hmi/ui/components.hpp"
+#include "hmi/ui/layout.hpp"
+#include "i18n/catalog.hpp"
 #include "pages/power_saving/power_saving_view.hpp"
 
 namespace hmi::samples::suite {
@@ -18,22 +19,7 @@ constexpr lv_coord_t kSummaryWidth = 380;
 constexpr lv_coord_t kValueWidth = 120;
 constexpr lv_coord_t kStepButtonWidth = 64;
 
-void apply_fixed_font(lv_obj_t* label, const TextId id) noexcept {
-  if (label != nullptr) {
-    lv_obj_set_style_text_font(
-        label, generated::fixed_font(generated::typography(id)), 0);
-  }
-}
-
-void configure_container(lv_obj_t* object, hmi::ui::UiTheme& theme,
-                         const bool card) noexcept {
-  if (card) {
-    theme.apply_card(object);
-  } else {
-    theme.apply_transparent(object);
-  }
-  lv_obj_clear_flag(object, LV_OBJ_FLAG_SCROLLABLE);
-}
+using namespace hmi::ui;
 
 void set_control_enabled(lv_obj_t* control, const bool enabled) noexcept {
   if (control == nullptr) {
@@ -56,14 +42,8 @@ bool PowerSavingPage::mount(lv_obj_t* parent, const PageContext& context) {
     return false;
   }
   context_ = context;
-  root_ = lv_obj_create(parent);
-  if (root_ == nullptr) {
-    destroy();
-    return false;
-  }
-  configure_container(root_, *context_.theme, false);
-  lv_obj_set_size(root_, LV_PCT(100), LV_PCT(100));
-  lv_obj_set_flex_flow(root_, LV_FLEX_FLOW_COLUMN);
+  root_ = create_panel(parent, *context_.theme, PanelRole::plain, {LV_PCT(100), LV_PCT(100)});
+  if (!root_) return false;
   if (!create_body(root_) || !create_footer(root_)) {
     destroy();
     return false;
@@ -79,71 +59,48 @@ bool PowerSavingPage::mount(lv_obj_t* parent, const PageContext& context) {
 
 lv_obj_t* PowerSavingPage::create_text(lv_obj_t* parent, const TextId id,
                                        const hmi::ui::TextRole role) noexcept {
-  lv_obj_t* label = hmi::ui::create_label(
-      parent, generated::text(context_.locale, id).data(), *context_.theme, role);
-  apply_fixed_font(label, id);
-  return label;
+  auto* label = hmi::ui::create_label(parent, *context_.theme, suite_text::resolve(context_.locale, id), role);
+  if (captions_.add(label, id)) return label;
+  if (label) lv_obj_del(label);
+  return nullptr;
 }
 
 lv_obj_t* PowerSavingPage::create_button(
     lv_obj_t* parent, const TextId id,
-    const hmi::ui::ButtonVariant variant) noexcept {
-  lv_obj_t* button = hmi::ui::create_button(
-      parent, generated::text(context_.locale, id).data(), *context_.theme,
-      variant, &PowerSavingPage::handle_event, this);
-  if (button != nullptr) {
-    apply_fixed_font(lv_obj_get_child(button, 0), id);
-  }
-  return button;
+    const hmi::ui::ButtonVariant variant, bool persistent) noexcept {
+  const auto action = create_action(parent, *context_.theme, suite_text::resolve(context_.locale, id),
+      variant, &PowerSavingPage::handle_event, this, LV_SIZE_CONTENT, kTouchTarget,
+      LV_EVENT_SHORT_CLICKED);
+  if (!action || !persistent || captions_.add(action.caption, id)) return action.button;
+  lv_obj_del(action.button);
+  return nullptr;
 }
 
 void PowerSavingPage::set_locale(hmi::i18n::Locale locale) {
   if (!root_) return;
-  auto* parent = lv_obj_get_parent(root_);
-  auto context = context_;
-  context.locale = locale;
-  destroy();
-  mount(parent, context);
+  context_.locale = locale;
+  captions_.refresh(locale);
+  for (const auto* toggle : {&enable_, &wifi_off_, &mcu_sleep_}) {
+    if (toggle->on) set_catalog_text(lv_obj_get_child(toggle->on, 0), TextId::power_saving_enabled_on);
+    if (toggle->off) set_catalog_text(lv_obj_get_child(toggle->off, 0), TextId::power_saving_enabled_off);
+  }
+  refresh(true, true);
 }
 
-void PowerSavingPage::theme_changed() { set_locale(context_.locale); }
-
 lv_obj_t* PowerSavingPage::create_group(lv_obj_t* parent, const TextId title) noexcept {
-  lv_obj_t* group = lv_obj_create(parent);
-  if (group == nullptr) {
-    return nullptr;
-  }
-  context_.theme->apply_surface(group);
-  lv_obj_set_size(group, LV_PCT(100), LV_SIZE_CONTENT);
-  lv_obj_clear_flag(group, LV_OBJ_FLAG_SCROLLABLE);
-  lv_obj_set_style_radius(group, 10, 0);
-  lv_obj_set_style_pad_all(group, 8, 0);
-  lv_obj_set_style_pad_row(group, 3, 0);
-  lv_obj_set_flex_flow(group, LV_FLEX_FLOW_COLUMN);
-  if (create_text(group, title, hmi::ui::TextRole::kMuted) == nullptr) {
-    return nullptr;
-  }
-  lv_obj_t* value = create_text(group, TextId::power_saving_state_awake,
-                                hmi::ui::TextRole::kBody);
-  if (value != nullptr) {
-    lv_obj_set_width(value, LV_PCT(100));
-    lv_label_set_long_mode(value, LV_LABEL_LONG_WRAP);
-  }
-  return value;
+  auto* value = create_readout(parent, *context_.theme, suite_text::resolve(context_.locale, title),
+                        suite_text::resolve(context_.locale, TextId::power_saving_state_awake));
+  if (!value) return nullptr;
+  auto* group = lv_obj_get_parent(value);
+  if (captions_.add(lv_obj_get_child(group, 0), title)) return value;
+  lv_obj_del(group);
+  return nullptr;
 }
 
 lv_obj_t* PowerSavingPage::create_row(lv_obj_t* parent, const TextId title) noexcept {
-  lv_obj_t* row = lv_obj_create(parent);
-  if (row == nullptr) {
-    return nullptr;
-  }
-  configure_container(row, *context_.theme, false);
-  lv_obj_set_size(row, LV_PCT(100), LV_SIZE_CONTENT);
-  lv_obj_set_style_pad_all(row, 0, 0);
-  lv_obj_set_style_pad_column(row, 10, 0);
-  lv_obj_set_flex_flow(row, LV_FLEX_FLOW_ROW);
-  lv_obj_set_flex_align(row, LV_FLEX_ALIGN_START, LV_FLEX_ALIGN_CENTER,
-                        LV_FLEX_ALIGN_CENTER);
+  auto* row = create_panel(parent, *context_.theme, PanelRole::plain,
+      {LV_PCT(100), LV_SIZE_CONTENT, 0, 10, LV_FLEX_FLOW_ROW, LV_FLEX_ALIGN_START, LV_FLEX_ALIGN_CENTER});
+  if (!row) return nullptr;
   lv_obj_t* label = create_text(row, title, hmi::ui::TextRole::kBody);
   if (label == nullptr) {
     return nullptr;
@@ -177,29 +134,17 @@ bool PowerSavingPage::create_step_row(lv_obj_t* parent, const TextId title,
 }
 
 bool PowerSavingPage::create_body(lv_obj_t* parent) noexcept {
-  lv_obj_t* body = lv_obj_create(parent);
-  if (body == nullptr) {
-    return false;
-  }
-  configure_container(body, *context_.theme, false);
-  lv_obj_set_width(body, LV_PCT(100));
-  lv_obj_set_flex_grow(body, 1);
-  lv_obj_set_style_pad_all(body, 0, 0);
-  lv_obj_set_style_pad_column(body, 12, 0);
-  lv_obj_set_flex_flow(body, LV_FLEX_FLOW_ROW);
-  return create_summary(body) && create_settings(body);
+  PanelLayout layout{LV_PCT(100), 0, 0, 12, LV_FLEX_FLOW_ROW};
+  layout.grow = 1;
+  auto* body = create_panel(parent, *context_.theme, PanelRole::plain, layout);
+  return body && create_summary(body) && create_settings(body);
 }
 
 bool PowerSavingPage::create_summary(lv_obj_t* parent) noexcept {
-  lv_obj_t* summary = lv_obj_create(parent);
-  if (summary == nullptr) {
-    return false;
-  }
-  configure_container(summary, *context_.theme, true);
-  lv_obj_set_size(summary, kSummaryWidth, LV_PCT(100));
-  lv_obj_set_style_pad_all(summary, 10, 0);
-  lv_obj_set_style_pad_row(summary, 8, 0);
-  lv_obj_set_flex_flow(summary, LV_FLEX_FLOW_COLUMN);
+  PanelLayout layout{kSummaryWidth, LV_PCT(100), 10, 8};
+  layout.scroll = true;
+  auto* summary = create_panel(parent, *context_.theme, PanelRole::card, layout);
+  if (!summary) return false;
 
   state_label_ = create_group(summary, TextId::power_saving_state_title);
   until_dim_label_ = create_group(summary, TextId::power_saving_until_dim_title);
@@ -215,19 +160,13 @@ bool PowerSavingPage::create_summary(lv_obj_t* parent) noexcept {
 }
 
 bool PowerSavingPage::create_settings(lv_obj_t* parent) noexcept {
-  lv_obj_t* settings = lv_obj_create(parent);
-  if (settings == nullptr) {
-    return false;
-  }
-  configure_container(settings, *context_.theme, true);
-  lv_obj_set_size(settings, 0, LV_PCT(100));
-  lv_obj_set_flex_grow(settings, 1);
-  const bool compact = lv_disp_get_ver_res(lv_obj_get_disp(settings)) <= 600;
-  lv_obj_set_style_pad_hor(settings, 16, 0);
-  lv_obj_set_style_pad_ver(settings, compact ? 8 : 16, 0);
-  // 1024×600에서는 버튼 높이와 안내 줄 간격을 유지하고, 행 사이 여백을 줄인다.
-  lv_obj_set_style_pad_row(settings, compact ? 5 : 12, 0);
-  lv_obj_set_flex_flow(settings, LV_FLEX_FLOW_COLUMN);
+  const bool compact = lv_disp_get_ver_res(lv_obj_get_disp(parent)) <= 600;
+  PanelLayout layout{0, LV_PCT(100), compact ? lv_coord_t{8} : lv_coord_t{16},
+                     compact ? lv_coord_t{5} : lv_coord_t{12}};
+  layout.grow = 1;
+  layout.scroll = true;
+  auto* settings = create_panel(parent, *context_.theme, PanelRole::card, layout);
+  if (!settings) return false;
 
   if (create_text(settings, TextId::power_saving_settings_title,
                   hmi::ui::TextRole::kTitle) == nullptr) {
@@ -249,9 +188,7 @@ bool PowerSavingPage::create_settings(lv_obj_t* parent) noexcept {
   if (mcu_wifi_notice_ == nullptr) {
     return false;
   }
-  lv_obj_set_width(mcu_wifi_notice_, LV_PCT(100));
-  lv_label_set_long_mode(mcu_wifi_notice_, LV_LABEL_LONG_WRAP);
-  lv_obj_set_style_text_line_space(mcu_wifi_notice_, 5, 0);
+  configure_multiline(mcu_wifi_notice_, LV_PCT(100), LV_SIZE_CONTENT, 5);
   if (!create_step_row(settings, TextId::power_saving_mcu_after, mcu_after_)) {
     return false;
   }
@@ -260,9 +197,7 @@ bool PowerSavingPage::create_settings(lv_obj_t* parent) noexcept {
   if (result_label_ == nullptr) {
     return false;
   }
-  lv_obj_set_width(result_label_, LV_PCT(100));
-  lv_label_set_long_mode(result_label_, LV_LABEL_LONG_WRAP);
-  lv_obj_set_style_text_line_space(result_label_, 5, 0);
+  configure_multiline(result_label_, LV_PCT(100), LV_SIZE_CONTENT, 5);
   return true;
 }
 
@@ -272,9 +207,7 @@ bool PowerSavingPage::create_footer(lv_obj_t* parent) noexcept {
   if (footer == nullptr) {
     return false;
   }
-  lv_obj_set_width(footer, LV_PCT(100));
-  lv_label_set_long_mode(footer, LV_LABEL_LONG_WRAP);
-  lv_obj_set_style_text_line_space(footer, 5, 0);
+  configure_multiline(footer, LV_PCT(100), LV_SIZE_CONTENT, 5);
   return true;
 }
 
@@ -289,10 +222,10 @@ bool PowerSavingPage::rebuild_toggle(ToggleRow& toggle, const bool value,
   // theme style이 쌓이지 않도록 선택이 바뀔 때마다 두 버튼을 새로 만든다.
   toggle.on = create_button(
       toggle.row, TextId::power_saving_enabled_on,
-      value ? hmi::ui::ButtonVariant::kPrimary : hmi::ui::ButtonVariant::kSecondary);
+      value ? hmi::ui::ButtonVariant::kPrimary : hmi::ui::ButtonVariant::kSecondary, false);
   toggle.off = create_button(
       toggle.row, TextId::power_saving_enabled_off,
-      value ? hmi::ui::ButtonVariant::kSecondary : hmi::ui::ButtonVariant::kPrimary);
+      value ? hmi::ui::ButtonVariant::kSecondary : hmi::ui::ButtonVariant::kPrimary, false);
   set_control_enabled(toggle.on, supported);
   set_control_enabled(toggle.off, supported);
   toggle.rendered_value = value;
@@ -304,21 +237,14 @@ void PowerSavingPage::set_catalog_text(lv_obj_t* label, const TextId id) noexcep
   if (label == nullptr) {
     return;
   }
-  lv_label_set_text(label, generated::text(context_.locale, id).data());
-  apply_fixed_font(label, id);
+  suite_text::label(label, context_.locale, id);
 }
 
 void PowerSavingPage::set_duration(lv_obj_t* label, std::uint16_t seconds) noexcept {
   const power_saving::DurationText duration = power_saving::duration_text(seconds);
   const hmi::i18n::FormatArgument argument =
       hmi::i18n::FormatArgument::number("count", duration.count);
-  std::array<char, 32U> buffer{};
-  if (hmi::i18n::format_to(generated::text(context_.locale, duration.id), &argument,
-                           1U, buffer.data(), buffer.size())
-          .status == hmi::i18n::FormatStatus::ok) {
-    lv_label_set_text(label, buffer.data());
-    apply_fixed_font(label, duration.id);
-  }
+  suite_text::format_label<32>(label, context_.locale, duration.id, argument);
 }
 
 void PowerSavingPage::set_remaining(lv_obj_t* label, bool enabled,
@@ -333,14 +259,7 @@ void PowerSavingPage::set_remaining(lv_obj_t* label, bool enabled,
   }
   const hmi::i18n::FormatArgument argument =
       hmi::i18n::FormatArgument::number("seconds", seconds);
-  std::array<char, 48U> buffer{};
-  if (hmi::i18n::format_to(
-          generated::text(context_.locale, TextId::power_saving_remaining),
-          &argument, 1U, buffer.data(), buffer.size())
-          .status == hmi::i18n::FormatStatus::ok) {
-    lv_label_set_text(label, buffer.data());
-    apply_fixed_font(label, TextId::power_saving_remaining);
-  }
+  suite_text::format_label<48>(label, context_.locale, TextId::power_saving_remaining, argument);
 }
 
 void PowerSavingPage::set_mcu_state(const hmi::power::ScreenPowerSnapshot& snapshot,
@@ -351,14 +270,7 @@ void PowerSavingPage::set_mcu_state(const hmi::power::ScreenPowerSnapshot& snaps
   const std::array<hmi::i18n::FormatArgument, 2U> arguments = {
       hmi::i18n::FormatArgument::number("seconds", state.seconds),
       hmi::i18n::FormatArgument::number("count", state.count)};
-  std::array<char, 96U> buffer{};
-  if (hmi::i18n::format_to(generated::text(context_.locale, state.id),
-                           arguments.data(), arguments.size(), buffer.data(),
-                           buffer.size())
-          .status == hmi::i18n::FormatStatus::ok) {
-    lv_label_set_text(mcu_label_, buffer.data());
-    apply_fixed_font(mcu_label_, state.id);
-  }
+  suite_text::format_label(mcu_label_, context_.locale, state.id, arguments.data(), arguments.size());
 }
 
 void PowerSavingPage::apply(const hmi::power::ScreenPowerSettings& settings) noexcept {
@@ -490,6 +402,7 @@ void PowerSavingPage::handle_timer(lv_timer_t* timer) noexcept {
 }
 
 void PowerSavingPage::destroy() noexcept {
+  captions_.clear();
   if (timer_ != nullptr) {
     lv_timer_del(timer_);
     timer_ = nullptr;

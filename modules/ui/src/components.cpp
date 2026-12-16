@@ -1,14 +1,69 @@
 #include "hmi/ui/components.hpp"
+#include "hmi/ui/layout.hpp"
 
 #include <algorithm>
+#include <new>
 #include <utility>
 
 namespace hmi::ui {
 namespace {
 
+constexpr lv_coord_t kGridGap = 16;
+constexpr lv_coord_t kMinimumCardWidth = 312;
+constexpr lv_coord_t kNavigationDragThreshold = 10;
+
+struct NavigationPress {
+  lv_point_t origin{};
+  bool dragged = false;
+};
+
+void guard_navigation_click(lv_event_t *event) noexcept {
+  auto *press = static_cast<NavigationPress *>(lv_event_get_user_data(event));
+  const auto code = lv_event_get_code(event);
+  if (code == LV_EVENT_DELETE) {
+    lv_mem_free(press);
+    return;
+  }
+  auto *input = lv_indev_get_act();
+  if (!input || lv_indev_get_type(input) != LV_INDEV_TYPE_POINTER) return;
+
+  // 화면에 목록이 다 들어가면 LVGL은 스크롤을 시작하지 않으므로 직접 탭과 드래그를 구분한다.
+  if (code == LV_EVENT_PRESSED) {
+    lv_indev_get_point(input, &press->origin);
+    press->dragged = false;
+  } else if (code == LV_EVENT_PRESSING || code == LV_EVENT_CLICKED) {
+    lv_point_t point{};
+    lv_indev_get_point(input, &point);
+    press->dragged |= LV_ABS(point.x - press->origin.x) >= kNavigationDragThreshold ||
+                      LV_ABS(point.y - press->origin.y) >= kNavigationDragThreshold;
+    if (code == LV_EVENT_CLICKED && press->dragged) lv_event_stop_processing(event);
+  }
+}
+
+void reflow_cards(lv_obj_t *grid) noexcept {
+  const int available = lv_obj_get_content_width(grid);
+  if (available <= 0) return;
+  const int columns = std::clamp((available + kGridGap) / (kMinimumCardWidth + kGridGap), 1, 3);
+  const auto width = static_cast<lv_coord_t>((available - kGridGap * (columns - 1)) / columns);
+  for (std::uint32_t index = 0; index < lv_obj_get_child_cnt(grid); ++index) {
+    lv_obj_set_width(lv_obj_get_child(grid, index), width);
+  }
+}
+
+void resize_card_grid(lv_event_t *event) noexcept {
+  auto *grid = lv_event_get_current_target(event);
+  if (lv_event_get_target(event) == grid) reflow_cards(grid);
+}
+
 void configure_overlay_text(lv_obj_t* label, const lv_font_t* font) noexcept {
   if (font) lv_obj_set_style_text_font(label, font, 0);
   configure_multiline(label, LV_PCT(100), LV_SIZE_CONTENT, 6, LV_TEXT_ALIGN_CENTER);
+}
+
+void update_overlay_text(lv_obj_t *label, OverlayText text) noexcept {
+  if (!label || !text.text) return;
+  if (text.font) lv_obj_set_style_text_font(label, text.font, 0);
+  lv_label_set_text(label, text.text);
 }
 
 lv_obj_t* overlay_label(lv_obj_t* parent, OverlayText text, UiTheme& theme,
@@ -36,6 +91,51 @@ lv_coord_t panel_width(lv_obj_t* screen) noexcept {
 
 }  // namespace
 
+lv_obj_t *create_panel(lv_obj_t *parent, UiTheme &theme, PanelRole role,
+                       const PanelLayout &layout) noexcept {
+  if (!parent) return nullptr;
+  auto *panel = lv_obj_create(parent);
+  if (!panel) return nullptr;
+  lv_obj_remove_style_all(panel);
+  switch (role) {
+    case PanelRole::plain: theme.apply_transparent(panel); break;
+    case PanelRole::screen: theme.apply_screen(panel); break;
+    case PanelRole::header: theme.apply_header(panel); break;
+    case PanelRole::surface: theme.apply_surface(panel); break;
+    case PanelRole::card: theme.apply_card(panel); break;
+    case PanelRole::status: theme.apply_status(panel); break;
+    case PanelRole::list_item: theme.apply_list_item(panel); break;
+    case PanelRole::tonal: theme.apply_tonal_surface(panel); break;
+  }
+  lv_obj_set_size(panel, layout.width, layout.height);
+  lv_obj_set_style_pad_all(panel, layout.padding, 0);
+  lv_obj_set_style_pad_row(panel, layout.gap, 0);
+  lv_obj_set_style_pad_column(panel, layout.gap, 0);
+  if (layout.scroll) {
+    lv_obj_set_scroll_dir(panel, LV_DIR_VER);
+    lv_obj_set_scrollbar_mode(panel, LV_SCROLLBAR_MODE_AUTO);
+  } else {
+    lv_obj_clear_flag(panel, LV_OBJ_FLAG_CLICKABLE | LV_OBJ_FLAG_SCROLLABLE);
+  }
+  if (layout.flex) {
+    lv_obj_set_flex_flow(panel, layout.flow);
+    lv_obj_set_flex_align(panel, layout.main_align, layout.cross_align, layout.cross_align);
+  }
+  if (layout.grow) lv_obj_set_flex_grow(panel, layout.grow);
+  return panel;
+}
+
+lv_obj_t *create_card_grid(lv_obj_t *parent, UiTheme &theme) noexcept {
+  PanelLayout layout{LV_PCT(100), 0, 20, kGridGap, LV_FLEX_FLOW_ROW_WRAP};
+  layout.grow = 1;
+  layout.scroll = true;
+  auto *grid = create_panel(parent, theme, PanelRole::surface, layout);
+  if (grid) {
+    lv_obj_add_event_cb(grid, resize_card_grid, LV_EVENT_SIZE_CHANGED, nullptr);
+  }
+  return grid;
+}
+
 lv_obj_t *create_label(lv_obj_t *parent, const char *text, UiTheme &theme,
                        TextRole role) noexcept {
   if (parent == nullptr || text == nullptr) {
@@ -50,9 +150,11 @@ lv_obj_t *create_label(lv_obj_t *parent, const char *text, UiTheme &theme,
   return label;
 }
 
-lv_obj_t *create_button(lv_obj_t *parent, const char *text, UiTheme &theme,
-                        ButtonVariant variant, lv_event_cb_t callback,
-                        void *user_data) noexcept {
+namespace {
+
+lv_obj_t *make_button(lv_obj_t *parent, const char *text, UiTheme &theme,
+                      ButtonVariant variant, lv_event_cb_t callback, void *user_data,
+                      lv_event_code_t event, bool reset_style) noexcept {
   if (parent == nullptr || text == nullptr || callback == nullptr) {
     return nullptr;
   }
@@ -60,11 +162,18 @@ lv_obj_t *create_button(lv_obj_t *parent, const char *text, UiTheme &theme,
   if (button == nullptr) {
     return nullptr;
   }
+  if (reset_style) lv_obj_remove_style_all(button);
   theme.apply_button(button, variant);
-  lv_obj_add_event_cb(button, callback, LV_EVENT_ALL, user_data);
-  const TextRole role = variant == ButtonVariant::kPrimary
-                            ? TextRole::kInverse
-                            : TextRole::kBody;
+  lv_obj_add_event_cb(button, callback, event, user_data);
+  TextRole role = TextRole::kBody;
+  switch (variant) {
+    case ButtonVariant::kPrimary: role = TextRole::kInverse; break;
+    case ButtonVariant::kTonal: role = TextRole::kOnTonal; break;
+    case ButtonVariant::kText:
+    case ButtonVariant::kIcon: role = TextRole::kAccent; break;
+    case ButtonVariant::kSecondary:
+    case ButtonVariant::kGhost: break;
+  }
   lv_obj_t *label = create_label(button, text, theme, role);
   if (label == nullptr) {
     lv_obj_del(button);
@@ -72,6 +181,227 @@ lv_obj_t *create_button(lv_obj_t *parent, const char *text, UiTheme &theme,
   }
   lv_obj_center(label);
   return button;
+}
+
+}  // namespace
+
+lv_obj_t *create_button(lv_obj_t *parent, const char *text, UiTheme &theme,
+                        ButtonVariant variant, lv_event_cb_t callback,
+                        void *user_data, lv_event_code_t event) noexcept {
+  return make_button(parent, text, theme, variant, callback, user_data, event, false);
+}
+
+lv_obj_t *create_label(lv_obj_t *parent, UiTheme &theme, OverlayText text, TextRole role) noexcept {
+  auto *label = create_label(parent, text.text, theme, role);
+  if (label && text.font) lv_obj_set_style_text_font(label, text.font, 0);
+  return label;
+}
+
+ActionButton create_action(lv_obj_t *parent, UiTheme &theme, OverlayText text,
+    ButtonVariant variant, lv_event_cb_t callback, void *context,
+    lv_coord_t width, lv_coord_t height, lv_event_code_t event) noexcept {
+  auto *button = make_button(parent, text.text, theme, variant, callback, context, event, true);
+  if (!button) return {};
+  auto *caption = lv_obj_get_child(button, 0);
+  lv_obj_set_size(button, width, height);
+  lv_obj_set_style_pad_hor(button, variant == ButtonVariant::kIcon ? 0 : 14, 0);
+  lv_obj_set_style_min_width(button, kTouchTarget, 0);
+  lv_obj_set_style_min_height(button, kTouchTarget, 0);
+  if (text.font) lv_obj_set_style_text_font(caption, text.font, 0);
+  return {button, caption};
+}
+
+lv_obj_t *create_slider(lv_obj_t *parent, UiTheme &theme, std::int32_t minimum,
+                        std::int32_t maximum) noexcept {
+  if (!parent || minimum >= maximum) return nullptr;
+  auto *slider = lv_slider_create(parent);
+  if (!slider) return nullptr;
+  constexpr lv_coord_t track_height = 12;
+  theme.apply_slider(slider);
+  lv_obj_set_height(slider, track_height);
+  lv_obj_set_ext_click_area(slider, (kTouchTarget - track_height) / 2);
+  lv_slider_set_range(slider, minimum, maximum);
+  return slider;
+}
+
+lv_obj_t *create_spinner(lv_obj_t *parent, UiTheme &theme, lv_coord_t size,
+                         std::uint16_t arc_length) noexcept {
+  if (!parent || size <= 0) return nullptr;
+  auto *spinner = lv_spinner_create(parent, 900, arc_length);
+  if (!spinner) return nullptr;
+  lv_obj_set_size(spinner, size, size);
+  theme.apply_spinner(spinner);
+  return spinner;
+}
+
+lv_obj_t *create_meter(lv_obj_t *parent, UiTheme &theme, std::int32_t maximum) noexcept {
+  if (!parent || maximum <= 0) return nullptr;
+  auto *meter = lv_bar_create(parent);
+  if (!meter) return nullptr;
+  theme.apply_meter(meter);
+  lv_obj_set_size(meter, LV_PCT(100), 14);
+  lv_bar_set_range(meter, 0, maximum);
+  return meter;
+}
+
+lv_obj_t *create_input_field(lv_obj_t *parent, UiTheme &theme,
+                             std::uint32_t maximum_length, const char *accepted_chars) noexcept {
+  if (!parent || maximum_length == 0) return nullptr;
+  auto *field = lv_textarea_create(parent);
+  if (!field) return nullptr;
+  theme.apply_surface(field);
+  theme.apply_label(field, TextRole::kBody);
+  lv_textarea_set_one_line(field, true);
+  lv_textarea_set_max_length(field, maximum_length);
+  lv_textarea_set_accepted_chars(field, accepted_chars);
+  lv_textarea_set_text_selection(field, true);
+  lv_obj_set_size(field, LV_PCT(100), kTouchTarget);
+  lv_obj_set_style_pad_ver(field, 10, 0);
+  return field;
+}
+
+lv_obj_t *create_paragraph(lv_obj_t *parent, UiTheme &theme, TextRole role,
+                           lv_coord_t line_space) noexcept {
+  auto *paragraph = create_label(parent, "", theme, role);
+  configure_multiline(paragraph, LV_PCT(100), LV_SIZE_CONTENT, line_space);
+  return paragraph;
+}
+
+TopicRow create_topic_row(lv_obj_t *parent, UiTheme &theme, lv_event_cb_t on_select,
+                          void *context) noexcept {
+  if (!parent || !on_select) return {};
+  auto *button = lv_btn_create(parent);
+  if (!button) return {};
+  lv_obj_remove_style_all(button);
+  theme.apply_button(button, ButtonVariant::kGhost);
+  lv_obj_set_size(button, LV_PCT(100), LV_SIZE_CONTENT);
+  lv_obj_set_style_min_height(button, kTouchTarget, 0);
+  lv_obj_set_style_radius(button, 0, 0);
+  lv_obj_set_style_border_side(button, LV_BORDER_SIDE_BOTTOM, 0);
+  lv_obj_set_style_pad_hor(button, 16, 0);
+  lv_obj_set_style_pad_ver(button, 10, 0);
+  lv_obj_set_style_pad_row(button, 3, 0);
+  lv_obj_set_flex_flow(button, LV_FLEX_FLOW_COLUMN);
+  lv_obj_clear_flag(button, LV_OBJ_FLAG_SCROLLABLE);
+  lv_obj_add_flag(button, LV_OBJ_FLAG_SCROLL_ON_FOCUS);
+  lv_obj_add_event_cb(button, on_select, LV_EVENT_CLICKED, context);
+  const TopicRow row{create_paragraph(button, theme, TextRole::kTitle, 6),
+                     create_paragraph(button, theme, TextRole::kMuted, 6)};
+  if (!row.title || !row.summary) {
+    lv_obj_del(button);
+    return {};
+  }
+  return row;
+}
+
+lv_obj_t *create_readout(lv_obj_t *parent, UiTheme &theme, OverlayText title,
+                          OverlayText initial_value) noexcept {
+  auto *group = create_panel(parent, theme, PanelRole::surface, {LV_PCT(100), LV_SIZE_CONTENT, 8, 3});
+  if (!group) return nullptr;
+  auto *heading = create_label(group, title.text, theme, TextRole::kMuted);
+  auto *value = create_label(group, initial_value.text, theme, TextRole::kBody);
+  if (!heading || !value) {
+    lv_obj_del(group);
+    return nullptr;
+  }
+  update_overlay_text(heading, title);
+  update_overlay_text(value, initial_value);
+  configure_multiline(value, LV_PCT(100), LV_SIZE_CONTENT, 5);
+  return value;
+}
+
+lv_obj_t *create_navigation_card(lv_obj_t *grid, UiTheme &theme,
+    lv_event_cb_t on_select, void *context) noexcept {
+  if (!grid || !on_select) return nullptr;
+  auto *card = lv_btn_create(grid);
+  if (!card) return nullptr;
+  lv_obj_remove_style_all(card);
+  theme.apply_card(card);
+  lv_obj_set_height(card, LV_SIZE_CONTENT);
+  lv_obj_set_style_min_height(card, 172, 0);
+  lv_obj_set_flex_flow(card, LV_FLEX_FLOW_COLUMN);
+  lv_obj_set_style_pad_all(card, 20, 0);
+  lv_obj_set_style_pad_row(card, 12, 0);
+  lv_obj_add_flag(card, LV_OBJ_FLAG_SCROLL_ON_FOCUS);
+  lv_obj_add_event_cb(card, on_select, LV_EVENT_CLICKED, context);
+
+  auto *title = create_label(card, "", theme, TextRole::kTitle);
+  auto *description = create_label(card, "", theme, TextRole::kMuted);
+  auto *arrow = create_label(card, LV_SYMBOL_RIGHT, theme, TextRole::kAccent);
+  if (!title || !description || !arrow) {
+    lv_obj_del(card);
+    return nullptr;
+  }
+  configure_multiline(title, lv_pct(100), LV_SIZE_CONTENT, 5);
+  configure_multiline(description, lv_pct(100), LV_SIZE_CONTENT, 5);
+  lv_obj_set_style_min_height(description, 50, 0);
+  lv_obj_set_style_text_font(arrow, &lv_font_montserrat_24, 0);
+  lv_obj_set_width(arrow, lv_pct(100));
+  lv_obj_set_style_text_align(arrow, LV_TEXT_ALIGN_RIGHT, 0);
+  reflow_cards(grid);
+  return card;
+}
+
+void set_navigation_card_text(lv_obj_t *card, OverlayText title, OverlayText description) noexcept {
+  update_overlay_text(lv_obj_get_child(card, 0), title);
+  update_overlay_text(lv_obj_get_child(card, 1), description);
+}
+
+lv_obj_t *create_section_heading(lv_obj_t *parent, UiTheme &theme, const char *symbol) noexcept {
+  auto *band = create_panel(parent, theme, PanelRole::tonal,
+      {lv_pct(100), 62, 18, 14, LV_FLEX_FLOW_ROW, LV_FLEX_ALIGN_START, LV_FLEX_ALIGN_CENTER});
+  auto *icon = create_label(band, symbol, theme, TextRole::kOnTonal);
+  auto *heading = create_label(band, "", theme, TextRole::kOnTonal);
+  if (!icon || !heading) {
+    if (band) lv_obj_del(band);
+    return nullptr;
+  }
+  lv_obj_set_style_text_font(icon, &lv_font_montserrat_24, 0);
+  return heading;
+}
+
+lv_obj_t *create_navigation_row(lv_obj_t *parent, UiTheme &theme, const char *symbol,
+                                  lv_event_cb_t on_select, void *context) noexcept {
+  if (!parent || !on_select) return nullptr;
+  auto *row = lv_btn_create(parent);
+  if (!row) return nullptr;
+  lv_obj_remove_style_all(row);
+  theme.apply_card(row);
+  lv_obj_set_size(row, lv_pct(100), 84);
+  lv_obj_add_flag(row, LV_OBJ_FLAG_SCROLL_ON_FOCUS);
+
+  auto *title = create_label(row, "", theme, TextRole::kTitle);
+  auto *description = create_label(row, "", theme, TextRole::kMuted);
+  auto *arrow = create_label(row, LV_SYMBOL_RIGHT, theme, TextRole::kAccent);
+  auto *avatar = create_panel(row, theme, PanelRole::tonal,
+      {42, 42, 0, 0, LV_FLEX_FLOW_ROW, LV_FLEX_ALIGN_CENTER, LV_FLEX_ALIGN_CENTER});
+  auto *icon = create_label(avatar, symbol, theme, TextRole::kOnTonal);
+  if (!title || !description || !arrow || !icon) {
+    lv_obj_del(row);
+    return nullptr;
+  }
+
+  lv_obj_set_width(title, lv_pct(76));
+  lv_label_set_long_mode(title, LV_LABEL_LONG_CLIP);
+  lv_obj_align(title, LV_ALIGN_TOP_LEFT, 68, 9);
+  configure_multiline(description, lv_pct(76), LV_SIZE_CONTENT, 5);
+  lv_obj_align(description, LV_ALIGN_TOP_LEFT, 68, 36);
+  lv_obj_align(arrow, LV_ALIGN_RIGHT_MID, -16, 0);
+  lv_obj_align(avatar, LV_ALIGN_LEFT_MID, 13, 0);
+  auto *storage = lv_mem_alloc(sizeof(NavigationPress));
+  if (!storage) {
+    lv_obj_del(row);
+    return nullptr;
+  }
+  auto *press = new (storage) NavigationPress{};
+  lv_obj_add_event_cb(row, guard_navigation_click, LV_EVENT_ALL, press);
+  lv_obj_add_event_cb(row, on_select, LV_EVENT_CLICKED, context);
+  return row;
+}
+
+void set_navigation_row_text(lv_obj_t *row, OverlayText title, OverlayText description) noexcept {
+  update_overlay_text(lv_obj_get_child(row, 0), title);
+  update_overlay_text(lv_obj_get_child(row, 1), description);
 }
 
 void configure_multiline(lv_obj_t *label, lv_coord_t width, lv_coord_t height,
@@ -89,6 +419,14 @@ void ConfirmationWidgets::close() noexcept {
   auto* layer = scrim;
   *this = {};
   if (layer) lv_obj_del(layer);
+}
+
+void ConfirmationWidgets::set_text(OverlayText heading, OverlayText message,
+                                   OverlayText decline, OverlayText accept) noexcept {
+  update_overlay_text(title, heading);
+  update_overlay_text(body, message);
+  if (cancel) update_overlay_text(lv_obj_get_child(cancel, 0), decline);
+  if (confirm) update_overlay_text(lv_obj_get_child(confirm, 0), accept);
 }
 
 lv_obj_t* create_modal_scrim(lv_obj_t* anchor, UiTheme& theme) noexcept {
@@ -126,15 +464,13 @@ ProgressPanelWidgets create_progress_panel(lv_obj_t* scrim, UiTheme& theme,
   auto* panel = create_modal_panel(scrim, theme, 420, 196 + footer_height);
   if (!panel) return {};
   lv_obj_set_style_pad_all(panel, 20, 0);
-  auto* spinner = lv_spinner_create(panel, 900, 75);
+  auto* spinner = create_spinner(panel, theme, 58);
   auto* message = create_label(panel, "", theme, TextRole::kBody);
   if (!spinner || !message) {
     lv_obj_del(panel);
     return {};
   }
-  lv_obj_set_size(spinner, 58, 58);
   lv_obj_align(spinner, LV_ALIGN_TOP_MID, 0, 13);
-  lv_obj_set_style_arc_color(spinner, theme.accent_color(), LV_PART_INDICATOR);
   configure_multiline(message, LV_PCT(100), 50, 5, LV_TEXT_ALIGN_CENTER);
   lv_obj_align(message, LV_ALIGN_BOTTOM_MID, 0, -9 - footer_height);
   return {panel, spinner, message};
@@ -182,22 +518,19 @@ ConfirmationWidgets show_confirmation(lv_obj_t* anchor, UiTheme& theme,
   lv_obj_set_style_pad_all(panel, 28, 0);
   lv_obj_set_style_pad_row(panel, 18, 0);
   lv_obj_set_flex_flow(panel, LV_FLEX_FLOW_COLUMN);
-  if (!overlay_label(panel, spec.title, theme, TextRole::kTitle) ||
-      (spec.body.text && !overlay_label(panel, spec.body, theme, TextRole::kMuted))) {
+  widgets.title = overlay_label(panel, spec.title, theme, TextRole::kTitle);
+  if (spec.body.text) widgets.body = overlay_label(panel, spec.body, theme, TextRole::kMuted);
+  if (!widgets.title || (spec.body.text && !widgets.body)) {
     widgets.close();
     return {};
   }
 
-  auto* actions = lv_obj_create(panel);
+  auto* actions = create_panel(panel, theme, PanelRole::plain,
+                               {LV_PCT(100), 52, 0, 12, LV_FLEX_FLOW_ROW});
   if (!actions) {
     widgets.close();
     return {};
   }
-  lv_obj_remove_style_all(actions);
-  lv_obj_clear_flag(actions, LV_OBJ_FLAG_SCROLLABLE);
-  lv_obj_set_size(actions, LV_PCT(100), 52);
-  lv_obj_set_style_pad_column(actions, 12, 0);
-  lv_obj_set_flex_flow(actions, LV_FLEX_FLOW_ROW);
   if (spec.cancel.text) {
     widgets.cancel = confirmation_button(actions, spec.cancel, theme, ButtonVariant::kSecondary,
                                           spec.on_cancel, spec.context);
@@ -223,7 +556,7 @@ bool Toast::show(lv_obj_t* anchor, UiTheme& theme, OverlayText message,
   lv_obj_set_style_pad_hor(panel_, 20, 0);
   lv_obj_set_style_pad_ver(panel_, 15, 0);
   lv_obj_align(panel_, LV_ALIGN_BOTTOM_MID, 0, -18);
-  auto* text = overlay_label(panel_, message, theme, TextRole::kInverse);
+  auto* text = overlay_label(panel_, message, theme, TextRole::kOnSuccess);
   if (text) {
     lv_obj_center(text);
     timer_ = lv_timer_create(expire, duration_ms, this);
@@ -242,6 +575,10 @@ void Toast::dismiss() noexcept {
   if (panel_) lv_obj_del(std::exchange(panel_, nullptr));
   on_expired_ = nullptr;
   context_ = nullptr;
+}
+
+void Toast::set_text(OverlayText message) noexcept {
+  if (panel_) update_overlay_text(lv_obj_get_child(panel_, 0), message);
 }
 
 void Toast::expire(lv_timer_t* timer) {

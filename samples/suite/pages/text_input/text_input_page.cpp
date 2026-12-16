@@ -9,6 +9,7 @@
 #include "hmi/i18n/format.hpp"
 #include "hmi/text/utf8.hpp"
 #include "hmi/ui/components.hpp"
+#include "hmi/ui/layout.hpp"
 #include "generated/fixed_fonts.hpp"
 #include "generated/user_font_manifest.hpp"
 
@@ -33,18 +34,6 @@ constexpr std::array<generated::TextId, 3U> kFieldPlaceholders = {
 
 std::size_t field_index(TextFieldId field) noexcept {
   return static_cast<std::size_t>(field);
-}
-
-void configure_transparent_row(lv_obj_t* row, hmi::ui::UiTheme& theme,
-                               lv_coord_t height) noexcept {
-  theme.apply_transparent(row);
-  lv_obj_set_size(row, LV_PCT(100), height);
-  lv_obj_clear_flag(row, LV_OBJ_FLAG_SCROLLABLE);
-  lv_obj_set_style_pad_all(row, 0, 0);
-  lv_obj_set_style_pad_column(row, 8, 0);
-  lv_obj_set_flex_flow(row, LV_FLEX_FLOW_ROW);
-  lv_obj_set_flex_align(row, LV_FLEX_ALIGN_START, LV_FLEX_ALIGN_CENTER,
-                        LV_FLEX_ALIGN_CENTER);
 }
 
 }  // namespace
@@ -93,84 +82,41 @@ lv_font_t* TextInputPage::load_font(void*, const char* path,
 
 void TextInputPage::free_font(void*, lv_font_t* font) noexcept { lv_font_free(font); }
 
-bool TextInputPage::bind_fixed(lv_obj_t* label, TextId id) noexcept {
-  if (label == nullptr || fixed_binding_count_ >= fixed_bindings_.size()) {
-    return false;
-  }
-  fixed_bindings_[fixed_binding_count_++] = {label, id};
-  return true;
-}
-
 lv_obj_t* TextInputPage::create_fixed_label(lv_obj_t* parent, TextId id,
                                             hmi::ui::TextRole role) noexcept {
-  lv_obj_t* label = hmi::ui::create_label(
-      parent, generated::text(context_.locale, id).data(), *context_.theme, role);
-  if (label == nullptr || !bind_fixed(label, id)) {
-    if (label != nullptr) {
-      lv_obj_del(label);
-    }
-    return nullptr;
-  }
-  lv_obj_set_style_text_font(label,
-                             generated::fixed_font(generated::typography(id)), 0);
-  return label;
+  auto* label = hmi::ui::create_label(parent, *context_.theme, suite_text::resolve(context_.locale, id), role);
+  if (fixed_bindings_.add(label, id)) return label;
+  if (label) lv_obj_del(label);
+  return nullptr;
 }
 
 lv_obj_t* TextInputPage::create_fixed_button(
     lv_obj_t* parent, TextId id, hmi::ui::ButtonVariant variant) noexcept {
-  lv_obj_t* button = hmi::ui::create_button(
-      parent, generated::text(context_.locale, id).data(), *context_.theme, variant,
-      &TextInputPage::handle_event, this);
-  if (button == nullptr) {
-    return nullptr;
-  }
-  lv_obj_t* label = lv_obj_get_child(button, 0);
-  if (label == nullptr || !bind_fixed(label, id)) {
-    lv_obj_del(button);
-    return nullptr;
-  }
-  lv_obj_set_style_text_font(label,
-                             generated::fixed_font(generated::typography(id)), 0);
-  return button;
+  const auto action = hmi::ui::create_action(parent, *context_.theme, suite_text::resolve(context_.locale, id),
+      variant, &TextInputPage::handle_event, this, LV_SIZE_CONTENT, hmi::ui::kTouchTarget, LV_EVENT_ALL);
+  if (!action) return nullptr;
+  if (fixed_bindings_.add(action.caption, id)) return action.button;
+  lv_obj_del(action.button);
+  return nullptr;
 }
 
 bool TextInputPage::create_layout(lv_obj_t* parent) noexcept {
-  hmi::ui::UiTheme& theme = *context_.theme;
-  root_ = lv_obj_create(parent);
-  if (root_ == nullptr) {
-    return false;
-  }
-  theme.apply_transparent(root_);
-  lv_obj_set_size(root_, lv_pct(100), lv_pct(100));
-  lv_obj_clear_flag(root_, LV_OBJ_FLAG_SCROLLABLE);
-  lv_obj_set_flex_flow(root_, LV_FLEX_FLOW_COLUMN);
-
-  lv_obj_t* body = lv_obj_create(root_);
-  if (body == nullptr) {
-    return false;
-  }
-  theme.apply_transparent(body);
-  lv_obj_set_width(body, LV_PCT(100));
-  lv_obj_set_flex_grow(body, 1);
-  lv_obj_clear_flag(body, LV_OBJ_FLAG_SCROLLABLE);
-  lv_obj_set_style_pad_all(body, 0, 0);
-  lv_obj_set_style_pad_column(body, 12, 0);
-  lv_obj_set_flex_flow(body, LV_FLEX_FLOW_ROW);
-
-  lv_obj_t* fields_panel = lv_obj_create(body);
-  lv_obj_t* keyboard_panel = lv_obj_create(body);
-  if (fields_panel == nullptr || keyboard_panel == nullptr) {
-    return false;
-  }
-  theme.apply_surface(fields_panel);
-  lv_obj_set_size(fields_panel, LV_PCT(35), LV_PCT(100));
-  lv_obj_set_scroll_dir(fields_panel, LV_DIR_VER);
-  lv_obj_set_style_pad_all(fields_panel, 14, 0);
-  lv_obj_set_style_pad_row(fields_panel, 10, 0);
-  lv_obj_set_flex_flow(fields_panel, LV_FLEX_FLOW_COLUMN);
+  using namespace hmi::ui;
+  auto &theme = *context_.theme;
+  root_ = create_panel(parent, theme, PanelRole::plain, {lv_pct(100), lv_pct(100)});
+  PanelLayout body_layout{lv_pct(100), 0, 0, 12, LV_FLEX_FLOW_ROW};
+  body_layout.grow = 1;
+  auto *body = create_panel(root_, theme, PanelRole::plain, body_layout);
+  PanelLayout form_layout{lv_pct(35), lv_pct(100), 14, 10};
+  form_layout.scroll = true;
+  auto *fields_panel = create_panel(body, theme, PanelRole::card, form_layout);
+  PanelLayout keyboard_layout{0, lv_pct(100), 12, 8};
+  keyboard_layout.grow = 1;
+  auto *keyboard_panel = create_panel(body, theme, PanelRole::card, keyboard_layout);
+  if (!fields_panel || !keyboard_panel) return false;
 
   lv_obj_t* description = create_fixed_label(
-      fields_panel, TextId::page_text_input_description, hmi::ui::TextRole::kMuted);
+      fields_panel, TextId::page_text_input_description, hmi::ui::TextRole::kAccent);
   if (description == nullptr) {
     return false;
   }
@@ -185,15 +131,8 @@ bool TextInputPage::create_layout(lv_obj_t* parent) noexcept {
   if (clear_button_ == nullptr) {
     return false;
   }
-  lv_obj_set_size(clear_button_, LV_PCT(100), 42);
+  lv_obj_set_size(clear_button_, LV_PCT(100), hmi::ui::kTouchTarget);
 
-  theme.apply_surface(keyboard_panel);
-  lv_obj_set_height(keyboard_panel, LV_PCT(100));
-  lv_obj_set_flex_grow(keyboard_panel, 1);
-  lv_obj_clear_flag(keyboard_panel, LV_OBJ_FLAG_SCROLLABLE);
-  lv_obj_set_style_pad_all(keyboard_panel, 12, 0);
-  lv_obj_set_style_pad_row(keyboard_panel, 8, 0);
-  lv_obj_set_flex_flow(keyboard_panel, LV_FLEX_FLOW_COLUMN);
   // 확인 overlay는 page root의 flex/padding 영향을 받지 않도록 화면 content의
   // 직계 자식으로 둔다. 그래야 dim 영역과 dialog 중앙이 실제 화면 기준이 된다.
   if (!create_keyboard(keyboard_panel)) {
@@ -205,33 +144,22 @@ bool TextInputPage::create_layout(lv_obj_t* parent) noexcept {
 
 bool TextInputPage::create_fields(lv_obj_t* parent) noexcept {
   for (std::size_t index = 0U; index < kFieldCount; ++index) {
-    lv_obj_t* field = lv_obj_create(parent);
-    if (field == nullptr) {
-      return false;
-    }
-    context_.theme->apply_card(field);
-    lv_obj_set_size(field, LV_PCT(100), 92);
-    lv_obj_clear_flag(field, LV_OBJ_FLAG_SCROLLABLE);
+    auto *field = hmi::ui::create_panel(parent, *context_.theme, hmi::ui::PanelRole::card,
+                                       {LV_PCT(100), 92, 10, 5});
+    if (!field) return false;
     lv_obj_add_flag(field, LV_OBJ_FLAG_CLICKABLE);
     lv_obj_add_event_cb(field, &TextInputPage::handle_event, LV_EVENT_ALL, this);
-    lv_obj_set_style_pad_all(field, 10, 0);
-    lv_obj_set_style_pad_row(field, 5, 0);
-    lv_obj_set_flex_flow(field, LV_FLEX_FLOW_COLUMN);
     field_buttons_[index] = field;
 
     if (create_fixed_label(field, kFieldLabels[index],
                            hmi::ui::TextRole::kMuted) == nullptr) {
       return false;
     }
-    lv_obj_t* value_host = lv_obj_create(field);
-    if (value_host == nullptr) {
-      return false;
-    }
-    context_.theme->apply_transparent(value_host);
-    lv_obj_set_size(value_host, LV_PCT(100), 38);
-    // 입력 줄이 숨겨진 빈 필드에서는 카드가 안내 문구 영역의 터치를 받는다.
-    lv_obj_clear_flag(value_host, LV_OBJ_FLAG_SCROLLABLE | LV_OBJ_FLAG_CLICKABLE);
-    lv_obj_set_style_pad_all(value_host, 0, 0);
+    hmi::ui::PanelLayout value_layout{LV_PCT(100), 38};
+    value_layout.flex = false;
+    // 안내 문구 위의 터치는 부모의 필드 카드가 받는다.
+    auto *value_host = hmi::ui::create_panel(field, *context_.theme, hmi::ui::PanelRole::plain, value_layout);
+    if (!value_host) return false;
 
     placeholder_labels_[index] = create_fixed_label(
         value_host, kFieldPlaceholders[index], hmi::ui::TextRole::kMuted);
@@ -254,14 +182,11 @@ bool TextInputPage::create_fields(lv_obj_t* parent) noexcept {
 }
 
 bool TextInputPage::create_keyboard(lv_obj_t* parent) noexcept {
-  lv_obj_t* status_panel = lv_obj_create(parent);
-  if (status_panel == nullptr) {
-    return false;
-  }
-  context_.theme->apply_status(status_panel);
-  lv_obj_set_size(status_panel, LV_PCT(100), 64);
-  lv_obj_clear_flag(status_panel, LV_OBJ_FLAG_SCROLLABLE);
-  lv_obj_set_style_pad_all(status_panel, 10, 0);
+  hmi::ui::PanelLayout status_layout{LV_PCT(100), 64, 10};
+  status_layout.flex = false;
+  auto *status_panel = hmi::ui::create_panel(parent, *context_.theme, hmi::ui::PanelRole::status,
+                                             status_layout);
+  if (!status_panel) return false;
 
   status_label_ = hmi::ui::create_label(
       status_panel, "", *context_.theme, hmi::ui::TextRole::kBody);
@@ -269,7 +194,7 @@ bool TextInputPage::create_keyboard(lv_obj_t* parent) noexcept {
       status_panel, TextId::text_input_status_composing,
       hmi::ui::TextRole::kAccent);
   error_label_ = hmi::ui::create_label(
-      status_panel, "", *context_.theme, hmi::ui::TextRole::kAccent);
+      status_panel, "", *context_.theme, hmi::ui::TextRole::kError);
   confirmed_label_ = create_fixed_label(
       status_panel, TextId::text_input_status_confirmed,
       hmi::ui::TextRole::kAccent);
@@ -277,16 +202,6 @@ bool TextInputPage::create_keyboard(lv_obj_t* parent) noexcept {
       error_label_ == nullptr || confirmed_label_ == nullptr) {
     return false;
   }
-  lv_obj_set_style_text_font(
-      status_label_,
-      generated::fixed_font(
-          generated::typography(TextId::text_input_status_length)),
-      0);
-  lv_obj_set_style_text_font(
-      error_label_,
-      generated::fixed_font(
-          generated::typography(TextId::text_input_error_character_limit)),
-      0);
   lv_obj_align(status_label_, LV_ALIGN_TOP_LEFT, 0, 0);
   lv_obj_align(composing_label_, LV_ALIGN_BOTTOM_LEFT, 0, 0);
   lv_obj_align(error_label_, LV_ALIGN_BOTTOM_LEFT, 0, 0);
@@ -329,31 +244,17 @@ bool TextInputPage::create_review_dialog(lv_obj_t* parent) noexcept {
     return false;
   }
   for (std::size_t index = 0U; index < kFieldCount; ++index) {
-    lv_obj_t* row = lv_obj_create(dialog);
-    if (row == nullptr) {
-      return false;
-    }
-    context_.theme->apply_card(row);
-    lv_obj_set_size(row, LV_PCT(100), 68);
-    lv_obj_clear_flag(row, LV_OBJ_FLAG_SCROLLABLE);
-    lv_obj_set_style_pad_all(row, 10, 0);
-    lv_obj_set_style_pad_column(row, 12, 0);
-    lv_obj_set_flex_flow(row, LV_FLEX_FLOW_ROW);
-    lv_obj_set_flex_align(row, LV_FLEX_ALIGN_START, LV_FLEX_ALIGN_CENTER,
-                          LV_FLEX_ALIGN_CENTER);
-
-    lv_obj_t* field_label = create_fixed_label(
-        row, kFieldLabels[index], hmi::ui::TextRole::kMuted);
-    lv_obj_t* value_host = lv_obj_create(row);
-    if (field_label == nullptr || value_host == nullptr) {
-      return false;
-    }
+    const hmi::ui::PanelLayout row_layout{LV_PCT(100), 68, 10, 12, LV_FLEX_FLOW_ROW,
+                                          LV_FLEX_ALIGN_START, LV_FLEX_ALIGN_CENTER};
+    auto *row = hmi::ui::create_panel(dialog, *context_.theme, hmi::ui::PanelRole::card, row_layout);
+    if (!row) return false;
+    auto *field_label = create_fixed_label(row, kFieldLabels[index], hmi::ui::TextRole::kMuted);
+    hmi::ui::PanelLayout value_layout{0, 38};
+    value_layout.grow = 1;
+    value_layout.flex = false;
+    auto *value_host = hmi::ui::create_panel(row, *context_.theme, hmi::ui::PanelRole::plain, value_layout);
+    if (!field_label || !value_host) return false;
     lv_obj_set_width(field_label, 100);
-    context_.theme->apply_transparent(value_host);
-    lv_obj_set_height(value_host, 38);
-    lv_obj_set_flex_grow(value_host, 1);
-    lv_obj_clear_flag(value_host, LV_OBJ_FLAG_SCROLLABLE);
-    lv_obj_set_style_pad_all(value_host, 0, 0);
 
     review_empty_labels_[index] = create_fixed_label(
         value_host, TextId::text_input_review_empty,
@@ -368,13 +269,9 @@ bool TextInputPage::create_review_dialog(lv_obj_t* parent) noexcept {
     lv_obj_align(review_value_labels_[index].object(), LV_ALIGN_LEFT_MID, 0, 0);
   }
 
-  lv_obj_t* actions = lv_obj_create(dialog);
-  if (actions == nullptr) {
-    return false;
-  }
-  configure_transparent_row(actions, *context_.theme, 52);
-  lv_obj_set_flex_align(actions, LV_FLEX_ALIGN_END, LV_FLEX_ALIGN_CENTER,
-                        LV_FLEX_ALIGN_CENTER);
+  auto *actions = hmi::ui::create_panel(dialog, *context_.theme, hmi::ui::PanelRole::plain,
+      {LV_PCT(100), 52, 0, 8, LV_FLEX_FLOW_ROW, LV_FLEX_ALIGN_END, LV_FLEX_ALIGN_CENTER});
+  if (!actions) return false;
   review_edit_button_ = create_fixed_button(
       actions, TextId::text_input_review_edit,
       hmi::ui::ButtonVariant::kGhost);
@@ -499,13 +396,7 @@ void TextInputPage::handle_cursor_selection(void* context,
 }
 
 void TextInputPage::refresh_locale() noexcept {
-  for (std::size_t index = 0U; index < fixed_binding_count_; ++index) {
-    const FixedBinding& binding = fixed_bindings_[index];
-    lv_label_set_text(binding.label,
-                      generated::text(context_.locale, binding.id).data());
-    lv_obj_set_style_text_font(
-        binding.label, generated::fixed_font(generated::typography(binding.id)), 0);
-  }
+  fixed_bindings_.refresh(context_.locale);
   (void)refresh_keyboard();
   refresh_review();
   refresh_status();
@@ -547,14 +438,7 @@ void TextInputPage::refresh_field(std::size_t index) noexcept {
 void TextInputPage::refresh_field_colors(std::size_t index) noexcept {
   auto &theme = *context_.theme;
   input_lines_[index].set_colors(theme.text_color(), theme.accent_color());
-  auto *field = field_buttons_[index];
-  const bool active = index == active_index();
-  lv_obj_set_style_border_width(field, active ? 2 : 1, 0);
-  if (active) {
-    lv_obj_set_style_border_color(field, theme.accent_color(), 0);
-  } else {
-    lv_obj_remove_local_style_prop(field, LV_STYLE_BORDER_COLOR, LV_PART_MAIN);
-  }
+  hmi::ui::style_input_focus(field_buttons_[index], theme, index == active_index());
 }
 
 void TextInputPage::theme_changed() {
@@ -582,14 +466,8 @@ void TextInputPage::refresh_status() noexcept {
       hmi::i18n::FormatArgument::number(
           "bytes", static_cast<std::uint32_t>(editor.byte_size())),
   };
-  std::array<char, 128U> buffer{};
-  const auto formatted = hmi::i18n::format_to(
-      generated::text(context_.locale, TextId::text_input_status_length),
-      arguments.data(),
-      arguments.size(), buffer.data(), buffer.size());
-  lv_label_set_text(status_label_, formatted.status == hmi::i18n::FormatStatus::ok
-                                        ? buffer.data()
-                                        : "");
+  if (!suite_text::format_label<128>(status_label_, context_.locale, TextId::text_input_status_length,
+                                    arguments.data(), arguments.size())) lv_label_set_text(status_label_, "");
 
   if (flow_state_ == TextInputFlowState::confirmed) {
     lv_obj_clear_flag(confirmed_label_, LV_OBJ_FLAG_HIDDEN);
@@ -607,16 +485,10 @@ void TextInputPage::refresh_status() noexcept {
     lv_obj_add_flag(error_label_, LV_OBJ_FLAG_HIDDEN);
     return;
   }
-  const std::array error_arguments = {hmi::i18n::FormatArgument::number(
-      "max", static_cast<std::uint32_t>(
-                 error_text_ == TextId::text_input_error_byte_limit
-                     ? hmi::text::Editor::kMaxBytes
-                     : hmi::text::Editor::kMaxCodepoints))};
-  const auto error = hmi::i18n::format_to(
-      generated::text(context_.locale, error_text_), error_arguments.data(),
-      error_arguments.size(), buffer.data(), buffer.size());
-  lv_label_set_text(error_label_,
-                    error.status == hmi::i18n::FormatStatus::ok ? buffer.data() : "");
+  const auto limit = error_text_ == TextId::text_input_error_byte_limit
+      ? hmi::text::Editor::kMaxBytes : hmi::text::Editor::kMaxCodepoints;
+  if (!suite_text::format_label<128>(error_label_, context_.locale, error_text_,
+      hmi::i18n::FormatArgument::number("max", static_cast<std::uint32_t>(limit)))) lv_label_set_text(error_label_, "");
   lv_obj_clear_flag(error_label_, LV_OBJ_FLAG_HIDDEN);
 }
 
@@ -961,8 +833,7 @@ void TextInputPage::destroy() noexcept {
   placeholder_labels_.fill(nullptr);
   review_empty_labels_.fill(nullptr);
   cursor_bindings_.fill({});
-  fixed_bindings_.fill({});
-  fixed_binding_count_ = 0U;
+  fixed_bindings_.clear();
   context_ = {};
   clear_button_ = nullptr;
   status_label_ = nullptr;

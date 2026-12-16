@@ -5,7 +5,8 @@
 
 #include "generated/fixed_fonts.hpp"
 #include "hmi/storage/storage_access_port.hpp"
-#include "hmi/ui/components.hpp"
+#include "hmi/ui/layout.hpp"
+#include "i18n/catalog.hpp"
 
 namespace hmi::samples::suite {
 namespace {
@@ -16,6 +17,9 @@ using hmi::camera::GalleryError;
 using generated::TextId;
 using hmi::ui::ButtonVariant;
 using hmi::ui::TextRole;
+using hmi::ui::PanelLayout;
+using hmi::ui::PanelRole;
+using hmi::ui::create_panel;
 
 constexpr std::uint32_t kImageWidth = 620U;
 constexpr std::uint32_t kImageHeight = 350U;
@@ -65,23 +69,6 @@ void enable(lv_obj_t* widget, bool enabled) noexcept {
   }
 }
 
-lv_obj_t* group(lv_obj_t* parent, hmi::ui::UiTheme& theme, lv_flex_flow_t flow,
-                bool surface = false) noexcept {
-  auto* object = lv_obj_create(parent);
-  if (object) {
-    if (surface) {
-      theme.apply_surface(object);
-    } else {
-      theme.apply_transparent(object);
-      lv_obj_set_style_pad_all(object, 0, 0);
-    }
-    lv_obj_clear_flag(object, LV_OBJ_FLAG_SCROLLABLE);
-    lv_obj_set_flex_flow(object, flow);
-    lv_obj_set_style_pad_gap(object, 8, 0);
-  }
-  return object;
-}
-
 TextId status_text(const CameraGallerySnapshot& state) noexcept {
   if (state.session == CameraSession::starting) return TextId::camera_gallery_starting;
   if (state.session == CameraSession::capturing) return TextId::camera_gallery_saving;
@@ -112,12 +99,10 @@ CameraGalleryPage::~CameraGalleryPage() {
 
 bool CameraGalleryPage::mount(lv_obj_t* parent, const PageContext& context) {
   if (root_ || !parent || !context.theme || !context.theme->initialized()) return false;
-  parent_ = parent;
   context_ = context;
   controller_ = context.camera_controller;
-  root_ = group(parent, *context_.theme, LV_FLEX_FLOW_COLUMN);
+  root_ = create_panel(parent, *context_.theme, PanelRole::plain, {LV_PCT(100), LV_PCT(100), 0, 8});
   if (!root_) return false;
-  lv_obj_set_size(root_, LV_PCT(100), LV_PCT(100));
   if (!create_body()) {
     destroy_view();
     return false;
@@ -131,82 +116,74 @@ bool CameraGalleryPage::mount(lv_obj_t* parent, const PageContext& context) {
   return true;
 }
 
-void CameraGalleryPage::refresh_view() {
-  destroy_view();
-  mount(parent_, context_);
-}
-
 void CameraGalleryPage::set_locale(hmi::i18n::Locale locale) {
   context_.locale = locale;
-  refresh_view();
-}
-
-void CameraGalleryPage::theme_changed() {
-  refresh_view();
+  if (!root_) return;
+  suite_text::label(heading_, locale, TextId::camera_gallery_gallery);
+  suite_text::label(empty_, locale, TextId::camera_gallery_empty);
+  const auto caption = [locale](lv_obj_t* button, TextId id) {
+    suite_text::label(lv_obj_get_child(button, 0), locale, id);
+  };
+  caption(capture_, TextId::camera_gallery_capture);
+  caption(preview_, TextId::camera_gallery_preview);
+  caption(retry_, TextId::camera_gallery_retry);
+  caption(delete_, TextId::camera_gallery_delete);
+  caption(previous_, TextId::camera_gallery_previous);
+  caption(next_, TextId::camera_gallery_next);
+  caption(refresh_, TextId::camera_gallery_refresh);
+  if (shown_status_ != TextId::count) suite_text::label(status_, locale, shown_status_);
+  confirmation_.set_text(suite_text::resolve(locale, TextId::camera_gallery_confirm), {},
+                          suite_text::resolve(locale, TextId::camera_gallery_cancel),
+                          suite_text::resolve(locale, TextId::camera_gallery_delete));
 }
 
 lv_obj_t* CameraGalleryPage::label(lv_obj_t* parent, TextId text, TextRole role) noexcept {
-  auto* result = hmi::ui::create_label(parent, generated::text(context_.locale, text).data(),
-                                       *context_.theme, role);
-  if (result) lv_obj_set_style_text_font(result, generated::fixed_font(generated::typography(text)), 0);
-  return result;
+  return hmi::ui::create_label(parent, *context_.theme, suite_text::resolve(context_.locale, text), role);
 }
 
 lv_obj_t* CameraGalleryPage::button(lv_obj_t* parent, TextId text, ButtonVariant variant) noexcept {
-  auto* result = hmi::ui::create_button(parent, generated::text(context_.locale, text).data(),
-                                        *context_.theme, variant, on_event, this);
-  if (result) {
-    lv_obj_set_height(result, 44);
-    lv_obj_set_style_text_font(lv_obj_get_child(result, 0), generated::fixed_font(generated::typography(text)), 0);
-  }
-  return result;
+  return hmi::ui::create_action(parent, *context_.theme, suite_text::resolve(context_.locale, text),
+      variant, on_event, this, LV_SIZE_CONTENT, hmi::ui::kTouchTarget, LV_EVENT_SHORT_CLICKED).button;
 }
 
 bool CameraGalleryPage::create_body() noexcept {
   auto& theme = *context_.theme;
-  auto* body = group(root_, theme, LV_FLEX_FLOW_ROW);
-  if (!body) return false;
-  lv_obj_set_width(body, LV_PCT(100));
-  lv_obj_set_flex_grow(body, 1);
-  auto* stage = group(body, theme, LV_FLEX_FLOW_COLUMN, true);
-  auto* gallery = group(body, theme, LV_FLEX_FLOW_COLUMN, true);
-  if (!stage || !gallery) return false;
-  lv_obj_set_size(stage, 648, LV_PCT(100));
-  lv_obj_set_height(gallery, LV_PCT(100));
-  lv_obj_set_flex_grow(gallery, 1);
-  lv_obj_set_style_pad_all(stage, 10, 0);
-  lv_obj_set_style_pad_all(gallery, 12, 0);
-
-  auto* viewport = lv_obj_create(stage);
-  if (!viewport) return false;
-  lv_obj_remove_style_all(viewport);
-  lv_obj_set_size(viewport, LV_PCT(100), kImageHeight);
+  PanelLayout body_layout{LV_PCT(100), 0, 0, 8, LV_FLEX_FLOW_ROW};
+  body_layout.grow = 1;
+  auto* body = create_panel(root_, theme, PanelRole::plain, body_layout);
+  auto* stage = create_panel(body, theme, PanelRole::surface, {648, LV_PCT(100), 10, 8});
+  PanelLayout gallery_layout{0, LV_PCT(100), 12, 8};
+  gallery_layout.grow = 1;
+  auto* gallery = create_panel(body, theme, PanelRole::surface, gallery_layout);
+  PanelLayout viewport_layout{LV_PCT(100), kImageHeight};
+  viewport_layout.flex = false;
+  auto* viewport = create_panel(stage, theme, PanelRole::plain, viewport_layout);
+  if (!gallery || !viewport) return false;
   lv_obj_set_style_bg_color(viewport, lv_color_hex(0x151a22), 0);
   lv_obj_set_style_bg_opa(viewport, LV_OPA_COVER, 0);
-  lv_obj_clear_flag(viewport, LV_OBJ_FLAG_SCROLLABLE);
   image_ = lv_img_create(viewport);
   status_ = label(stage, TextId::camera_gallery_unavailable, TextRole::kMuted);
-  auto* actions = group(stage, theme, LV_FLEX_FLOW_ROW);
+  auto* actions = create_panel(stage, theme, PanelRole::plain,
+      {LV_PCT(100), hmi::ui::kTouchTarget, 0, 8, LV_FLEX_FLOW_ROW});
   if (!image_ || !status_ || !actions) return false;
   lv_obj_center(image_);
   lv_label_set_text(status_, "");
   lv_obj_set_size(status_, LV_PCT(100), 24);
   lv_label_set_long_mode(status_, LV_LABEL_LONG_DOT);
-  lv_obj_set_size(actions, LV_PCT(100), 44);
   capture_ = button(actions, TextId::camera_gallery_capture, ButtonVariant::kPrimary);
   preview_ = button(actions, TextId::camera_gallery_preview, ButtonVariant::kSecondary);
   retry_ = button(actions, TextId::camera_gallery_retry, ButtonVariant::kSecondary);
   delete_ = button(actions, TextId::camera_gallery_delete, ButtonVariant::kSecondary);
 
-  auto* heading = label(gallery, TextId::camera_gallery_gallery, TextRole::kTitle);
-  auto* list = group(gallery, theme, LV_FLEX_FLOW_COLUMN);
-  auto* paging = group(gallery, theme, LV_FLEX_FLOW_ROW);
-  if (!heading || !list || !paging || !capture_ || !preview_ || !retry_ || !delete_) return false;
+  heading_ = label(gallery, TextId::camera_gallery_gallery, TextRole::kTitle);
+  PanelLayout list_layout{LV_PCT(100), 0, 0, 8};
+  list_layout.grow = 1;
+  list_layout.scroll = true;
+  auto* list = create_panel(gallery, theme, PanelRole::plain, list_layout);
+  auto* paging = create_panel(gallery, theme, PanelRole::plain,
+                               {LV_PCT(100), LV_SIZE_CONTENT, 0, 8, LV_FLEX_FLOW_ROW_WRAP});
+  if (!heading_ || !list || !paging || !capture_ || !preview_ || !retry_ || !delete_) return false;
   lv_obj_set_width(capture_, 136);
-  lv_obj_set_width(list, LV_PCT(100));
-  lv_obj_set_flex_grow(list, 1);
-  lv_obj_add_flag(list, LV_OBJ_FLAG_SCROLLABLE);
-  lv_obj_set_scroll_dir(list, LV_DIR_VER);
   empty_ = label(list, TextId::camera_gallery_empty, TextRole::kMuted);
   if (!empty_) return false;
   for (std::size_t index = 0; index < rows_.size(); ++index) {
@@ -218,9 +195,7 @@ bool CameraGalleryPage::create_body() noexcept {
     lv_obj_set_flex_flow(row, LV_FLEX_FLOW_ROW);
     lv_obj_set_flex_align(row, LV_FLEX_ALIGN_START, LV_FLEX_ALIGN_CENTER, LV_FLEX_ALIGN_CENTER);
     lv_obj_set_style_pad_column(row, 8, 0);
-    lv_obj_set_style_bg_color(row, lv_color_mix(theme.accent_color(),
-        lv_obj_get_style_bg_color(row, LV_PART_MAIN), 48), LV_STATE_CHECKED);
-    lv_obj_set_style_border_color(row, theme.accent_color(), LV_STATE_CHECKED);
+    theme.apply_selection(row);
     auto* name = lv_obj_get_child(row, 0);
     lv_obj_set_style_text_font(name, LV_FONT_DEFAULT, 0);
     lv_obj_set_flex_grow(name, 1);
@@ -237,7 +212,6 @@ bool CameraGalleryPage::create_body() noexcept {
     // 목록 갱신은 자식 순서에 의존하지 않도록 파일명 label을 마지막에 둔다.
     lv_obj_move_to_index(name, -1);
   }
-  lv_obj_set_size(paging, LV_PCT(100), 44);
   previous_ = button(paging, TextId::camera_gallery_previous, ButtonVariant::kGhost);
   next_ = button(paging, TextId::camera_gallery_next, ButtonVariant::kGhost);
   refresh_ = button(paging, TextId::camera_gallery_refresh, ButtonVariant::kSecondary);
@@ -410,8 +384,7 @@ void CameraGalleryPage::render() noexcept {
     if (status == TextId::count) {
       lv_label_set_text(status_, "");
     } else {
-      lv_label_set_text(status_, generated::text(context_.locale, status).data());
-      lv_obj_set_style_text_font(status_, generated::fixed_font(generated::typography(status)), 0);
+      suite_text::label(status_, context_.locale, status);
     }
   }
   if (state.gallery_revision != drawn_revision_) {

@@ -1,5 +1,5 @@
 {
-  "content_hash": "723345fc00add67e931797059a44ce14afd4b1b390dd330706412d07ea6f7e2a",
+  "content_hash": "b537a17e531407df2ede875f4b6058ece5e4f0315d2cf4ee7a0d9cf5072048a1",
   "cpp_namespace": "hmi::samples::suite::generated",
   "entries": [
     {
@@ -206,6 +206,16 @@
       "key": "dashboard.card.wifi_ap_web.title",
       "placeholders": [],
       "role": "card_title"
+    },
+    {
+      "key": "dashboard.section.demos",
+      "placeholders": [],
+      "role": "page_title"
+    },
+    {
+      "key": "dashboard.section.settings",
+      "placeholders": [],
+      "role": "page_title"
     },
     {
       "key": "dashboard.title",
@@ -1727,6 +1737,21 @@
       "role": "status"
     },
     {
+      "key": "theme.close",
+      "placeholders": [],
+      "role": "control"
+    },
+    {
+      "key": "theme.current",
+      "placeholders": [
+        {
+          "name": "mode",
+          "type": "string"
+        }
+      ],
+      "role": "control"
+    },
+    {
       "key": "theme.dark",
       "placeholders": [],
       "role": "control"
@@ -1735,6 +1760,11 @@
       "key": "theme.light",
       "placeholders": [],
       "role": "control"
+    },
+    {
+      "key": "theme.title",
+      "placeholders": [],
+      "role": "card_title"
     },
     {
       "key": "ui_basics.action.hold",
@@ -2479,10 +2509,10 @@
   "schema_version": 1,
   "sources": {
     "i18n/catalog.json": "e6b7aec4af6fb6f1a603a8858ee77742031952718c9aa6a0f7b3eaa6b0972ae3",
-    "i18n/en.yaml": "d1fa73864e5ca781c891b8d1cbf5241056b9fed6394a4fc0d639d0b9fa4acc87",
-    "i18n/ko.yaml": "5c4172ff21a3ca0407118a973730aebdb2902e5996fb0129f726d85c677b3dbc",
-    "i18n/typography.yaml": "6621f0551e69cb6f2ea6a918c5968276ef088cf27737369dc873415df181bdd4"
+    "i18n/en.yaml": "25f4e8f3d115c92983ae94f62dad869f2d87c79d356e53e756d3c1ad32a4d3e3",
+    "i18n/ko.yaml": "2a4637709bb3bbc15332048fe10ef6ed025377ecb6d41fa3013adac5f09440b3",
+    "i18n/typography.yaml": "9b88cf71d08628587459320f9edce5982e382ca96a380b8be280e0c383210e5a"
   },
   "symbol_prefix": "hmi_sample_suite",
-  "text_count": 465
+  "text_count": 470
 }

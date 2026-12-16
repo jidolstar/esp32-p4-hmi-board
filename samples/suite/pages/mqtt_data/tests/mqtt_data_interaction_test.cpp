@@ -1,3 +1,4 @@
+#include <algorithm>
 #include <cassert>
 #include <chrono>
 #include <cstdio>
@@ -10,9 +11,11 @@
 #include "generated/text_catalog.hpp"
 #include "hmi/mqtt/mqtt_monitor.hpp"
 #include "hmi/mqtt/mqtt_receive_queue.hpp"
+#include "hmi/ui/components.hpp"
 #include "mqtt/registry_mqtt_settings_store.hpp"
 #include "mqtt/winsock_mqtt_client.hpp"
 #include "sdl_lvgl_port.hpp"
+#include "tests/window_test_mode.hpp"
 
 namespace {
 using namespace hmi::mqtt;
@@ -122,11 +125,11 @@ void update() {
   lv_obj_update_layout(lv_scr_act());
 }
 
-void click(std::string_view value, lv_event_code_t event = LV_EVENT_CLICKED) {
+void click(std::string_view value, lv_event_code_t event = LV_EVENT_CLICKED, bool closes_menu = false) {
   auto* button = lv_obj_get_parent(visible(value));
   assert(!lv_obj_has_state(button, LV_STATE_DISABLED));
   lv_obj_scroll_to_view_recursive(button, LV_ANIM_OFF);
-  assert(lv_event_send(button, event, nullptr) == LV_RES_OK);
+  assert(lv_event_send(button, event, nullptr) == (closes_menu ? LV_RES_INV : LV_RES_OK));
   update();
 }
 
@@ -196,19 +199,23 @@ void verify_modal_blocks_header(hmi::platform::windows::SdlLvglPort& display, Lo
 }
 
 void verify_keyboard_layout(Locale locale) {
+  using namespace hmi::ui;
   auto* dialog = lv_obj_get_parent(lv_obj_get_parent(lv_obj_get_parent(
       visible(text(locale, TextId::mqtt_data_broker_address)))));
   assert(lv_obj_get_width(dialog) == 960);
-  assert(lv_obj_get_height(dialog) == (lv_disp_get_ver_res(nullptr) == 600 ? 560 : 620));
+  assert(lv_obj_get_height(dialog) == std::min<lv_coord_t>(kInputModalMaxHeight,
+      lv_disp_get_ver_res(nullptr) - kInputModalMargin));
   auto* digit = find_label(dialog, "1");
   assert(digit);
   // Wi-Fi 입력 모달과 같은 숫자행 크기와 시작 위치를 유지한다.
   lv_area_t digit_bounds{};
   lv_area_t panel_bounds{};
   lv_obj_get_coords(lv_obj_get_parent(digit), &digit_bounds);
-  lv_obj_get_coords(dialog, &panel_bounds);
-  assert(lv_area_get_height(&digit_bounds) == (lv_disp_get_ver_res(nullptr) == 600 ? 46 : 58));
-  assert(digit_bounds.y1 - panel_bounds.y1 == 285);
+  lv_obj_get_content_coords(dialog, &panel_bounds);
+  assert(lv_area_get_width(&digit_bounds) >= kTouchTarget);
+  assert(lv_area_get_height(&digit_bounds) >= kTouchTarget);
+  assert(digit_bounds.y1 - panel_bounds.y1 == kInputModalHeaderHeight + kInputModalBodyHeight +
+         2 * kInputModalRowGap);
 
   auto* caption = find_label(dialog, text(locale, TextId::mqtt_data_broker_subscribe));
   assert(caption);
@@ -332,7 +339,8 @@ int main(int argc, char** argv) {
   }
   hmi::platform::windows::SdlLvglPort display;
   lv_init();
-  assert(display.begin("MQTT interaction", false, compact ? 1024 : 1280, compact ? 600 : 800));
+  const bool show_window = hmi::samples::suite::test::show_window();
+  assert(display.begin("MQTT interaction", show_window, compact ? 1024 : 1280, compact ? 600 : 800));
   if (live) {
     live_exchange(display, screenshot, registry_profile, restore, expect_failure);
     return 0;
@@ -382,10 +390,13 @@ int main(int argc, char** argv) {
   update();
   assert(lv_obj_get_scroll_y(list) < 125 && lv_obj_get_scroll_bottom(list) > 8);
 
+  const auto list_offset = lv_obj_get_scroll_y(list);
   click(text(ko, TextId::locale_ko));
+  assert(lv_obj_get_parent(visible("#53  test/reply\nnext")) == list);
+  assert(lv_obj_get_scroll_y(list) == list_offset);
   visible(text(ko, TextId::mqtt_data_status_receiving));
-  auto* dark = find_label(lv_scr_act(), text(ko, TextId::theme_dark));
-  click(text(ko, dark ? TextId::theme_dark : TextId::theme_light));
+  click("테마 · 라이트");
+  click(text(ko, TextId::theme_dark), LV_EVENT_CLICKED, true);
   visible("#53  test/reply\nnext");
   if (screenshot) {
     lv_refr_now(nullptr);

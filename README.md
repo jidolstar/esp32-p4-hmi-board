@@ -120,9 +120,17 @@ Windows와 HMI는 같은 한·영 카탈로그와 내장 글꼴을 사용합니�
 
 ### 화면 스타일
 
-공통 상단바와 3열 Dashboard 카드는 7인치 샘플의 구성을 따릅니다. 상단바의 `Dark` 또는 `다크`를 누르면 다크 모드로, `Light` 또는 `라이트`를 누르면 라이트 모드로 바뀝니다. 페이지를 이동해도 선택한 모드를 유지하며, 다음 부팅은 라이트로 시작합니다.
+상단바의 `테마 · 라이트` 또는 `Theme · Light`에서 테마를 열고 라이트나 다크를 선택합니다. 다크 모드는 중립 회색 표면을 사용합니다. 페이지를 이동해도 선택한 모드를 유지하며, 다음 부팅은 라이트로 시작합니다.
 
-색상과 모서리 반경은 [샘플 테마 값](samples/suite/ui/theme_tokens.hpp)에 두고, 버튼·카드·대화상자는 [공통 LVGL 테마](modules/ui/include/hmi/ui/theme.hpp)를 적용합니다. 페이지의 배치와 줄바꿈은 부모 영역을 기준으로 계산합니다. [LVGL 스타일](https://lvgl.io/docs/open/8.4/overview/style) · [LVGL Flex](https://lvgl.io/docs/open/8.4/layouts/flex)
+버튼·카드·대화상자는 공통 테마 프리셋에서 색상과 형태를 받습니다. Dashboard는 기능 데모와 장치 설정을 두 열로 배치합니다. 10.1인치에서는 13개 항목을 한 화면에서 볼 수 있고, 7인치에서는 두 열을 함께 세로로 스크롤합니다. [공통 UI 사용법](modules/ui/README.md)
+
+자동 UI 테스트를 실제 Windows 창에서 보려면 Windows 빌드 후 PowerShell에서 다음과 같이 실행합니다. 테스트는 SDL 입력을 사용하며 기본 상호작용 시나리오는 두 해상도를 차례로 엽니다.
+
+```powershell
+$env:HMI_TEST_VISIBLE = '1'
+.\tools\project.bat check --host windows --profile sample-suite
+Remove-Item Env:HMI_TEST_VISIBLE
+```
 
 ## 프로젝트 구조
 

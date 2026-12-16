@@ -1,5 +1,7 @@
 #include "hmi/ui/theme.hpp"
 
+#include <iterator>
+
 namespace hmi::ui {
 namespace {
 
@@ -14,6 +16,20 @@ constexpr ThemePalette kLightPalette{
 
 // 토큰을 주입하지 않은 profile(sample-suite 등)의 화면이 바뀌지 않도록 기존 값과 같게 둔다.
 constexpr ThemeTokens kDefaultTokens{kDarkPalette, kLightPalette, ThemeShape{}};
+
+// Material 3의 중립 surface 계층을 화면·앱바·카드·대화상자 역할에 매핑한다.
+// 중립 표면은 RGB565 변환 뒤에도 채널 값이 같도록 8 단위 밝기를 사용한다.
+constexpr ThemeShape kMaterialShape{14, 14, 12, 12, 10, 18, false};
+constexpr ThemeDefinition kMaterialThemes[] = {
+    {kLightTheme, ThemeMode::kLight,
+     {0xF0F0F0U, 0xF8F8F8U, 0xF8F8F8U, 0xFFFFFFU, 0xD8D8D8U, 0x00665BU,
+      0x004C44U, 0x006257U, 0x1C1C1CU, 0x505050U, 0x256349U, 0x000000U,
+      0xFFFFFFU, 0xFFFFFFU, 0x707070U, 0xE8E8E8U, 0xB3261EU, 0xBCEDE1U, 0x073B33U}, kMaterialShape},
+    {kDarkTheme, ThemeMode::kDark,
+     {0x101010U, 0x181818U, 0x181818U, 0x202020U, 0x484848U, 0x87D7C7U,
+      0x68BBA9U, 0x90DACAU, 0xF1F1F1U, 0xBDBDBDU, 0x24624AU, 0x000000U,
+      0x062F29U, 0xFFFFFFU, 0x989898U, 0x303030U, 0xF2B8B5U, 0x1C4038U, 0xC2EDE2U}, kMaterialShape},
+};
 
 lv_color_t color(std::uint32_t value) noexcept { return lv_color_hex(value); }
 
@@ -54,6 +70,18 @@ void set_text(lv_style_t &style, const lv_font_t *font,
 
 const ThemeTokens &default_theme_tokens() noexcept { return kDefaultTokens; }
 
+ThemeDefinitions material_theme_definitions() noexcept {
+  return {kMaterialThemes, std::size(kMaterialThemes)};
+}
+
+const ThemeDefinition *ThemeDefinitions::find(ThemeId id) const noexcept {
+  if (!data || id.empty()) return nullptr;
+  for (std::size_t index = 0; index < size; ++index) {
+    if (data[index].id == id) return &data[index];
+  }
+  return nullptr;
+}
+
 lv_style_t &UiTheme::style(StyleId id) noexcept {
   return styles_[static_cast<std::size_t>(id)];
 }
@@ -68,11 +96,36 @@ bool UiTheme::initialize(ThemeMode mode, const ThemeTokens &tokens) noexcept {
   }
   tokens_ = tokens;
   mode_ = mode;
+  initialize_styles();
+  return true;
+}
+
+bool UiTheme::initialize(ThemeDefinitions definitions, ThemeId initial) noexcept {
+  const auto *light = definitions.find(kLightTheme);
+  if (initialized_ || !light) return false;
+  definitions_ = definitions;
+  definition_ = definitions_.find(initial);
+  if (!definition_) definition_ = light;
+  mode_ = definition_->appearance;
+  initialize_styles();
+  return true;
+}
+
+void UiTheme::initialize_styles() noexcept {
   for (lv_style_t &entry : styles_) {
     lv_style_init(&entry);
   }
   initialized_ = true;
   configure();
+}
+
+bool UiTheme::set_theme(ThemeId id) noexcept {
+  const auto *next = definitions_.find(id);
+  if (!next) return false;
+  if (definition_ == next) return true;
+  definition_ = next;
+  mode_ = next->appearance;
+  refresh_styles();
   return true;
 }
 
@@ -80,21 +133,27 @@ bool UiTheme::set_mode(ThemeMode mode) noexcept {
   if (!initialized_) {
     return initialize(mode);
   }
+  if (definition_) return set_theme(mode == ThemeMode::kDark ? kDarkTheme : kLightTheme);
   if (mode_ == mode) {
     return true;
   }
   mode_ = mode;
+  refresh_styles();
+  return true;
+}
+
+void UiTheme::refresh_styles() noexcept {
   configure();
   // LVGL이 보관한 스타일 주소는 그대로 두고 공유 스타일 변경을 한 번에 알린다.
   // https://github.com/lvgl/lvgl/blob/v8.4.0/src/core/lv_obj_style.c#L142-L154
   lv_obj_report_style_change(nullptr);
-  return true;
 }
 
 void UiTheme::configure() noexcept {
   const ThemePalette &palette = this->palette();
-  const ThemeShape &shape = tokens_.shape;
+  const ThemeShape &shape = this->shape();
   const bool shadows = shape.soft_shadows;
+  const auto control_outline = definition_ ? palette.outline : palette.border;
 
   lv_style_t &screen = style(StyleId::kScreen);
   lv_style_set_bg_color(&screen, color(palette.background));
@@ -126,21 +185,26 @@ void UiTheme::configure() noexcept {
   lv_style_set_border_color(&card_pressed, color(palette.accent));
   lv_style_set_border_color(&style(StyleId::kCardFocus), color(palette.accent));
 
+  auto &tonal_surface = style(StyleId::kTonalSurface);
+  set_panel(tonal_surface, palette.tonal_container, palette.tonal_container, shape.panel_radius);
+  lv_style_set_border_width(&tonal_surface, 0);
+
   lv_style_t &primary = style(StyleId::kButtonPrimary);
-  set_button(primary, palette.primary, palette.primary, shape.button_radius);
+  set_button(primary, palette.primary, definition_ ? control_outline : palette.primary,
+             shape.button_radius);
 
   lv_style_t &primary_pressed = style(StyleId::kButtonPrimaryPressed);
   set_pressed_background(primary_pressed, palette.primary_pressed);
 
   lv_style_t &secondary = style(StyleId::kButtonSecondary);
-  set_button(secondary, palette.elevated, palette.border, shape.button_radius);
+  set_button(secondary, palette.elevated, control_outline, shape.button_radius);
 
   lv_style_t &secondary_pressed = style(StyleId::kButtonSecondaryPressed);
-  set_pressed_background(secondary_pressed, palette.border);
+  set_pressed_background(secondary_pressed, definition_ ? palette.surface_container_high : palette.border);
 
   lv_style_t &ghost = style(StyleId::kButtonGhost);
   lv_style_set_bg_opa(&ghost, LV_OPA_TRANSP);
-  lv_style_set_border_color(&ghost, color(palette.border));
+  lv_style_set_border_color(&ghost, color(control_outline));
   lv_style_set_border_width(&ghost, 1);
   lv_style_set_radius(&ghost, shape.button_radius);
   lv_style_set_shadow_width(&ghost, 0);
@@ -151,12 +215,52 @@ void UiTheme::configure() noexcept {
   set_pressed_background(ghost_pressed, palette.elevated);
   lv_style_set_bg_opa(&ghost_pressed, LV_OPA_COVER);
 
+  auto &tonal = style(StyleId::kButtonTonal);
+  set_button(tonal, palette.tonal_container, palette.tonal_container, shape.button_radius);
+  lv_style_set_border_width(&tonal, 0);
+  set_pressed_background(style(StyleId::kButtonTonalPressed),
+                         definition_ ? palette.surface_container_high : palette.elevated);
+
+  auto &text = style(StyleId::kButtonText);
+  set_button(text, palette.background, palette.border, shape.button_radius);
+  lv_style_set_border_width(&text, 0);
+  lv_style_set_bg_opa(&text, LV_OPA_TRANSP);
+  auto &text_pressed = style(StyleId::kButtonTextPressed);
+  set_pressed_background(text_pressed, definition_ ? palette.surface_container_high : palette.elevated);
+  lv_style_set_bg_opa(&text_pressed, LV_OPA_COVER);
+
+  lv_style_t &focus = style(StyleId::kButtonFocus);
+  lv_style_set_outline_width(&focus, 2);
+  lv_style_set_outline_pad(&focus, 1);
+  lv_style_set_outline_color(&focus, color(palette.accent));
+  lv_style_set_outline_opa(&focus, LV_OPA_COVER);
+  lv_style_set_opa(&style(StyleId::kButtonDisabled), LV_OPA_50);
+
+  lv_style_t &track = style(StyleId::kSliderTrack);
+  lv_style_t &indicator = style(StyleId::kSliderIndicator);
+  lv_style_t &knob = style(StyleId::kSliderKnob);
+  set_panel(track, control_outline, control_outline, LV_RADIUS_CIRCLE);
+  set_panel(indicator, palette.primary, palette.primary, LV_RADIUS_CIRCLE);
+  set_panel(knob, palette.accent, palette.accent, LV_RADIUS_CIRCLE);
+  lv_style_set_pad_all(&knob, 9);
+  lv_style_set_arc_color(&style(StyleId::kSpinner), color(palette.accent));
+  lv_style_set_border_color(&style(StyleId::kErrorOutline), color(palette.error));
+  lv_style_set_border_width(&style(StyleId::kErrorOutline), 2);
+  auto &selected = style(StyleId::kSelection);
+  lv_style_set_bg_color(&selected, color(definition_ ? palette.surface_container_high : palette.elevated));
+  lv_style_set_bg_opa(&selected, LV_OPA_COVER);
+  lv_style_set_border_color(&selected, color(palette.accent));
+  lv_style_set_border_width(&selected, 2);
+
   set_text(style(StyleId::kTextDisplay), &lv_font_montserrat_32, palette.text);
   set_text(style(StyleId::kTextTitle), &lv_font_montserrat_24, palette.text);
   set_text(style(StyleId::kTextBody), &lv_font_montserrat_16, palette.text);
   set_text(style(StyleId::kTextMuted), &lv_font_montserrat_16, palette.muted);
-  set_text(style(StyleId::kTextInverse), &lv_font_montserrat_16, 0xFFFFFFU);
+  set_text(style(StyleId::kTextInverse), &lv_font_montserrat_16, palette.on_primary);
   set_text(style(StyleId::kTextAccent), &lv_font_montserrat_16, palette.accent);
+  set_text(style(StyleId::kTextOnSuccess), &lv_font_montserrat_16, palette.on_success);
+  set_text(style(StyleId::kTextError), &lv_font_montserrat_16, palette.error);
+  set_text(style(StyleId::kTextOnTonal), &lv_font_montserrat_16, palette.on_tonal_container);
 
   lv_style_t &chip = style(StyleId::kChip);
   set_panel(chip, palette.elevated, palette.border, 999);
@@ -184,7 +288,8 @@ void UiTheme::configure() noexcept {
   lv_style_set_radius(&scrim, 0);
 
   lv_style_t &dialog = style(StyleId::kDialog);
-  set_panel(dialog, palette.surface, palette.border, shape.dialog_radius);
+  set_panel(dialog, definition_ ? palette.surface_container_high : palette.surface,
+            palette.border, shape.dialog_radius);
   lv_style_set_shadow_color(&dialog, color(palette.scrim));
   lv_style_set_shadow_width(&dialog, 30);
   lv_style_set_shadow_opa(&dialog, LV_OPA_50);
@@ -201,7 +306,17 @@ ThemeMode UiTheme::opposite_mode() const noexcept {
 }
 
 const ThemePalette &UiTheme::palette() const noexcept {
+  if (definition_) return definition_->palette;
   return mode_ == ThemeMode::kDark ? tokens_.dark : tokens_.light;
+}
+
+const ThemeShape &UiTheme::shape() const noexcept {
+  return definition_ ? definition_->shape : tokens_.shape;
+}
+
+ThemeId UiTheme::theme_id() const noexcept {
+  if (definition_) return definition_->id;
+  return mode_ == ThemeMode::kDark ? kDarkTheme : kLightTheme;
 }
 
 lv_color_t UiTheme::text_color() const noexcept { return color(palette().text); }
@@ -226,6 +341,10 @@ void UiTheme::apply_card(lv_obj_t *object) noexcept {
   lv_obj_add_style(object, &style(StyleId::kCardPressed), LV_STATE_PRESSED);
 }
 
+void UiTheme::apply_tonal_surface(lv_obj_t *object) noexcept {
+  lv_obj_add_style(object, &style(StyleId::kTonalSurface), 0);
+}
+
 void UiTheme::apply_button(lv_obj_t *object, ButtonVariant variant) noexcept {
   StyleId normal = StyleId::kButtonPrimary;
   StyleId pressed = StyleId::kButtonPrimaryPressed;
@@ -235,9 +354,42 @@ void UiTheme::apply_button(lv_obj_t *object, ButtonVariant variant) noexcept {
   } else if (variant == ButtonVariant::kGhost) {
     normal = StyleId::kButtonGhost;
     pressed = StyleId::kButtonGhostPressed;
+  } else if (variant == ButtonVariant::kTonal) {
+    normal = StyleId::kButtonTonal;
+    pressed = StyleId::kButtonTonalPressed;
+  } else if (variant == ButtonVariant::kText || variant == ButtonVariant::kIcon) {
+    normal = StyleId::kButtonText;
+    pressed = StyleId::kButtonTextPressed;
   }
   lv_obj_add_style(object, &style(normal), 0);
   lv_obj_add_style(object, &style(pressed), LV_STATE_PRESSED);
+  if (definition_) {
+    lv_obj_add_style(object, &style(StyleId::kButtonFocus), LV_STATE_FOCUS_KEY);
+    lv_obj_add_style(object, &style(StyleId::kButtonDisabled), LV_STATE_DISABLED);
+  }
+}
+
+void UiTheme::apply_slider(lv_obj_t *object) noexcept {
+  apply_meter(object);
+  lv_obj_add_style(object, &style(StyleId::kSliderKnob), LV_PART_KNOB);
+  lv_obj_add_style(object, &style(StyleId::kButtonDisabled), LV_STATE_DISABLED);
+}
+
+void UiTheme::apply_meter(lv_obj_t *object) noexcept {
+  lv_obj_add_style(object, &style(StyleId::kSliderTrack), LV_PART_MAIN);
+  lv_obj_add_style(object, &style(StyleId::kSliderIndicator), LV_PART_INDICATOR);
+}
+
+void UiTheme::apply_selection(lv_obj_t *object) noexcept {
+  lv_obj_add_style(object, &style(StyleId::kSelection), LV_STATE_CHECKED);
+}
+
+void UiTheme::apply_spinner(lv_obj_t *object) noexcept {
+  lv_obj_add_style(object, &style(StyleId::kSpinner), LV_PART_INDICATOR);
+}
+
+void UiTheme::apply_error_outline(lv_obj_t *object) noexcept {
+  lv_obj_add_style(object, &style(StyleId::kErrorOutline), LV_PART_MAIN);
 }
 
 void UiTheme::apply_label(lv_obj_t *label, TextRole role) noexcept {
@@ -249,6 +401,9 @@ void UiTheme::apply_label(lv_obj_t *label, TextRole role) noexcept {
     case TextRole::kMuted: id = StyleId::kTextMuted; break;
     case TextRole::kInverse: id = StyleId::kTextInverse; break;
     case TextRole::kAccent: id = StyleId::kTextAccent; break;
+    case TextRole::kOnSuccess: id = StyleId::kTextOnSuccess; break;
+    case TextRole::kError: id = StyleId::kTextError; break;
+    case TextRole::kOnTonal: id = StyleId::kTextOnTonal; break;
   }
   lv_obj_add_style(label, &style(id), 0);
 }
@@ -289,6 +444,8 @@ void UiTheme::reset() noexcept {
     lv_style_reset(&entry);
   }
   initialized_ = false;
+  definitions_ = {};
+  definition_ = nullptr;
   mode_ = ThemeMode::kDark;
 }
 

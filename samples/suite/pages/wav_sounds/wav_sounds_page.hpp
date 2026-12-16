@@ -13,7 +13,6 @@ class WavSoundsPage final : public SamplePage {
   ~WavSoundsPage() override;
   bool mount(lv_obj_t *parent, const PageContext &context) override;
   void set_locale(hmi::i18n::Locale locale) override;
-  void theme_changed() override;
 
  private:
   static void on_click(lv_event_t *event);
@@ -23,7 +22,9 @@ class WavSoundsPage final : public SamplePage {
   void poll_sd();
 
   static constexpr std::size_t kClipCount = 5;
-  PageContext context_{};
+  hmi::i18n::Locale locale_ = hmi::i18n::Locale::en_us;
+  hmi::storage::StorageAccessPort *storage_ = nullptr;
+  hmi::audio::ClipPlaybackPort playback_{};
   static constexpr std::size_t kSdIndex = kClipCount;
   static constexpr std::size_t kNoSelection = kClipCount + 1;
   std::size_t selected_ = kNoSelection;
@@ -42,7 +43,7 @@ class WavSoundsPage final : public SamplePage {
   lv_timer_t *timer_ = nullptr;
 };
 
-// 공통 PageContext의 카메라·절전 서비스 포인터를 포함한 64비트 상한이다.
+// WAV 화면이 사용하는 서비스와 위젯 참조만 보관한다.
 static_assert(sizeof(WavSoundsPage) <= 304, "WAV page stores only widget handles and scalar state");
 
 }  // namespace hmi::samples::suite

@@ -7,6 +7,8 @@ roles:
   dashboard.card.basic.title: card_title
   dashboard.card.text_input.title: card_title
   dashboard.card.ui_basics.title: card_title
+  dashboard.section.demos: page_title
+  dashboard.section.settings: page_title
   dashboard.title: page_title
   locale.en: control
   locale.ko: control
@@ -20,6 +22,9 @@ roles:
   text_input.action.clear: control
   theme.dark: control
   theme.light: control
+  theme.title: card_title
+  theme.current: control
+  theme.close: control
   text_input.error.byte_limit: error
   text_input.error.character_limit: error
   text_input.field.memo: field_label

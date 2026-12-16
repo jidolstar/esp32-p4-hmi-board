@@ -1,7 +1,7 @@
 #include "display_audio_page.hpp"
 
 #include "hmi/i18n/format.hpp"
-#include "hmi/ui/theme.hpp"
+#include "hmi/ui/layout.hpp"
 
 namespace hmi::samples::suite {
 namespace {
@@ -10,19 +10,6 @@ using generated::TextId;
 using hmi::settings::LevelSettingsResult;
 using hmi::ui::ButtonVariant;
 using hmi::ui::TextRole;
-
-lv_obj_t *button(lv_obj_t *parent, hmi::ui::UiTheme &theme, int width,
-                 ButtonVariant variant = ButtonVariant::kSecondary) {
-  auto *object = lv_btn_create(parent);
-  lv_obj_remove_style_all(object);
-  theme.apply_button(object, variant);
-  lv_obj_set_size(object, width, 48);
-  lv_obj_set_style_opa(object, LV_OPA_50, LV_STATE_DISABLED);
-  auto *label = lv_label_create(object);
-  theme.apply_label(label, variant == ButtonVariant::kPrimary ? TextRole::kInverse : TextRole::kTitle);
-  lv_obj_center(label);
-  return object;
-}
 
 void set_enabled(lv_obj_t *object, bool enabled) {
   if (enabled) {
@@ -46,31 +33,19 @@ DisplayAudioPage::~DisplayAudioPage() {
 bool DisplayAudioPage::mount(lv_obj_t *parent, const PageContext &context) {
   levels_ = context.levels;
   theme_ = context.theme;
-  root_ = lv_obj_create(parent);
-  lv_obj_remove_style_all(root_);
-  theme_->apply_surface(root_);
-  lv_obj_set_size(root_, lv_pct(100), lv_pct(100));
-  lv_obj_set_style_pad_all(root_, 20, 0);
-  lv_obj_set_style_pad_row(root_, 14, 0);
-  lv_obj_set_flex_flow(root_, LV_FLEX_FLOW_COLUMN);
-  lv_obj_set_scroll_dir(root_, LV_DIR_VER);
+  using namespace hmi::ui;
+  PanelLayout layout{lv_pct(100), lv_pct(100), 20, 14};
+  layout.scroll = true;
+  root_ = create_panel(parent, *theme_, PanelRole::surface, layout);
+  description_ = create_label(root_, "", *theme_, TextRole::kMuted);
+  if (!description_ || !mount_control(brightness_) || !mount_control(volume_)) return false;
+  configure_multiline(description_, lv_pct(100), LV_SIZE_CONTENT, 5);
 
-  description_ = lv_label_create(root_);
-  theme_->apply_label(description_, TextRole::kMuted);
-  lv_obj_set_width(description_, lv_pct(100));
-  mount_control(brightness_);
-  mount_control(volume_);
-
-  auto *footer = lv_obj_create(root_);
-  lv_obj_remove_style_all(footer);
-  lv_obj_set_size(footer, lv_pct(100), LV_SIZE_CONTENT);
-  lv_obj_set_style_pad_column(footer, 16, 0);
-  lv_obj_set_flex_flow(footer, LV_FLEX_FLOW_ROW);
-  lv_obj_set_flex_align(footer, LV_FLEX_ALIGN_START, LV_FLEX_ALIGN_CENTER, LV_FLEX_ALIGN_CENTER);
-  preview_ = button(footer, *theme_, 180, ButtonVariant::kPrimary);
-  lv_obj_add_event_cb(preview_, on_preview, LV_EVENT_CLICKED, this);
-  status_ = lv_label_create(footer);
-  theme_->apply_label(status_, TextRole::kMuted);
+  auto *footer = create_panel(root_, *theme_, PanelRole::plain,
+      {lv_pct(100), LV_SIZE_CONTENT, 0, 16, LV_FLEX_FLOW_ROW, LV_FLEX_ALIGN_START, LV_FLEX_ALIGN_CENTER});
+  preview_ = create_action(footer, *theme_, {""}, ButtonVariant::kPrimary, on_preview, this, 180).button;
+  status_ = create_label(footer, "", *theme_, TextRole::kMuted);
+  if (!preview_ || !status_) return false;
   lv_obj_set_flex_grow(status_, 1);
   if (!levels_ || !levels_->ready()) {
     status_id_ = TextId::display_audio_status_unavailable;
@@ -78,48 +53,31 @@ bool DisplayAudioPage::mount(lv_obj_t *parent, const PageContext &context) {
     status_id_ = TextId::display_audio_status_apply_failed;
   }
   set_locale(context.locale);
-  theme_changed();
   return true;
 }
 
-void DisplayAudioPage::mount_control(Control &control) {
-  auto *card = lv_obj_create(root_);
-  lv_obj_remove_style_all(card);
-  theme_->apply_card(card);
-  lv_obj_set_size(card, lv_pct(100), LV_SIZE_CONTENT);
-  lv_obj_set_style_pad_all(card, 18, 0);
-  lv_obj_set_style_pad_row(card, 8, 0);
-  lv_obj_set_flex_flow(card, LV_FLEX_FLOW_COLUMN);
-  control.title = lv_label_create(card);
-  theme_->apply_label(control.title, TextRole::kTitle);
-  control.description = lv_label_create(card);
-  theme_->apply_label(control.description, TextRole::kMuted);
-  lv_obj_set_width(control.description, lv_pct(100));
-
-  auto *row = lv_obj_create(card);
-  lv_obj_remove_style_all(row);
-  lv_obj_set_size(row, lv_pct(100), 52);
-  lv_obj_set_style_pad_column(row, 22, 0);
-  lv_obj_set_flex_flow(row, LV_FLEX_FLOW_ROW);
-  lv_obj_set_flex_align(row, LV_FLEX_ALIGN_START, LV_FLEX_ALIGN_CENTER, LV_FLEX_ALIGN_CENTER);
-  control.minus = button(row, *theme_, 56);
-  control.slider = lv_slider_create(row);
-  lv_obj_set_height(control.slider, 12);
+bool DisplayAudioPage::mount_control(Control &control) {
+  using namespace hmi::ui;
+  auto *card = create_panel(root_, *theme_, PanelRole::card, {lv_pct(100), LV_SIZE_CONTENT, 18, 8});
+  control.title = create_label(card, "", *theme_, TextRole::kTitle);
+  control.description = create_label(card, "", *theme_, TextRole::kMuted);
+  auto *row = create_panel(card, *theme_, PanelRole::plain,
+      {lv_pct(100), 52, 0, 22, LV_FLEX_FLOW_ROW, LV_FLEX_ALIGN_START, LV_FLEX_ALIGN_CENTER});
+  control.minus = create_action(row, *theme_, {""}, ButtonVariant::kSecondary, on_adjust, &control, 56).button;
+  control.slider = create_slider(row, *theme_, control.volume ? 0 : 1, 10);
+  control.plus = create_action(row, *theme_, {""}, ButtonVariant::kSecondary, on_adjust, &control, 56).button;
+  control.value = create_label(row, "", *theme_, TextRole::kTitle);
+  if (!control.title || !control.description || !control.minus || !control.slider ||
+      !control.plus || !control.value) return false;
+  configure_multiline(control.description, lv_pct(100), LV_SIZE_CONTENT, 5);
   lv_obj_set_flex_grow(control.slider, 1);
-  // 레일 양 끝에서 레일 밖으로 나오는 손잡이까지 터치 영역에 포함한다.
-  lv_obj_set_ext_click_area(control.slider, 15);
-  lv_slider_set_range(control.slider, control.volume ? 0 : 1, 10);
-  control.plus = button(row, *theme_, 56);
-  control.value = lv_label_create(row);
-  theme_->apply_label(control.value, TextRole::kTitle);
   lv_obj_set_width(control.value, 130);
   lv_obj_set_style_text_align(control.value, LV_TEXT_ALIGN_RIGHT, 0);
-  lv_obj_add_event_cb(control.minus, on_adjust, LV_EVENT_CLICKED, &control);
-  lv_obj_add_event_cb(control.plus, on_adjust, LV_EVENT_CLICKED, &control);
-  // 드래그 중 표시값을 갱신하고 놓을 때만 NVS에 기록한다.
+  // 값은 드래그 중에 표시하고, 놓을 때만 저장 포트를 호출한다.
   lv_obj_add_event_cb(control.slider, on_adjust, LV_EVENT_VALUE_CHANGED, &control);
   lv_obj_add_event_cb(control.slider, on_adjust, LV_EVENT_RELEASED, &control);
   lv_obj_add_event_cb(control.slider, on_adjust, LV_EVENT_PRESS_LOST, &control);
+  return true;
 }
 
 void DisplayAudioPage::set_locale(hmi::i18n::Locale locale) {
@@ -139,26 +97,10 @@ void DisplayAudioPage::set_locale(hmi::i18n::Locale locale) {
   suite_text::label(status_, locale, status_id_);
 }
 
-void DisplayAudioPage::theme_changed() {
-  const auto &palette = theme_->palette();
-  for (auto *control : {&brightness_, &volume_}) {
-    lv_obj_set_style_bg_color(control->slider, lv_color_hex(palette.border), LV_PART_MAIN);
-    lv_obj_set_style_bg_color(control->slider, lv_color_hex(palette.primary), LV_PART_INDICATOR);
-    lv_obj_set_style_bg_color(control->slider, lv_color_hex(palette.accent), LV_PART_KNOB);
-    lv_obj_set_style_pad_all(control->slider, 9, LV_PART_KNOB);
-  }
-}
-
 void DisplayAudioPage::render(Control &control, int level) {
   lv_slider_set_value(control.slider, level, LV_ANIM_OFF);
   const auto id = control.volume ? TextId::display_audio_volume_value : TextId::display_audio_brightness_value;
-  const auto argument = hmi::i18n::FormatArgument::number("level", level);
-  char text[32]{};
-  if (hmi::i18n::format_to(generated::text(locale_, id), &argument, 1, text, sizeof(text)).status ==
-      hmi::i18n::FormatStatus::ok) {
-    lv_obj_set_style_text_font(control.value, generated::fixed_font(generated::typography(id)), 0);
-    lv_label_set_text(control.value, text);
-  }
+  suite_text::format_label(control.value, locale_, id, hmi::i18n::FormatArgument::number("level", level));
   const bool ready = levels_ && levels_->ready();
   set_enabled(control.slider, ready);
   set_enabled(control.minus, ready && level > (control.volume ? 0 : 1));

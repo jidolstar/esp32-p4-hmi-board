@@ -15,7 +15,7 @@
 #include "hmi/ui/user_text_label.hpp"
 #include "hmi/ui/virtual_keyboard.hpp"
 #include "page_contract.hpp"
-#include "generated/text_catalog.hpp"
+#include "i18n/catalog.hpp"
 
 namespace hmi::samples::suite {
 
@@ -79,10 +79,6 @@ class WifiSettingsPage final : public SamplePage {
  private:
   using TextId = generated::TextId;
 
-  struct FixedBinding {
-    lv_obj_t* label = nullptr;
-    TextId id = TextId::page_wifi_title;
-  };
 
   struct NetworkRow {
     lv_obj_t* button = nullptr;
@@ -111,7 +107,6 @@ class WifiSettingsPage final : public SamplePage {
   bool create_keyboard(lv_obj_t* parent) noexcept;
   bool create_status_panel(lv_obj_t* parent) noexcept;
   bool rebuild_network_rows(std::size_t count) noexcept;
-  bool bind_fixed(lv_obj_t* label, TextId id) noexcept;
   lv_obj_t* create_fixed_label(lv_obj_t* parent, TextId id,
                                hmi::ui::TextRole role) noexcept;
   lv_obj_t* create_fixed_button(lv_obj_t* parent, TextId id,
@@ -143,8 +138,7 @@ class WifiSettingsPage final : public SamplePage {
   std::size_t network_row_count_ = 0U;
   hmi::ui::UserTextLabel editor_ssid_label_{};
   hmi::ui::UserTextLabel detail_label_{};
-  std::array<FixedBinding, kMaxFixedBindings> fixed_bindings_{};
-  std::size_t fixed_binding_count_ = 0U;
+  suite_text::Bindings<kMaxFixedBindings> fixed_bindings_;
   WifiInputField active_field_ = WifiInputField::ssid;
   WifiPageView view_ = WifiPageView::list;
   hmi::connectivity::WifiRegistrationSnapshot rendered_registration_{};
@@ -173,7 +167,6 @@ class WifiSettingsPage final : public SamplePage {
   lv_obj_t* editor_heading_label_ = nullptr;
   lv_obj_t* editor_status_label_ = nullptr;
   lv_obj_t* connection_scrim_ = nullptr;
-  lv_obj_t* connection_spinner_ = nullptr;
   lv_obj_t* connection_message_label_ = nullptr;
   lv_obj_t* scan_state_panel_ = nullptr;
   lv_obj_t* scan_spinner_ = nullptr;

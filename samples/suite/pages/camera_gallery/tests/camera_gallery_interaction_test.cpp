@@ -13,6 +13,7 @@
 #include "hmi/storage/storage_access_controller.hpp"
 #include "power/memory_screen_power_settings.hpp"
 #include "sdl_lvgl_port.hpp"
+#include "tests/window_test_mode.hpp"
 #include "storage/virtual_storage_access.hpp"
 
 namespace {
@@ -115,9 +116,23 @@ void press(const char* text, bool last = false, lv_event_code_t code = LV_EVENT_
 int main(int argc, char** argv) {
   using hmi::camera::CameraSession;
 
+  bool compact = false;
+  const char* screenshot_prefix = nullptr;
+  for (int index = 1; index < argc; ++index) {
+    if (std::strcmp(argv[index], "--compact") == 0) {
+      compact = true;
+    } else if (std::strcmp(argv[index], "--screenshot") == 0 && index + 1 < argc) {
+      screenshot_prefix = argv[++index];
+    } else {
+      return 2;
+    }
+  }
+  const lv_coord_t width = compact ? 1024 : 1280;
+  const lv_coord_t height = compact ? 600 : 800;
+  const bool visible = hmi::samples::suite::test::show_window();
   lv_init();
   hmi::platform::windows::SdlLvglPort display;
-  assert(display.begin("camera gallery interaction", false));
+  assert(display.begin("Camera gallery interaction test", visible, width, height));
   GalleryTestStorage storage;
   hmi::storage::StorageAccessController storage_access(storage);
   auto& sd_port = storage.card;
@@ -157,10 +172,11 @@ int main(int argc, char** argv) {
     lv_obj_update_layout(lv_scr_act());
   };
   const auto screenshot = [&](const char* suffix) {
-    if (argc == 3 && std::strcmp(argv[1], "--screenshot") == 0) {
+    if (screenshot_prefix) {
       lv_obj_invalidate(lv_scr_act());
       lv_refr_now(nullptr);
-      assert(display.save_screenshot((std::string(argv[2]) + suffix).c_str()));
+      assert(display.save_screenshot((std::string(screenshot_prefix) + suffix).c_str()));
+      if (visible) SDL_Delay(250);
     }
   };
 
@@ -181,7 +197,7 @@ int main(int argc, char** argv) {
   assert(capture_label);
   lv_area_t bounds{};
   lv_obj_get_coords(lv_obj_get_parent(capture_label), &bounds);
-  assert(bounds.x1 >= 0 && bounds.y1 >= 0 && bounds.x2 < 1280 && bounds.y2 < 800);
+  assert(bounds.x1 >= 0 && bounds.y1 >= 0 && bounds.x2 < width && bounds.y2 < height);
   screenshot(".ko-empty.bmp");
 
   press("촬영");
@@ -205,6 +221,7 @@ int main(int argc, char** argv) {
   assert(files.exists("IMG_1.jpg"));
 
   press("English", false, LV_EVENT_CLICKED);
+  press("Theme · Light", false, LV_EVENT_CLICKED);
   press("Dark", false, LV_EVENT_CLICKED);
   advance();
   assert(gallery.snapshot().selected_id == 1U && files.has_viewer_lease());

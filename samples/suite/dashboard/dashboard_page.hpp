@@ -1,5 +1,6 @@
 #pragma once
 
+#include <array>
 #include <cstddef>
 
 #include "hmi/display/scroll_reuse_source.hpp"
@@ -26,10 +27,16 @@ class DashboardPage {
   void set_visible(bool visible);
 
  private:
+  struct SectionWidgets {
+    lv_obj_t *column = nullptr;
+    lv_obj_t *heading = nullptr;
+  };
+
   static void on_select(lv_event_t *event);
 
   hmi::display::ScrollReuseSource scroll_reuse_{};
   lv_obj_t *root_ = nullptr;
+  std::array<SectionWidgets, 2> sections_{};
   Select select_ = nullptr;
   void *context_ = nullptr;
 };

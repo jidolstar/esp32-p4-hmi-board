@@ -1,9 +1,13 @@
 #include "app.hpp"
 
+#include <iterator>
+#include <utility>
+
 #include "hmi/connectivity/wifi_sta_registration.hpp"
+#include "hmi/ui/components.hpp"
+#include "hmi/ui/layout.hpp"
 #include "i18n/catalog.hpp"
 #include "page_registry.hpp"
-#include "ui/theme_tokens.hpp"
 
 namespace hmi::samples::suite {
 namespace {
@@ -15,9 +19,20 @@ constexpr std::int16_t kVolumePreview[] = {
 constexpr hmi::audio::PreviewClip kPreview{kVolumePreview,
     sizeof(kVolumePreview) / sizeof(kVolumePreview[0])};
 
+struct ThemeChoice {
+  hmi::ui::ThemeId id;
+  generated::TextId caption;
+};
+
+constexpr ThemeChoice kThemeChoices[] = {
+    {hmi::ui::kLightTheme, generated::TextId::theme_light},
+    {hmi::ui::kDarkTheme, generated::TextId::theme_dark},
+};
+
 }  // namespace
 
 SampleSuiteApp::~SampleSuiteApp() {
+  close_theme_menu();
   if (time_timer_) {
     lv_timer_del(time_timer_);
   }
@@ -36,7 +51,7 @@ SampleSuiteApp::~SampleSuiteApp() {
 
 bool SampleSuiteApp::begin(const profiles::AppContext &context) {
   if (root_ || generated::page_descriptor_count() == 0U ||
-      !theme_.initialize(hmi::ui::ThemeMode::kLight, suite_theme_tokens())) {
+      !theme_.initialize(hmi::ui::material_theme_definitions())) {
     return false;
   }
 
@@ -52,64 +67,28 @@ bool SampleSuiteApp::begin(const profiles::AppContext &context) {
   mqtt_monitor_ = context.mqtt_monitor;
   mqtt_settings_store_ = context.mqtt_settings_store;
   board_id_ = context.board_id;
-  root_ = lv_obj_create(lv_scr_act());
-  lv_obj_remove_style_all(root_);
-  lv_obj_set_size(root_, lv_pct(100), lv_pct(100));
-  theme_.apply_screen(root_);
-  lv_obj_set_style_pad_all(root_, 20, 0);
-  lv_obj_clear_flag(root_, LV_OBJ_FLAG_SCROLLABLE);
-  lv_obj_set_flex_flow(root_, LV_FLEX_FLOW_COLUMN);
-  lv_obj_set_style_pad_row(root_, 14, 0);
+  using namespace hmi::ui;
+  root_ = create_panel(lv_scr_act(), theme_, PanelRole::screen, {lv_pct(100), lv_pct(100), 20, 12});
+  auto *header = create_panel(root_, theme_, PanelRole::plain,
+      {lv_pct(100), 58, 0, 10, LV_FLEX_FLOW_ROW, LV_FLEX_ALIGN_START, LV_FLEX_ALIGN_CENTER});
+  if (!header) return false;
 
-  // 7인치 components/page_header.cpp의 제목·복귀·언어 버튼을 하나의 상단바로 모았다.
-  auto *header = lv_obj_create(root_);
-  lv_obj_remove_style_all(header);
-  theme_.apply_header(header);
-  lv_obj_set_size(header, lv_pct(100), 66);
-  lv_obj_set_style_pad_hor(header, 16, 0);
-  lv_obj_set_style_pad_column(header, 16, 0);
-  lv_obj_set_flex_flow(header, LV_FLEX_FLOW_ROW);
-  lv_obj_set_flex_align(header, LV_FLEX_ALIGN_START, LV_FLEX_ALIGN_CENTER, LV_FLEX_ALIGN_CENTER);
-  lv_obj_clear_flag(header, LV_OBJ_FLAG_SCROLLABLE);
+  const auto back = create_action(header, theme_, {""}, ButtonVariant::kTonal, on_back, this);
+  title_ = create_label(header, "", theme_, TextRole::kDisplay);
+  const auto appearance = create_action(header, theme_, {""}, ButtonVariant::kOutlined, on_theme, this);
+  const auto language = create_action(header, theme_, suite_text::resolve(
+      hmi::i18n::Locale::ko_kr, generated::TextId::locale_ko), ButtonVariant::kTonal, on_locale, this);
+  if (!back || !title_ || !appearance || !language) return false;
 
-  back_button_ = lv_btn_create(header);
-  lv_obj_remove_style_all(back_button_);
-  theme_.apply_button(back_button_, hmi::ui::ButtonVariant::kSecondary);
-  lv_obj_set_size(back_button_, LV_SIZE_CONTENT, 44);
-  lv_obj_set_style_pad_hor(back_button_, 14, 0);
-  lv_obj_add_event_cb(back_button_, on_back, LV_EVENT_CLICKED, this);
-  back_label_ = lv_label_create(back_button_);
-  theme_.apply_label(back_label_, hmi::ui::TextRole::kTitle);
-  lv_obj_center(back_label_);
-
-  title_ = lv_label_create(header);
-  theme_.apply_label(title_, hmi::ui::TextRole::kDisplay);
-  // 카탈로그 문자열은 읽기 전용이다. DOT 모드는 문자열에 말줄임표를 직접 쓴다.
+  back_button_ = back.button;
+  back_label_ = back.caption;
+  theme_label_ = appearance.caption;
+  locale_label_ = language.caption;
+  // 고정 카탈로그 문자열은 여러 줄에서 문구를 변경하는 LV_LABEL_LONG_DOT을 쓸 수 없다.
   // https://github.com/lvgl/lvgl/blob/v8.4.0/src/widgets/lv_label.c
   lv_label_set_long_mode(title_, LV_LABEL_LONG_CLIP);
   lv_obj_set_flex_grow(title_, 1);
-
-  auto *theme_button = lv_btn_create(header);
-  lv_obj_remove_style_all(theme_button);
-  theme_.apply_button(theme_button, hmi::ui::ButtonVariant::kSecondary);
-  lv_obj_set_size(theme_button, LV_SIZE_CONTENT, 44);
-  lv_obj_set_style_pad_hor(theme_button, 16, 0);
-  lv_obj_add_event_cb(theme_button, on_theme, LV_EVENT_CLICKED, this);
-  theme_label_ = lv_label_create(theme_button);
-  theme_.apply_label(theme_label_, hmi::ui::TextRole::kBody);
-  lv_obj_center(theme_label_);
   refresh_theme_button();
-
-  auto *locale_button = lv_btn_create(header);
-  lv_obj_remove_style_all(locale_button);
-  theme_.apply_button(locale_button, hmi::ui::ButtonVariant::kSecondary);
-  lv_obj_set_size(locale_button, LV_SIZE_CONTENT, 44);
-  lv_obj_set_style_pad_hor(locale_button, 16, 0);
-  lv_obj_add_event_cb(locale_button, on_locale, LV_EVENT_CLICKED, this);
-  locale_label_ = lv_label_create(locale_button);
-  theme_.apply_label(locale_label_, hmi::ui::TextRole::kAccent);
-  lv_obj_center(locale_label_);
-  suite_text::label(locale_label_, hmi::i18n::Locale::ko_kr, generated::TextId::locale_ko);
   refresh_header();
 
   navigation_timer_ = lv_timer_create(apply_navigation, 1, this);
@@ -160,11 +139,11 @@ bool SampleSuiteApp::begin(const profiles::AppContext &context) {
 }
 
 bool SampleSuiteApp::handle_utf8_input(const char *text) noexcept {
-  return page_ && page_->handle_utf8_input(text);
+  return !theme_scrim_ && page_ && page_->handle_utf8_input(text);
 }
 
 bool SampleSuiteApp::handle_key(profiles::AppKey key) noexcept {
-  return page_ && page_->handle_key(key);
+  return !theme_scrim_ && page_ && page_->handle_key(key);
 }
 
 void SampleSuiteApp::on_locale(lv_event_t *event) {
@@ -175,13 +154,70 @@ void SampleSuiteApp::on_locale(lv_event_t *event) {
 }
 
 void SampleSuiteApp::on_theme(lv_event_t *event) {
+  if (lv_event_get_code(event) != LV_EVENT_CLICKED) return;
   auto &app = *static_cast<SampleSuiteApp *>(lv_event_get_user_data(event));
-  if (app.theme_.set_mode(app.theme_.opposite_mode())) {
+  if (app.theme_scrim_) app.close_theme_menu();
+  else app.open_theme_menu();
+}
+
+void SampleSuiteApp::on_theme_choice(lv_event_t *event) {
+  if (lv_event_get_code(event) != LV_EVENT_CLICKED) return;
+  auto &app = *static_cast<SampleSuiteApp *>(lv_event_get_user_data(event));
+  // 패널의 첫 자식은 제목이다. 그 뒤에 프로필 순서대로 선택 버튼을 둔다.
+  const auto index = lv_obj_get_index(lv_event_get_target(event));
+  if (index == 0 || index > std::size(kThemeChoices)) return;
+
+  const auto id = kThemeChoices[index - 1].id;
+  app.close_theme_menu();
+  if (id != app.theme_.theme_id() && app.theme_.set_theme(id)) {
     if (app.page_) {
       app.page_->theme_changed();
     }
     app.refresh_theme_button();
   }
+}
+
+void SampleSuiteApp::open_theme_menu() {
+  using hmi::ui::ButtonVariant;
+  theme_scrim_ = hmi::ui::create_modal_scrim(root_, theme_);
+  auto *panel = hmi::ui::create_modal_panel(theme_scrim_, theme_, 360, LV_SIZE_CONTENT);
+  if (!panel) {
+    close_theme_menu();
+    return;
+  }
+  lv_obj_set_style_pad_all(panel, 16, 0);
+  lv_obj_set_style_pad_row(panel, 8, 0);
+  lv_obj_set_flex_flow(panel, LV_FLEX_FLOW_COLUMN);
+  lv_obj_add_event_cb(theme_scrim_, on_theme, LV_EVENT_CLICKED, this);
+
+  auto *title = hmi::ui::create_label(panel, "", theme_, hmi::ui::TextRole::kTitle);
+  if (!title) {
+    close_theme_menu();
+    return;
+  }
+  suite_text::label(title, locale_, generated::TextId::theme_title);
+  for (const auto &choice : kThemeChoices) {
+    const auto variant = choice.id == theme_.theme_id() ? ButtonVariant::kPrimary
+                                                        : ButtonVariant::kSecondary;
+    auto *button = hmi::ui::create_button(panel, "", theme_, variant, on_theme_choice, this);
+    if (!button) {
+      close_theme_menu();
+      return;
+    }
+    lv_obj_set_size(button, lv_pct(100), 48);
+    suite_text::label(lv_obj_get_child(button, 0), locale_, choice.caption);
+  }
+  const auto close = hmi::ui::create_action(panel, theme_,
+      suite_text::resolve(locale_, generated::TextId::theme_close), ButtonVariant::kText,
+      on_theme, this, lv_pct(100));
+  if (!close) {
+    close_theme_menu();
+    return;
+  }
+}
+
+void SampleSuiteApp::close_theme_menu() {
+  if (auto *scrim = std::exchange(theme_scrim_, nullptr)) lv_obj_del(scrim);
 }
 
 void SampleSuiteApp::refresh_locale() {
@@ -198,9 +234,14 @@ void SampleSuiteApp::refresh_locale() {
 }
 
 void SampleSuiteApp::refresh_theme_button() {
-  const auto id = theme_.opposite_mode() == hmi::ui::ThemeMode::kDark
-                      ? generated::TextId::theme_dark : generated::TextId::theme_light;
-  suite_text::label(theme_label_, locale_, id);
+  for (const auto &choice : kThemeChoices) {
+    if (choice.id == theme_.theme_id()) {
+      suite_text::format_label(theme_label_, locale_, generated::TextId::theme_current,
+                              hmi::i18n::FormatArgument::text(
+                                  "mode", generated::text(locale_, choice.caption)));
+      return;
+    }
+  }
 }
 
 void SampleSuiteApp::refresh_header() {

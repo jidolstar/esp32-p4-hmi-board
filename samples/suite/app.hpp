@@ -25,6 +25,7 @@ class SampleSuiteApp {
   static void request_dashboard(void *context);
   static void on_locale(lv_event_t *event);
   static void on_theme(lv_event_t *event);
+  static void on_theme_choice(lv_event_t *event);
   static void apply_navigation(lv_timer_t *timer);
   void open_page(const PageDescriptor &descriptor);
   void close_page();
@@ -32,6 +33,8 @@ class SampleSuiteApp {
   void refresh_locale();
   void refresh_header();
   void refresh_theme_button();
+  void open_theme_menu();
+  void close_theme_menu();
 
   hmi::ui::UiTheme theme_;
   hmi::settings::LevelSettings levels_;
@@ -56,6 +59,7 @@ class SampleSuiteApp {
   const PageDescriptor *active_page_ = nullptr;
   lv_obj_t *locale_label_ = nullptr;
   lv_obj_t *theme_label_ = nullptr;
+  lv_obj_t *theme_scrim_ = nullptr;
   lv_obj_t *back_button_ = nullptr;
   lv_obj_t *back_label_ = nullptr;
   lv_obj_t *title_ = nullptr;

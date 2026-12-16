@@ -12,6 +12,7 @@
 #include "hmi/connectivity/wifi_ap_runtime.hpp"
 #include "hmi/connectivity/wifi_ap_web_controller.hpp"
 #include "sdl_lvgl_port.hpp"
+#include "tests/window_test_mode.hpp"
 
 namespace {
 
@@ -99,7 +100,8 @@ int main(int argc, char** argv) {
   lv_init();
   auto lvgl = std::make_unique<hmi::platform::windows::SdlLvglPort>();
   const bool compact = argc > 1 && std::strcmp(argv[1], "--compact") == 0;
-  assert(lvgl->begin("wifi-ap-web interaction", false,
+  const bool visible = hmi::samples::suite::test::show_window();
+  assert(lvgl->begin("wifi-ap-web interaction", visible,
                      compact ? 1024 : 1280, compact ? 600 : 800));
   if (compact) {
     ++argv;
@@ -217,12 +219,16 @@ int main(int argc, char** argv) {
   assert(web_controller.web_revision() == 1U);
   capture("control-ko-light");
 
+  auto* switch_caption = find_label(lv_scr_act(), "스위치 1");
+  assert(switch_caption);
   click_label(lv_scr_act(), "English");
+  assert(find_label(lv_scr_act(), "Switch 1") == switch_caption);
   assert(find_label(lv_scr_act(), "Wi-Fi AP Web Control") != nullptr);
   assert(find_label(lv_scr_act(), "Step 3 · Web Connected") != nullptr);
   assert(web_controller.web_revision() == 1U);
+  click_label(lv_scr_act(), "Theme · Light");
   click_label(lv_scr_act(), "Dark");
-  assert(find_label(lv_scr_act(), "Light") != nullptr);
+  assert(find_label(lv_scr_act(), "Theme · Dark") != nullptr);
   assert(find_label(lv_scr_act(), "Step 3 · Web Connected") != nullptr);
   assert(web_controller.web_revision() == 1U);
   capture("control-en-dark");

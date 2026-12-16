@@ -7,6 +7,7 @@
 #include <src/extra/libs/qrcode/lv_qrcode.h>
 
 #include "hmi/ui/components.hpp"
+#include "hmi/ui/layout.hpp"
 #include "i18n/catalog.hpp"
 #include "pages/wifi_ap_web/generated/web_bundle.hpp"
 #include "pages/wifi_ap_web/wifi_ap_web_qr.hpp"
@@ -14,52 +15,29 @@
 namespace hmi::samples::suite {
 namespace {
 
-void apply_fixed_font(lv_obj_t* label, const generated::TextId id) noexcept {
-  if (label != nullptr) {
-    lv_obj_set_style_text_font(
-        label, generated::fixed_font(generated::typography(id)), 0);
-  }
-}
+using hmi::ui::PanelLayout;
+using hmi::ui::PanelRole;
+using hmi::ui::create_panel;
 
-lv_obj_t* create_label(lv_obj_t* parent, const hmi::i18n::Locale locale,
+lv_obj_t* create_label(suite_text::Bindings<20> &captions, lv_obj_t* parent, const hmi::i18n::Locale locale,
                        const generated::TextId id, hmi::ui::UiTheme& theme,
                        const hmi::ui::TextRole role) noexcept {
-  lv_obj_t* label = hmi::ui::create_label(
-      parent, generated::text(locale, id).data(), theme, role);
-  apply_fixed_font(label, id);
-  return label;
+  auto* label = hmi::ui::create_label(parent, theme, suite_text::resolve(locale, id), role);
+  if (captions.add(label, id)) return label;
+  if (label) lv_obj_del(label);
+  return nullptr;
 }
 
-lv_obj_t* create_button(lv_obj_t* parent, const hmi::i18n::Locale locale,
+lv_obj_t* create_button(suite_text::Bindings<20> &captions, lv_obj_t* parent, const hmi::i18n::Locale locale,
                         const generated::TextId id, hmi::ui::UiTheme& theme,
                         const hmi::ui::ButtonVariant variant,
                         const lv_event_cb_t callback, void* user_data) noexcept {
-  lv_obj_t* button = hmi::ui::create_button(
-      parent, generated::text(locale, id).data(), theme, variant, callback,
-      user_data);
-  if (button != nullptr) {
-    apply_fixed_font(lv_obj_get_child(button, 0), id);
-  }
-  return button;
-}
-
-lv_obj_t* create_panel(lv_obj_t* parent, hmi::ui::UiTheme& theme,
-                       const lv_coord_t width) noexcept {
-  lv_obj_t* panel = lv_obj_create(parent);
-  if (panel == nullptr) {
-    return nullptr;
-  }
-  theme.apply_card(panel);
-  lv_obj_set_width(panel, width);
-  lv_obj_set_height(panel, LV_PCT(100));
-  lv_obj_clear_flag(panel, LV_OBJ_FLAG_SCROLLABLE);
-  lv_obj_set_style_pad_all(panel, 16, 0);
-  lv_obj_set_style_pad_row(panel, 9, 0);
-  lv_obj_set_flex_flow(panel, LV_FLEX_FLOW_COLUMN);
-  if (width == 0) {
-    lv_obj_set_flex_grow(panel, 1);
-  }
-  return panel;
+  const auto action = hmi::ui::create_action(parent, theme, suite_text::resolve(locale, id), variant,
+                                             callback, user_data, LV_SIZE_CONTENT, hmi::ui::kTouchTarget,
+                                             LV_EVENT_ALL);
+  if (!action || captions.add(action.caption, id)) return action.button;
+  lv_obj_del(action.button);
+  return nullptr;
 }
 
 generated::TextId working_status(
@@ -115,25 +93,14 @@ bool WifiApWebPage::mount(lv_obj_t* parent, const PageContext& context) {
   context_ = context;
   hmi::ui::UiTheme& theme = *context_.theme;
 
-  root_ = lv_obj_create(parent);
-  if (root_ == nullptr) {
+  PanelLayout screen{LV_PCT(100), LV_PCT(100)};
+  screen.flex = false;
+  root_ = create_panel(parent, theme, PanelRole::plain, screen);
+  body_ = create_panel(root_, theme, PanelRole::plain, screen);
+  if (!body_) {
     destroy();
     return false;
   }
-  theme.apply_transparent(root_);
-  lv_obj_set_size(root_, LV_PCT(100), LV_PCT(100));
-  lv_obj_set_style_pad_all(root_, 0, 0);
-  lv_obj_clear_flag(root_, LV_OBJ_FLAG_SCROLLABLE);
-
-  body_ = lv_obj_create(root_);
-  if (body_ == nullptr) {
-    destroy();
-    return false;
-  }
-  theme.apply_transparent(body_);
-  lv_obj_set_size(body_, LV_PCT(100), LV_PCT(100));
-  lv_obj_clear_flag(body_, LV_OBJ_FLAG_SCROLLABLE);
-  lv_obj_set_style_pad_all(body_, 0, 0);
 
   visual_state_ = VisualState::invalid;
   if (!rebuild_body()) {
@@ -182,6 +149,7 @@ bool WifiApWebPage::rebuild_body() noexcept {
   if (body_ == nullptr || context_.theme == nullptr) {
     return false;
   }
+  captions_.clear();
   lv_obj_clean(body_);
   status_label_ = nullptr;
   message_label_ = nullptr;
@@ -205,18 +173,9 @@ bool WifiApWebPage::build_onboarding(const VisualState state) noexcept {
   lv_obj_set_flex_flow(body_, LV_FLEX_FLOW_COLUMN);
   lv_obj_set_flex_align(body_, LV_FLEX_ALIGN_CENTER, LV_FLEX_ALIGN_CENTER,
                         LV_FLEX_ALIGN_CENTER);
-  lv_obj_t* card = lv_obj_create(body_);
-  if (card == nullptr) {
-    return false;
-  }
-  theme.apply_card(card);
-  lv_obj_set_size(card, 720, 390);
-  lv_obj_clear_flag(card, LV_OBJ_FLAG_SCROLLABLE);
-  lv_obj_set_style_pad_all(card, 28, 0);
-  lv_obj_set_style_pad_row(card, 14, 0);
-  lv_obj_set_flex_flow(card, LV_FLEX_FLOW_COLUMN);
-  lv_obj_set_flex_align(card, LV_FLEX_ALIGN_START, LV_FLEX_ALIGN_CENTER,
-                        LV_FLEX_ALIGN_CENTER);
+  auto* card = create_panel(body_, theme, PanelRole::card,
+      {720, 390, 28, 14, LV_FLEX_FLOW_COLUMN, LV_FLEX_ALIGN_START, LV_FLEX_ALIGN_CENTER});
+  if (!card) return false;
 
   generated::TextId status_id = generated::TextId::wifi_ap_status_off;
   generated::TextId message_id = generated::TextId::wifi_ap_message_off;
@@ -229,11 +188,11 @@ bool WifiApWebPage::build_onboarding(const VisualState state) noexcept {
     message_id = generated::TextId::wifi_ap_message_failed;
     action_id = generated::TextId::wifi_ap_action_retry;
   }
-  status_label_ = create_label(card, context_.locale, status_id, theme,
+  status_label_ = create_label(captions_, card, context_.locale, status_id, theme,
                                hmi::ui::TextRole::kDisplay);
-  message_label_ = create_label(card, context_.locale, message_id, theme,
+  message_label_ = create_label(captions_, card, context_.locale, message_id, theme,
                                 hmi::ui::TextRole::kBody);
-  lv_obj_t* note = create_label(
+  lv_obj_t* note = create_label(captions_,
       card, context_.locale, generated::TextId::wifi_ap_probe_note, theme,
       hmi::ui::TextRole::kMuted);
   if (status_label_ == nullptr || message_label_ == nullptr ||
@@ -244,7 +203,7 @@ bool WifiApWebPage::build_onboarding(const VisualState state) noexcept {
                                LV_TEXT_ALIGN_CENTER);
   hmi::ui::configure_multiline(note, 650, 70, 6, LV_TEXT_ALIGN_CENTER);
   if (state != VisualState::working) {
-    lv_obj_t* action = create_button(
+    lv_obj_t* action = create_button(captions_,
         card, context_.locale, action_id, theme,
         hmi::ui::ButtonVariant::kPrimary, &WifiApWebPage::handle_primary, this);
     if (action == nullptr) {
@@ -252,12 +211,7 @@ bool WifiApWebPage::build_onboarding(const VisualState state) noexcept {
     }
     lv_obj_set_size(action, 220, 56);
   } else {
-    lv_obj_t* spinner = lv_spinner_create(card, 900U, 70U);
-    if (spinner == nullptr) {
-      return false;
-    }
-    lv_obj_set_size(spinner, 48, 48);
-    lv_obj_set_style_arc_color(spinner, theme.accent_color(), LV_PART_INDICATOR);
+    if (!hmi::ui::create_spinner(card, theme, 48, 70)) return false;
   }
   return true;
 }
@@ -266,8 +220,10 @@ bool WifiApWebPage::build_active(const VisualState state) noexcept {
   hmi::ui::UiTheme& theme = *context_.theme;
   lv_obj_set_flex_flow(body_, LV_FLEX_FLOW_ROW);
   lv_obj_set_style_pad_column(body_, 12, 0);
-  lv_obj_t* connection = create_panel(body_, theme, 360);
-  lv_obj_t* controls = create_panel(body_, theme, 0);
+  auto* connection = create_panel(body_, theme, PanelRole::card, {360, LV_PCT(100), 16, 9});
+  PanelLayout control_layout{0, LV_PCT(100), 16, 9};
+  control_layout.grow = 1;
+  auto* controls = create_panel(body_, theme, PanelRole::card, control_layout);
   if (connection == nullptr || controls == nullptr) {
     return false;
   }
@@ -284,9 +240,9 @@ bool WifiApWebPage::build_active(const VisualState state) noexcept {
     status_id = generated::TextId::wifi_ap_status_reconnecting;
     message_id = generated::TextId::wifi_ap_message_reconnecting;
   }
-  status_label_ = create_label(connection, context_.locale, status_id, theme,
+  status_label_ = create_label(captions_, connection, context_.locale, status_id, theme,
                                hmi::ui::TextRole::kTitle);
-  message_label_ = create_label(connection, context_.locale, message_id, theme,
+  message_label_ = create_label(captions_, connection, context_.locale, message_id, theme,
                                 hmi::ui::TextRole::kBody);
   if (status_label_ == nullptr || message_label_ == nullptr) {
     return false;
@@ -311,17 +267,11 @@ bool WifiApWebPage::build_active(const VisualState state) noexcept {
               : wifi_ap_web::make_control_url_qr_payload(
                     ipv4.data(), token.data(), payload.data(), payload.size());
   if (payload_ready) {
-    lv_obj_t* qr_frame = lv_obj_create(connection);
-    if (qr_frame != nullptr) {
-      lv_obj_remove_style_all(qr_frame);
-      lv_obj_set_size(qr_frame, 220, 220);
+    auto* qr_frame = create_panel(connection, theme, PanelRole::plain,
+        {220, 220, 22, 0, LV_FLEX_FLOW_COLUMN, LV_FLEX_ALIGN_CENTER, LV_FLEX_ALIGN_CENTER});
+    if (qr_frame) {
       lv_obj_set_style_bg_color(qr_frame, lv_color_white(), 0);
       lv_obj_set_style_bg_opa(qr_frame, LV_OPA_COVER, 0);
-      lv_obj_set_style_pad_all(qr_frame, 22, 0);
-      lv_obj_clear_flag(qr_frame, LV_OBJ_FLAG_SCROLLABLE);
-      lv_obj_set_flex_flow(qr_frame, LV_FLEX_FLOW_COLUMN);
-      lv_obj_set_flex_align(qr_frame, LV_FLEX_ALIGN_CENTER,
-                            LV_FLEX_ALIGN_CENTER, LV_FLEX_ALIGN_CENTER);
       qr_ =
           lv_qrcode_create(qr_frame, 176, lv_color_black(), lv_color_white());
     }
@@ -337,19 +287,9 @@ bool WifiApWebPage::build_active(const VisualState state) noexcept {
 
   const auto create_access_row = [&](const generated::TextId label_id,
                                      const char* value) {
-    lv_obj_t* row = lv_obj_create(connection);
-    if (row == nullptr) {
-      return false;
-    }
-    theme.apply_transparent(row);
-    lv_obj_set_size(row, LV_PCT(100), 26);
-    lv_obj_clear_flag(row, LV_OBJ_FLAG_SCROLLABLE);
-    lv_obj_set_style_pad_all(row, 0, 0);
-    lv_obj_set_style_pad_column(row, 8, 0);
-    lv_obj_set_flex_flow(row, LV_FLEX_FLOW_ROW);
-    lv_obj_set_flex_align(row, LV_FLEX_ALIGN_START, LV_FLEX_ALIGN_CENTER,
-                          LV_FLEX_ALIGN_CENTER);
-    lv_obj_t* label = create_label(row, context_.locale, label_id, theme,
+    auto* row = create_panel(connection, theme, PanelRole::plain,
+        {LV_PCT(100), 26, 0, 8, LV_FLEX_FLOW_ROW, LV_FLEX_ALIGN_START, LV_FLEX_ALIGN_CENTER});
+    lv_obj_t* label = create_label(captions_, row, context_.locale, label_id, theme,
                                    hmi::ui::TextRole::kMuted);
     lv_obj_t* value_label = hmi::ui::create_label(
         row, value, theme, hmi::ui::TextRole::kBody);
@@ -375,7 +315,7 @@ bool WifiApWebPage::build_active(const VisualState state) noexcept {
     if (!create_access_row(generated::TextId::wifi_ap_label_endpoint, url.data())) {
       return false;
     }
-    lv_obj_t* note = create_label(
+    lv_obj_t* note = create_label(captions_,
         connection, context_.locale,
         generated::TextId::wifi_ap_message_no_internet, theme,
         hmi::ui::TextRole::kMuted);
@@ -385,31 +325,23 @@ bool WifiApWebPage::build_active(const VisualState state) noexcept {
     hmi::ui::configure_multiline(note, 328, 44, 5, LV_TEXT_ALIGN_LEFT);
   }
 
-  lv_obj_t* control_title = create_label(
+  lv_obj_t* control_title = create_label(captions_,
       controls, context_.locale,
       state == VisualState::controlling
           ? generated::TextId::wifi_ap_status_connected
           : generated::TextId::page_wifi_ap_web_title,
       theme, hmi::ui::TextRole::kTitle);
-  lv_obj_t* control_message = create_label(
+  lv_obj_t* control_message = create_label(captions_,
       controls, context_.locale, generated::TextId::wifi_ap_message_control,
       theme, hmi::ui::TextRole::kMuted);
   if (control_title == nullptr || control_message == nullptr) {
     return false;
   }
   hmi::ui::configure_multiline(control_message, LV_PCT(100), LV_SIZE_CONTENT, 5);
-  lv_obj_t* grid = lv_obj_create(controls);
-  if (grid == nullptr) {
-    return false;
-  }
-  theme.apply_transparent(grid);
-  lv_obj_set_width(grid, LV_PCT(100));
-  lv_obj_set_flex_grow(grid, 1);
-  lv_obj_clear_flag(grid, LV_OBJ_FLAG_SCROLLABLE);
-  lv_obj_set_style_pad_all(grid, 0, 0);
-  lv_obj_set_style_pad_row(grid, 10, 0);
-  lv_obj_set_style_pad_column(grid, 10, 0);
-  lv_obj_set_flex_flow(grid, LV_FLEX_FLOW_ROW_WRAP);
+  PanelLayout switch_layout{LV_PCT(100), 0, 0, 10, LV_FLEX_FLOW_ROW_WRAP};
+  switch_layout.grow = 1;
+  auto* grid = create_panel(controls, theme, PanelRole::plain, switch_layout);
+  if (!grid) return false;
 
   constexpr generated::TextId kSwitchText[] = {
       generated::TextId::wifi_ap_switch_one,
@@ -419,23 +351,15 @@ bool WifiApWebPage::build_active(const VisualState state) noexcept {
   };
   for (std::size_t index = 0U;
        index < wifi_ap_web::kSwitchCount; ++index) {
-    lv_obj_t* card = lv_obj_create(grid);
-    if (card == nullptr) {
-      return false;
-    }
-    theme.apply_card(card);
-    lv_obj_set_size(card, LV_PCT(48), 132);
-    lv_obj_clear_flag(card, LV_OBJ_FLAG_SCROLLABLE);
+    auto* card = create_panel(grid, theme, PanelRole::card,
+        {LV_PCT(48), 132, 18, 0, LV_FLEX_FLOW_COLUMN, LV_FLEX_ALIGN_SPACE_BETWEEN});
+    if (!card) return false;
     lv_obj_add_flag(card, LV_OBJ_FLAG_CLICKABLE);
-    lv_obj_set_style_pad_all(card, 18, 0);
-    lv_obj_set_flex_flow(card, LV_FLEX_FLOW_COLUMN);
-    lv_obj_set_flex_align(card, LV_FLEX_ALIGN_SPACE_BETWEEN,
-                          LV_FLEX_ALIGN_START, LV_FLEX_ALIGN_START);
     lv_obj_add_event_cb(card, &WifiApWebPage::handle_switch,
                         LV_EVENT_CLICKED, this);
-    lv_obj_t* name = create_label(card, context_.locale, kSwitchText[index],
+    lv_obj_t* name = create_label(captions_, card, context_.locale, kSwitchText[index],
                                   theme, hmi::ui::TextRole::kTitle);
-    switch_value_labels_[index] = create_label(
+    switch_value_labels_[index] = create_label(captions_,
         card, context_.locale, generated::TextId::wifi_ap_switch_off, theme,
         hmi::ui::TextRole::kMuted);
     if (name == nullptr || switch_value_labels_[index] == nullptr) {
@@ -444,23 +368,14 @@ bool WifiApWebPage::build_active(const VisualState state) noexcept {
     switch_cards_[index] = card;
   }
 
-  lv_obj_t* actions = lv_obj_create(controls);
-  if (actions == nullptr) {
-    return false;
-  }
-  theme.apply_transparent(actions);
-  lv_obj_set_size(actions, LV_PCT(100), 56);
-  lv_obj_clear_flag(actions, LV_OBJ_FLAG_SCROLLABLE);
-  lv_obj_set_style_pad_all(actions, 0, 0);
-  lv_obj_set_style_pad_column(actions, 10, 0);
-  lv_obj_set_flex_flow(actions, LV_FLEX_FLOW_ROW);
-  lv_obj_set_flex_align(actions, LV_FLEX_ALIGN_END, LV_FLEX_ALIGN_CENTER,
-                        LV_FLEX_ALIGN_CENTER);
+  auto* actions = create_panel(controls, theme, PanelRole::plain,
+      {LV_PCT(100), 56, 0, 10, LV_FLEX_FLOW_ROW, LV_FLEX_ALIGN_END, LV_FLEX_ALIGN_CENTER});
+  if (!actions) return false;
   if (state != VisualState::waiting_wifi || show_wifi_qr_) {
     const generated::TextId secondary_id =
         show_wifi_qr_ ? generated::TextId::wifi_ap_action_show_web
                       : generated::TextId::wifi_ap_action_show_wifi;
-    lv_obj_t* secondary = create_button(
+    lv_obj_t* secondary = create_button(captions_,
         actions, context_.locale, secondary_id, theme,
         hmi::ui::ButtonVariant::kSecondary,
         &WifiApWebPage::handle_secondary, this);
@@ -469,20 +384,19 @@ bool WifiApWebPage::build_active(const VisualState state) noexcept {
     }
     lv_obj_set_size(secondary, 210, 52);
   }
-  lv_obj_t* stop = create_button(
+  lv_obj_t* stop = create_button(captions_,
       actions, context_.locale, generated::TextId::wifi_ap_action_stop, theme,
       hmi::ui::ButtonVariant::kSecondary, &WifiApWebPage::handle_stop, this);
   if (stop == nullptr) {
     return false;
   }
   lv_obj_set_size(stop, 150, 52);
-  lv_obj_set_style_border_color(stop, lv_palette_main(LV_PALETTE_RED), 0);
-  lv_obj_set_style_border_width(stop, 2, 0);
-  update_switches();
+  theme.apply_error_outline(stop);
+  update_switches(true);
   return true;
 }
 
-void WifiApWebPage::update_switches() noexcept {
+void WifiApWebPage::update_switches(bool refresh_style) noexcept {
   if (controller_ == nullptr || context_.theme == nullptr) {
     return;
   }
@@ -498,10 +412,9 @@ void WifiApWebPage::update_switches() noexcept {
                                            ? generated::TextId::wifi_ap_switch_on
                                            : generated::TextId::wifi_ap_switch_off;
     const char* caption = generated::text(context_.locale, value_id).data();
-    if (lv_label_get_text(switch_value_labels_[index]) == caption) {
-      continue;
-    }
-    suite_text::label(switch_value_labels_[index], context_.locale, value_id);
+    const bool changed = std::strcmp(lv_label_get_text(switch_value_labels_[index]), caption) != 0;
+    if (!changed && !refresh_style) continue;
+    if (changed) suite_text::label(switch_value_labels_[index], context_.locale, value_id);
     lv_obj_set_style_border_width(switch_cards_[index], on ? 4 : 1, 0);
     lv_obj_set_style_border_color(switch_cards_[index],
                                   context_.theme->accent_color(), 0);
@@ -599,16 +512,17 @@ void WifiApWebPage::handle_switch(lv_event_t* event) {
 
 void WifiApWebPage::set_locale(hmi::i18n::Locale locale) {
   context_.locale = locale;
-  theme_changed();
+  captions_.refresh(locale);
+  update_switches(true);
+  using generated::TextId;
+  confirmation_.set_text(suite_text::resolve(locale, TextId::wifi_ap_dialog_stop_title),
+                         suite_text::resolve(locale, TextId::wifi_ap_dialog_stop_body),
+                         suite_text::resolve(locale, TextId::wifi_ap_action_cancel),
+                         suite_text::resolve(locale, TextId::wifi_ap_action_confirm_stop));
 }
 
 void WifiApWebPage::theme_changed() {
-  const bool reopen = static_cast<bool>(confirmation_);
-  close_confirmation();
-  rebuild_body();
-  if (reopen) {
-    show_stop_confirmation(leave_on_confirm_);
-  }
+  update_switches(true);
 }
 
 void WifiApWebPage::handle_confirm_cancel(lv_event_t* event) {
@@ -651,6 +565,7 @@ void WifiApWebPage::handle_timer(lv_timer_t* timer) noexcept {
 }
 
 void WifiApWebPage::destroy() noexcept {
+  captions_.clear();
   if (timer_ != nullptr) {
     lv_timer_del(timer_);
   }

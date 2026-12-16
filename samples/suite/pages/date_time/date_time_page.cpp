@@ -3,8 +3,7 @@
 #include <array>
 
 #include "hmi/connectivity/wifi_sta_registration.hpp"
-#include "generated/fixed_fonts.hpp"
-#include "generated/text_catalog.hpp"
+#include "i18n/catalog.hpp"
 
 namespace hmi::samples::suite {
 namespace {
@@ -62,8 +61,8 @@ static_assert(kCaptionIds.size() == static_cast<std::size_t>(DateTimeText::count
 hmi::ui::DateTimeCaption date_time_caption(hmi::i18n::Locale locale,
                                            DateTimeText id) noexcept {
   const auto text_id = kCaptionIds[static_cast<std::size_t>(id)];
-  return {generated::text(locale, text_id).data(),
-          generated::fixed_font(generated::typography(text_id))};
+  const auto caption = suite_text::resolve(locale, text_id);
+  return {caption.text, caption.font};
 }
 
 DateTimeNetworkWait date_time_network_wait(const void* context) noexcept {

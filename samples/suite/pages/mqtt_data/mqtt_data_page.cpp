@@ -9,7 +9,8 @@
 #include "generated/text_catalog.hpp"
 #include "generated/user_font_manifest.hpp"
 #include "hmi/i18n/format.hpp"
-#include "hmi/ui/components.hpp"
+#include "hmi/ui/layout.hpp"
+#include "i18n/catalog.hpp"
 #include "pages/mqtt_data/mqtt_data_settings.hpp"
 #include "pages/mqtt_data/mqtt_data_view.hpp"
 
@@ -17,6 +18,7 @@ namespace hmi::samples::suite {
 namespace {
 
 using TextId = generated::TextId;
+using namespace hmi::ui;
 
 constexpr std::uint32_t kRefreshPeriodMs = 250U;
 // ASCII 공통 block을 고르는 대표 문자다. JSON의 중괄호도 같은 block에 있다.
@@ -26,23 +28,6 @@ constexpr lv_coord_t kSummaryWidth = 380;
 constexpr std::uint32_t kFirstEntryChild = 1U;
 // 맨 아래에서 이 거리 안에 있으면 사용자가 최신 항목을 보고 있다고 판단한다.
 constexpr lv_coord_t kFollowThreshold = 8;
-
-void apply_fixed_font(lv_obj_t* label, const TextId id) noexcept {
-  if (label != nullptr) {
-    lv_obj_set_style_text_font(
-        label, generated::fixed_font(generated::typography(id)), 0);
-  }
-}
-
-void configure_container(lv_obj_t* object, hmi::ui::UiTheme& theme,
-                         const bool card) noexcept {
-  if (card) {
-    theme.apply_card(object);
-  } else {
-    theme.apply_transparent(object);
-  }
-  lv_obj_clear_flag(object, LV_OBJ_FLAG_SCROLLABLE);
-}
 
 // 고정 font에 없는 문자를 피하려고 숫자만 쓰는 값은 control role font로 대신 그린다.
 const lv_font_t* fallback_data_font() noexcept {
@@ -71,16 +56,11 @@ bool MqttDataPage::mount(lv_obj_t* parent, const PageContext& context) {
   load_data_font();
   request_subscription();
 
-  root_ = lv_obj_create(parent);
-  if (root_ == nullptr) {
+  root_ = create_panel(parent, *context_.theme, PanelRole::plain, {LV_PCT(100), LV_PCT(100), 0, 6});
+  if (!root_) {
     destroy();
     return false;
   }
-  configure_container(root_, *context_.theme, false);
-  lv_obj_set_size(root_, LV_PCT(100), LV_PCT(100));
-  lv_obj_set_style_pad_all(root_, 0, 0);
-  lv_obj_set_style_pad_row(root_, 6, 0);
-  lv_obj_set_flex_flow(root_, LV_FLEX_FLOW_COLUMN);
   if (!create_body(root_) || !create_footer(root_)) {
     destroy();
     return false;
@@ -121,69 +101,34 @@ void MqttDataPage::request_subscription() noexcept {
 
 lv_obj_t* MqttDataPage::create_text(lv_obj_t* parent, const TextId id,
                                     const hmi::ui::TextRole role) noexcept {
-  lv_obj_t* label = hmi::ui::create_label(
-      parent, generated::text(context_.locale, id).data(), *context_.theme, role);
-  apply_fixed_font(label, id);
-  return label;
+  auto* label = hmi::ui::create_label(parent, *context_.theme, suite_text::resolve(context_.locale, id), role);
+  if (captions_.add(label, id)) return label;
+  if (label) lv_obj_del(label);
+  return nullptr;
 }
 
 lv_obj_t* MqttDataPage::create_group(lv_obj_t* parent, const TextId title) noexcept {
-  lv_obj_t* group = lv_obj_create(parent);
-  if (group == nullptr) {
-    return nullptr;
-  }
-  // 제목과 값만 한 구획에 담아 상태 항목의 경계를 분명하게 보인다.
-  context_.theme->apply_surface(group);
-  lv_obj_set_size(group, LV_PCT(100), LV_SIZE_CONTENT);
-  lv_obj_clear_flag(group, LV_OBJ_FLAG_SCROLLABLE);
-  lv_obj_set_style_radius(group, 10, 0);
-  lv_obj_set_style_pad_all(group, 8, 0);
-  lv_obj_set_style_pad_row(group, 3, 0);
-  lv_obj_set_flex_flow(group, LV_FLEX_FLOW_COLUMN);
-  if (create_text(group, title, hmi::ui::TextRole::kMuted) == nullptr) {
-    return nullptr;
-  }
-  lv_obj_t* value = create_text(group, TextId::mqtt_data_last_none,
-                                hmi::ui::TextRole::kBody);
-  if (value != nullptr) {
-    lv_obj_set_width(value, LV_PCT(100));
-    lv_label_set_long_mode(value, LV_LABEL_LONG_WRAP);
-  }
-  return value;
+  auto* value = create_readout(parent, *context_.theme, suite_text::resolve(context_.locale, title),
+                               suite_text::resolve(context_.locale, TextId::mqtt_data_last_none));
+  if (!value) return nullptr;
+  auto* group = lv_obj_get_parent(value);
+  if (captions_.add(lv_obj_get_child(group, 0), title)) return value;
+  lv_obj_del(group);
+  return nullptr;
 }
 
 bool MqttDataPage::create_body(lv_obj_t* parent) noexcept {
   auto& theme = *context_.theme;
-  lv_obj_t* body = lv_obj_create(parent);
-  if (body == nullptr) {
-    return false;
-  }
-  configure_container(body, theme, false);
-  lv_obj_set_width(body, LV_PCT(100));
-  lv_obj_set_flex_grow(body, 1);
-  lv_obj_set_style_pad_all(body, 0, 0);
-  lv_obj_set_style_pad_column(body, 12, 0);
-  lv_obj_set_flex_flow(body, LV_FLEX_FLOW_ROW);
-
-  lv_obj_t* summary = lv_obj_create(body);
-  lv_obj_t* payload_card = lv_obj_create(body);
-  if (summary == nullptr || payload_card == nullptr) {
-    return false;
-  }
-  configure_container(summary, theme, true);
-  configure_container(payload_card, theme, true);
-  lv_obj_set_size(summary, kSummaryWidth, LV_PCT(100));
-  lv_obj_set_style_pad_all(summary, 10, 0);
-  lv_obj_set_style_pad_row(summary, 8, 0);
-  lv_obj_set_flex_flow(summary, LV_FLEX_FLOW_COLUMN);
-  // 오류 문구가 길어져도 상태 항목이 잘리지 않도록 세로 scroll을 허용한다.
-  lv_obj_add_flag(summary, LV_OBJ_FLAG_SCROLLABLE);
-  lv_obj_set_scroll_dir(summary, LV_DIR_VER);
-  lv_obj_set_size(payload_card, 0, LV_PCT(100));
-  lv_obj_set_flex_grow(payload_card, 1);
-  lv_obj_set_style_pad_all(payload_card, 16, 0);
-  lv_obj_set_style_pad_row(payload_card, 10, 0);
-  lv_obj_set_flex_flow(payload_card, LV_FLEX_FLOW_COLUMN);
+  PanelLayout body_layout{LV_PCT(100), 0, 0, 12, LV_FLEX_FLOW_ROW};
+  body_layout.grow = 1;
+  auto* body = create_panel(parent, theme, PanelRole::plain, body_layout);
+  PanelLayout summary_layout{kSummaryWidth, LV_PCT(100), 10, 8};
+  summary_layout.scroll = true;
+  auto* summary = create_panel(body, theme, PanelRole::card, summary_layout);
+  PanelLayout payload_layout{0, LV_PCT(100), 16, 10};
+  payload_layout.grow = 1;
+  auto* payload_card = create_panel(body, theme, PanelRole::card, payload_layout);
+  if (!summary || !payload_card) return false;
 
   status_label_ = create_group(summary, TextId::mqtt_data_status_title);
   if (status_label_ == nullptr) {
@@ -191,7 +136,7 @@ bool MqttDataPage::create_body(lv_obj_t* parent) noexcept {
   }
   error_label_ = create_text(lv_obj_get_parent(status_label_),
                              TextId::mqtt_data_error_connection_lost,
-                             hmi::ui::TextRole::kMuted);
+                             hmi::ui::TextRole::kError);
   broker_label_ = create_group(summary, TextId::mqtt_data_broker_title);
   topic_label_ = create_group(summary, TextId::mqtt_data_topic_title);
   count_label_ = create_group(summary, TextId::mqtt_data_count_title);
@@ -202,51 +147,31 @@ bool MqttDataPage::create_body(lv_obj_t* parent) noexcept {
       last_label_ == nullptr || publish_topic_label_ == nullptr) {
     return false;
   }
-  lv_obj_set_width(error_label_, LV_PCT(100));
-  lv_label_set_long_mode(error_label_, LV_LABEL_LONG_WRAP);
-
-  auto* broker_button = hmi::ui::create_button(lv_obj_get_parent(broker_label_),
-      generated::text(context_.locale, TextId::mqtt_data_broker_settings).data(),
-      theme, hmi::ui::ButtonVariant::kSecondary, &MqttDataPage::handle_event, this);
-  if (broker_button == nullptr) return false;
-  apply_fixed_font(lv_obj_get_child(broker_button, 0), TextId::mqtt_data_broker_settings);
+  configure_multiline(error_label_, LV_PCT(100), LV_SIZE_CONTENT, 5);
+  const auto broker_action = create_action(lv_obj_get_parent(broker_label_), theme,
+      suite_text::resolve(context_.locale, TextId::mqtt_data_broker_settings),
+      ButtonVariant::kSecondary, &MqttDataPage::handle_event, this, LV_SIZE_CONTENT,
+      kTouchTarget, LV_EVENT_SHORT_CLICKED);
+  if (!broker_action || !captions_.add(broker_action.caption, TextId::mqtt_data_broker_settings)) return false;
 
   if (create_text(payload_card, TextId::mqtt_data_payload_title,
                   hmi::ui::TextRole::kTitle) == nullptr) {
     return false;
   }
-  lv_obj_t* history_hint = create_text(payload_card, TextId::mqtt_data_payload_history,
+  history_hint_ = create_text(payload_card, TextId::mqtt_data_payload_history,
                                        hmi::ui::TextRole::kMuted);
-  if (history_hint == nullptr) {
+  if (history_hint_ == nullptr) {
     return false;
   }
-  const hmi::i18n::FormatArgument capacity = hmi::i18n::FormatArgument::number(
-      "count", static_cast<std::uint32_t>(kDisplayedEntries));
-  std::array<char, 128U> hint{};
-  if (hmi::i18n::format_to(
-          generated::text(context_.locale, TextId::mqtt_data_payload_history),
-          &capacity, 1U, hint.data(), hint.size())
-          .status == hmi::i18n::FormatStatus::ok) {
-    lv_label_set_text(history_hint, hint.data());
-  }
-  lv_obj_set_width(history_hint, LV_PCT(100));
-  lv_label_set_long_mode(history_hint, LV_LABEL_LONG_WRAP);
+  suite_text::format_label(history_hint_, context_.locale, TextId::mqtt_data_payload_history,
+      hmi::i18n::FormatArgument::number("count", static_cast<std::uint32_t>(kDisplayedEntries)));
+  configure_multiline(history_hint_, LV_PCT(100), LV_SIZE_CONTENT, 5);
 
-  payload_list_ = lv_obj_create(payload_card);
-  if (payload_list_ == nullptr) {
-    return false;
-  }
-  theme.apply_surface(payload_list_);
-  lv_obj_set_width(payload_list_, LV_PCT(100));
-  lv_obj_set_flex_grow(payload_list_, 1);
-  lv_obj_set_style_radius(payload_list_, 10, 0);
-  lv_obj_set_style_pad_all(payload_list_, 12, 0);
-  lv_obj_set_style_pad_row(payload_list_, 8, 0);
-  lv_obj_set_flex_flow(payload_list_, LV_FLEX_FLOW_COLUMN);
-  // 기록이 영역보다 길어지면 목록 안에서만 세로 scroll한다.
-  lv_obj_add_flag(payload_list_, LV_OBJ_FLAG_SCROLLABLE);
-  lv_obj_set_scroll_dir(payload_list_, LV_DIR_VER);
-  lv_obj_set_scrollbar_mode(payload_list_, LV_SCROLLBAR_MODE_AUTO);
+  PanelLayout messages_layout{LV_PCT(100), 0, 12, 8};
+  messages_layout.grow = 1;
+  messages_layout.scroll = true;
+  payload_list_ = create_panel(payload_card, theme, PanelRole::surface, messages_layout);
+  if (!payload_list_) return false;
   empty_label_ = create_text(payload_list_, TextId::mqtt_data_payload_empty,
                              hmi::ui::TextRole::kBody);
   payload_note_ = create_text(payload_card, TextId::mqtt_data_payload_truncated,
@@ -254,26 +179,18 @@ bool MqttDataPage::create_body(lv_obj_t* parent) noexcept {
   if (empty_label_ == nullptr || payload_note_ == nullptr) {
     return false;
   }
-  lv_obj_set_width(empty_label_, LV_PCT(100));
-  lv_label_set_long_mode(empty_label_, LV_LABEL_LONG_WRAP);
-  lv_obj_set_width(payload_note_, LV_PCT(100));
-  lv_label_set_long_mode(payload_note_, LV_LABEL_LONG_WRAP);
+  configure_multiline(empty_label_, LV_PCT(100), LV_SIZE_CONTENT, 5);
+  configure_multiline(payload_note_, LV_PCT(100), LV_SIZE_CONTENT, 5);
 
   {
-    publish_actions_ = lv_obj_create(payload_card);
+    publish_actions_ = create_panel(payload_card, theme, PanelRole::plain,
+        {LV_PCT(100), LV_SIZE_CONTENT, 0, 12, LV_FLEX_FLOW_ROW, LV_FLEX_ALIGN_START, LV_FLEX_ALIGN_CENTER});
     auto* actions = publish_actions_;
-    if (actions == nullptr) return false;
-    configure_container(actions, theme, false);
-    lv_obj_set_size(actions, LV_PCT(100), LV_SIZE_CONTENT);
-    lv_obj_set_style_pad_all(actions, 0, 0);
-    lv_obj_set_style_pad_column(actions, 12, 0);
-    lv_obj_set_flex_flow(actions, LV_FLEX_FLOW_ROW);
-    lv_obj_set_flex_align(actions, LV_FLEX_ALIGN_START, LV_FLEX_ALIGN_CENTER, LV_FLEX_ALIGN_CENTER);
-    publish_button_ = hmi::ui::create_button(actions,
-        generated::text(context_.locale, TextId::mqtt_data_publish_send).data(),
-        theme, hmi::ui::ButtonVariant::kPrimary, &MqttDataPage::handle_event, this);
-    if (publish_button_ == nullptr) return false;
-    apply_fixed_font(lv_obj_get_child(publish_button_, 0), TextId::mqtt_data_publish_send);
+    publish_button_ = create_action(actions, theme,
+        suite_text::resolve(context_.locale, TextId::mqtt_data_publish_send),
+        ButtonVariant::kPrimary, &MqttDataPage::handle_event, this, LV_SIZE_CONTENT,
+        kTouchTarget, LV_EVENT_SHORT_CLICKED).button;
+    if (!publish_button_ || !captions_.add(lv_obj_get_child(publish_button_, 0), TextId::mqtt_data_publish_send)) return false;
     publish_status_ = create_text(actions, TextId::mqtt_data_publish_queued, hmi::ui::TextRole::kMuted);
     if (publish_status_ == nullptr) return false;
     lv_obj_set_flex_grow(publish_status_, 1);
@@ -308,8 +225,7 @@ bool MqttDataPage::create_footer(lv_obj_t* parent) noexcept {
   if (footer == nullptr) {
     return false;
   }
-  lv_obj_set_width(footer, LV_PCT(100));
-  lv_label_set_long_mode(footer, LV_LABEL_LONG_WRAP);
+  configure_multiline(footer, LV_PCT(100), LV_SIZE_CONTENT, 5);
   return true;
 }
 
@@ -317,8 +233,7 @@ void MqttDataPage::set_catalog_text(lv_obj_t* label, const TextId id) noexcept {
   if (label == nullptr) {
     return;
   }
-  lv_label_set_text(label, generated::text(context_.locale, id).data());
-  apply_fixed_font(label, id);
+  suite_text::label(label, context_.locale, id);
 }
 
 void MqttDataPage::set_data_text(lv_obj_t* label, const char* text) noexcept {
@@ -377,17 +292,11 @@ void MqttDataPage::refresh_status(
       generated::text(context_.locale, mqtt_data::error_text(snapshot.last_error));
   const hmi::i18n::FormatArgument argument =
       hmi::i18n::FormatArgument::text("reason", reason);
-  std::array<char, 160U> buffer{};
-  if (hmi::i18n::format_to(
-          generated::text(context_.locale, TextId::mqtt_data_error_recent),
-          &argument, 1U, buffer.data(), buffer.size())
-          .status != hmi::i18n::FormatStatus::ok) {
+  if (suite_text::format_label<160>(error_label_, context_.locale, TextId::mqtt_data_error_recent, argument)) {
+    lv_obj_clear_flag(error_label_, LV_OBJ_FLAG_HIDDEN);
+  } else {
     lv_obj_add_flag(error_label_, LV_OBJ_FLAG_HIDDEN);
-    return;
   }
-  lv_label_set_text(error_label_, buffer.data());
-  apply_fixed_font(error_label_, TextId::mqtt_data_error_recent);
-  lv_obj_clear_flag(error_label_, LV_OBJ_FLAG_HIDDEN);
 }
 
 void MqttDataPage::refresh_data(
@@ -418,13 +327,8 @@ void MqttDataPage::refresh_note(
     const std::array<hmi::i18n::FormatArgument, 2U> arguments = {
         hmi::i18n::FormatArgument::number("shown", snapshot.payload_bytes),
         hmi::i18n::FormatArgument::number("total", snapshot.payload_total_bytes)};
-    std::array<char, 96U> buffer{};
-    if (hmi::i18n::format_to(
-            generated::text(context_.locale, TextId::mqtt_data_payload_truncated),
-            arguments.data(), arguments.size(), buffer.data(), buffer.size())
-            .status == hmi::i18n::FormatStatus::ok) {
-      lv_label_set_text(payload_note_, buffer.data());
-      apply_fixed_font(payload_note_, TextId::mqtt_data_payload_truncated);
+    if (suite_text::format_label(payload_note_, context_.locale, TextId::mqtt_data_payload_truncated,
+                                  arguments.data(), arguments.size())) {
       lv_obj_clear_flag(payload_note_, LV_OBJ_FLAG_HIDDEN);
       return;
     }
@@ -445,14 +349,7 @@ void MqttDataPage::refresh_last(
   }
   const hmi::i18n::FormatArgument argument = hmi::i18n::FormatArgument::number(
       "seconds", snapshot.last_message_elapsed_ms / 1000U);
-  std::array<char, 48U> buffer{};
-  if (hmi::i18n::format_to(
-          generated::text(context_.locale, TextId::mqtt_data_last_seconds),
-          &argument, 1U, buffer.data(), buffer.size())
-          .status == hmi::i18n::FormatStatus::ok) {
-    lv_label_set_text(last_label_, buffer.data());
-    apply_fixed_font(last_label_, TextId::mqtt_data_last_seconds);
-  }
+  suite_text::format_label<48>(last_label_, context_.locale, TextId::mqtt_data_last_seconds, argument);
 }
 
 void MqttDataPage::sync_history(bool follow) noexcept {
@@ -606,9 +503,10 @@ void MqttDataPage::publish_sample() noexcept {
   const auto result = context_.mqtt_monitor->publish(config_.publish_topic,
       reinterpret_cast<const std::uint8_t*>(data.data()), static_cast<std::size_t>(size));
   using hmi::mqtt::MqttPublishResult;
-  set_catalog_text(publish_status_, result == MqttPublishResult::queued
+  publish_status_id_ = result == MqttPublishResult::queued
       ? TextId::mqtt_data_publish_queued : result == MqttPublishResult::queue_full
-      ? TextId::mqtt_data_publish_full : TextId::mqtt_data_publish_failed);
+      ? TextId::mqtt_data_publish_full : TextId::mqtt_data_publish_failed;
+  set_catalog_text(publish_status_, publish_status_id_);
   lv_obj_clear_flag(publish_status_, LV_OBJ_FLAG_HIDDEN);
 }
 
@@ -617,20 +515,22 @@ void MqttDataPage::set_locale(hmi::i18n::Locale locale) {
   lv_obj_update_layout(payload_list_);
   const bool follow = lv_obj_get_scroll_bottom(payload_list_) <= kFollowThreshold;
   const auto offset = lv_obj_get_scroll_y(payload_list_);
-  lv_obj_t* parent = lv_obj_get_parent(root_);
-  auto context = context_;
-  context.locale = locale;
-  destroy();
-  if (mount(parent, context) && !follow) {
-    lv_obj_update_layout(payload_list_);
-    lv_obj_scroll_to_y(payload_list_, offset, LV_ANIM_OFF);
-  }
+  context_.locale = locale;
+  captions_.refresh(locale);
+  broker_captions_.refresh(locale);
+  suite_text::format_label(history_hint_, locale, TextId::mqtt_data_payload_history,
+      hmi::i18n::FormatArgument::number("count", static_cast<std::uint32_t>(kDisplayedEntries)));
+  set_catalog_text(publish_status_, publish_status_id_);
+  if (broker_feedback_id_ != TextId::count) show_broker_feedback(broker_feedback_id_);
+  if (broker_settings_) (void)render_broker_keyboard();
+  refresh(true);
+  lv_obj_update_layout(payload_list_);
+  const auto target = follow ? lv_obj_get_scroll_y(payload_list_) + lv_obj_get_scroll_bottom(payload_list_)
+                             : offset;
+  lv_obj_scroll_to_y(payload_list_, target, LV_ANIM_OFF);
 }
 
 void MqttDataPage::theme_changed() {
-  if (broker_progress_.spinner) {
-    lv_obj_set_style_arc_color(broker_progress_.spinner, context_.theme->accent_color(), LV_PART_INDICATOR);
-  }
   for (std::size_t index = 0; index < entry_count_; ++index) {
     lv_obj_t* label = lv_obj_get_child(payload_list_, kFirstEntryChild + index);
     if (label != nullptr) lv_obj_set_style_border_color(label, lv_obj_get_style_text_color(label, 0), 0);
@@ -657,6 +557,8 @@ lv_font_t* MqttDataPage::load_font(void*, const char* relative_path,
 void MqttDataPage::free_font(void*, lv_font_t* font) noexcept { lv_font_free(font); }
 
 void MqttDataPage::destroy() noexcept {
+  captions_.clear();
+  broker_captions_.clear();
   if (timer_ != nullptr) {
     lv_timer_del(timer_);
     timer_ = nullptr;
@@ -683,6 +585,9 @@ void MqttDataPage::destroy() noexcept {
   active_broker_field_ = nullptr;
   publish_button_ = nullptr;
   publish_status_ = nullptr;
+  history_hint_ = nullptr;
+  publish_status_id_ = TextId::mqtt_data_publish_queued;
+  broker_feedback_id_ = TextId::count;
   publish_topic_label_ = nullptr;
   publish_actions_ = nullptr;
   status_label_ = nullptr;

@@ -1,9 +1,36 @@
 #include "dashboard_page.hpp"
 
+#include <string_view>
+
 #include "i18n/catalog.hpp"
 #include "hmi/ui/components.hpp"
+#include "hmi/ui/layout.hpp"
 
 namespace hmi::samples::suite {
+namespace {
+
+using generated::TextId;
+constexpr TextId kSectionTitles[] = {TextId::dashboard_section_demos, TextId::dashboard_section_settings};
+constexpr const char *kSectionIcons[] = {LV_SYMBOL_PLAY, LV_SYMBOL_SETTINGS};
+
+const char *page_icon(std::string_view id) noexcept {
+  constexpr struct {
+    std::string_view id;
+    const char *symbol;
+  } icons[] = {
+      {"basic", LV_SYMBOL_PLUS}, {"ui-basics", LV_SYMBOL_LIST}, {"text-input", LV_SYMBOL_KEYBOARD},
+      {"mqtt-data", LV_SYMBOL_UPLOAD}, {"wav-sounds", LV_SYMBOL_AUDIO}, {"camera-gallery", LV_SYMBOL_IMAGE},
+      {"wifi", LV_SYMBOL_WIFI}, {"wifi-ap-web", LV_SYMBOL_WIFI}, {"display-audio", LV_SYMBOL_VIDEO},
+      {"power-saving", LV_SYMBOL_POWER}, {"sd-storage", LV_SYMBOL_SD_CARD},
+      {"date-time", LV_SYMBOL_BELL}, {"interfaces-info", LV_SYMBOL_USB},
+  };
+  for (const auto &icon : icons) {
+    if (id == icon.id) return icon.symbol;
+  }
+  return LV_SYMBOL_FILE;
+}
+
+}  // namespace
 
 DashboardPage::~DashboardPage() { unmount(); }
 
@@ -11,6 +38,7 @@ void DashboardPage::unmount() {
   if (root_) {
     lv_obj_del(root_);
     root_ = nullptr;
+    sections_ = {};
   }
 }
 
@@ -27,66 +55,54 @@ bool DashboardPage::mount(lv_obj_t *parent, hmi::i18n::Locale locale,
 
   select_ = select;
   context_ = context;
-  root_ = lv_obj_create(parent);
-  lv_obj_remove_style_all(root_);
-  theme.apply_surface(root_);
-  lv_obj_set_width(root_, lv_pct(100));
-  lv_obj_set_flex_grow(root_, 1);
-  lv_obj_set_style_pad_all(root_, 20, 0);
-  lv_obj_set_style_pad_row(root_, 16, 0);
-  lv_obj_set_style_pad_column(root_, 16, 0);
-  lv_obj_set_scroll_dir(root_, LV_DIR_VER);
-  lv_obj_set_scrollbar_mode(root_, LV_SCROLLBAR_MODE_AUTO);
-  // 7인치 Dashboard의 3열 카드 흐름을 유지한다. LVGL Flex의 행 줄바꿈 예제를 참고했다.
-  // https://github.com/lvgl/lvgl/blob/v8.4.0/examples/layouts/flex/lv_example_flex_2.c
-  lv_obj_set_flex_flow(root_, LV_FLEX_FLOW_ROW_WRAP);
-  lv_obj_set_flex_align(root_, LV_FLEX_ALIGN_START, LV_FLEX_ALIGN_START, LV_FLEX_ALIGN_START);
+  using namespace hmi::ui;
+  PanelLayout viewport{lv_pct(100), 0, 0, 18, LV_FLEX_FLOW_ROW};
+  viewport.grow = 1;
+  viewport.scroll = true;
+  root_ = create_panel(parent, theme, PanelRole::plain, viewport);
+  if (!root_) return false;
   scroll_reuse_.attach(root_);
 
+  PanelLayout column_layout{0, LV_SIZE_CONTENT, 0, 5};
+  column_layout.grow = 1;
+  for (std::size_t index = 0; index < sections_.size(); ++index) {
+    auto &section = sections_[index];
+    section.column = create_panel(root_, theme, PanelRole::plain, column_layout);
+    section.heading = create_section_heading(section.column, theme, kSectionIcons[index]);
+    if (!section.heading) {
+      unmount();
+      return false;
+    }
+  }
+
   for (std::size_t index = 0; index < count; ++index) {
-    const PageDescriptor &page = pages[index];
-    auto *card = lv_btn_create(root_);
-    lv_obj_remove_style_all(card);
-    theme.apply_card(card);
-    lv_obj_set_size(card, lv_pct(32), LV_SIZE_CONTENT);
-    lv_obj_set_style_min_height(card, 172, 0);
-    lv_obj_set_flex_flow(card, LV_FLEX_FLOW_COLUMN);
-    lv_obj_set_style_pad_all(card, 20, 0);
-    lv_obj_set_style_pad_row(card, 12, 0);
-    lv_obj_add_flag(card, LV_OBJ_FLAG_SCROLL_ON_FOCUS);
-    // 디스크립터는 생성된 정적 배열에 있고 위젯 수명 동안 읽기만 한다.
-    lv_obj_set_user_data(card, const_cast<PageDescriptor *>(&page));
-    lv_obj_add_event_cb(card, on_select, LV_EVENT_CLICKED, this);
-
-    auto *title = lv_label_create(card);
-    theme.apply_label(title, hmi::ui::TextRole::kTitle);
-    hmi::ui::configure_multiline(title, lv_pct(100), LV_SIZE_CONTENT, 5);
-
-    auto *description = lv_label_create(card);
-    theme.apply_label(description, hmi::ui::TextRole::kMuted);
-    hmi::ui::configure_multiline(description, lv_pct(100), LV_SIZE_CONTENT, 5);
-    lv_obj_set_style_min_height(description, 50, 0);
-
-    auto *arrow = lv_label_create(card);
-    theme.apply_label(arrow, hmi::ui::TextRole::kAccent);
-    lv_obj_set_style_text_font(arrow, &lv_font_montserrat_24, 0);
-    lv_label_set_text_static(arrow, LV_SYMBOL_RIGHT);
-    lv_obj_set_width(arrow, lv_pct(100));
-    lv_obj_set_style_text_align(arrow, LV_TEXT_ALIGN_RIGHT, 0);
+    const auto &page = pages[index];
+    auto *column = sections_[page.section == PageSection::kSettings ? 1 : 0].column;
+    auto *row = create_navigation_row(column, theme, page_icon(page.id), on_select, this);
+    if (!row) {
+      unmount();
+      return false;
+    }
+    // 생성된 디스크립터 배열은 탐색 행보다 오래 유지된다.
+    lv_obj_set_user_data(row, const_cast<PageDescriptor *>(&page));
   }
   set_locale(locale);
   return true;
 }
 
 void DashboardPage::set_locale(hmi::i18n::Locale locale) {
-  const auto count = lv_obj_get_child_cnt(root_);
-  for (std::uint32_t index = 0; index < count; ++index) {
-    auto *card = lv_obj_get_child(root_, index);
-    const auto &page = *static_cast<const PageDescriptor *>(lv_obj_get_user_data(card));
-    suite_text::label(lv_obj_get_child(card, 0), locale,
-                      generated::text_id(page.dashboard_title_key));
-    suite_text::label(lv_obj_get_child(card, 1), locale,
-                      generated::text_id(page.description_key));
+  if (!root_) return;
+  for (std::size_t index = 0; index < sections_.size(); ++index) {
+    const auto &section = sections_[index];
+    suite_text::label(section.heading, locale, kSectionTitles[index]);
+    const auto child_count = lv_obj_get_child_cnt(section.column);
+    for (std::uint32_t child = 1; child < child_count; ++child) {
+      auto *row = lv_obj_get_child(section.column, child);
+      const auto &page = *static_cast<const PageDescriptor *>(lv_obj_get_user_data(row));
+      hmi::ui::set_navigation_row_text(row,
+          suite_text::resolve(locale, generated::text_id(page.dashboard_title_key)),
+          suite_text::resolve(locale, generated::text_id(page.description_key)));
+    }
   }
 }
 

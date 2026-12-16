@@ -49,7 +49,7 @@ class VirtualKeyboard {
  public:
   static constexpr std::size_t kMaxKeys = 48U;
   static constexpr std::size_t kRowCount = 5U;
-  static constexpr lv_coord_t kMinimumKeyHeight = 44;
+  static constexpr lv_coord_t kMinimumKeyHeight = 48;
 
   using EventHandler = void (*)(void* context, const VirtualKeyEvent& event) noexcept;
 

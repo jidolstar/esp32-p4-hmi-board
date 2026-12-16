@@ -13,7 +13,7 @@ lv_obj_t *create_label(lv_obj_t *parent, const char *text, UiTheme &theme,
 /** 공통 테마와 event callback이 적용된 button을 만든다. */
 lv_obj_t *create_button(lv_obj_t *parent, const char *text, UiTheme &theme,
                         ButtonVariant variant, lv_event_cb_t callback,
-                        void *user_data) noexcept;
+                        void *user_data, lv_event_code_t event = LV_EVENT_ALL) noexcept;
 
 /** 여러 줄 label의 폭, 높이, 줄 간격을 명시적으로 고정한다. */
 void configure_multiline(lv_obj_t *label, lv_coord_t width, lv_coord_t height,
@@ -25,6 +25,64 @@ struct OverlayText {
   const char* text = nullptr;
   const lv_font_t* font = nullptr;
 };
+
+[[nodiscard]] lv_obj_t *create_label(lv_obj_t *parent, UiTheme &theme,
+                                     OverlayText text, TextRole role) noexcept;
+
+inline constexpr lv_coord_t kTouchTarget = 48;
+
+struct ActionButton {
+  lv_obj_t *button = nullptr;
+  lv_obj_t *caption = nullptr;
+
+  [[nodiscard]] explicit operator bool() const noexcept { return button != nullptr; }
+};
+
+/** 버튼의 가시 영역과 클릭 영역을 최소 48×48로 만들고 지정 이벤트만 전달한다. */
+[[nodiscard]] ActionButton create_action(lv_obj_t *parent, UiTheme &theme, OverlayText text,
+    ButtonVariant variant, lv_event_cb_t callback, void *context,
+    lv_coord_t width = LV_SIZE_CONTENT, lv_coord_t height = kTouchTarget,
+    lv_event_code_t event = LV_EVENT_CLICKED) noexcept;
+
+/** 12px 레일의 유효 입력 높이를 48px로 넓힌다. 행에는 양옆 18px 이상의 간격을 둔다. */
+[[nodiscard]] lv_obj_t *create_slider(lv_obj_t *parent, UiTheme &theme,
+                                      std::int32_t minimum, std::int32_t maximum) noexcept;
+[[nodiscard]] lv_obj_t *create_spinner(lv_obj_t *parent, UiTheme &theme, lv_coord_t size,
+                                       std::uint16_t arc_length = 75) noexcept;
+[[nodiscard]] lv_obj_t *create_meter(lv_obj_t *parent, UiTheme &theme, std::int32_t maximum) noexcept;
+/** 한 줄 터치 입력란이다. 허용 문자 목록을 지정하면 위젯과 같은 수명 동안 유지해야 한다. */
+[[nodiscard]] lv_obj_t *create_input_field(lv_obj_t *parent, UiTheme &theme,
+                                            std::uint32_t maximum_length,
+                                            const char *accepted_chars = nullptr) noexcept;
+[[nodiscard]] lv_obj_t *create_paragraph(lv_obj_t *parent, UiTheme &theme, TextRole role,
+                                         lv_coord_t line_space = 5) noexcept;
+
+struct TopicRow {
+  lv_obj_t *title = nullptr;
+  lv_obj_t *summary = nullptr;
+};
+
+/** 두 제목 영역과 48px 이상의 클릭 영역을 가진 목록 상세 진입 행이다. */
+[[nodiscard]] TopicRow create_topic_row(lv_obj_t *parent, UiTheme &theme,
+                                         lv_event_cb_t on_select, void *context) noexcept;
+
+/** 작은 제목과 줄바꿈되는 값의 카드다. 반환값은 상태 변경에 쓰는 값 레이블이다. */
+[[nodiscard]] lv_obj_t *create_readout(lv_obj_t *parent, UiTheme &theme, OverlayText title,
+                                      OverlayText initial_value) noexcept;
+
+/** 카드의 자식 레이블은 공통 UI가 관리한다. 앱은 카탈로그에서 해석한 문구를 제공한다. */
+[[nodiscard]] lv_obj_t *create_navigation_card(lv_obj_t *grid, UiTheme &theme,
+    lv_event_cb_t on_select, void *context) noexcept;
+void set_navigation_card_text(lv_obj_t *card, OverlayText title, OverlayText description) noexcept;
+
+/** 목록의 제목 띠를 만든다. 반환된 레이블에 앱의 지역화 문구를 설정한다. */
+[[nodiscard]] lv_obj_t *create_section_heading(lv_obj_t *parent, UiTheme &theme,
+                                                const char *symbol) noexcept;
+
+/** 아이콘, 제목, 설명이 있는 터치 행이다. 반환된 행과 그 레이블은 parent가 소유한다. */
+[[nodiscard]] lv_obj_t *create_navigation_row(lv_obj_t *parent, UiTheme &theme, const char *symbol,
+    lv_event_cb_t on_select, void *context) noexcept;
+void set_navigation_row_text(lv_obj_t *row, OverlayText title, OverlayText description) noexcept;
 
 /** anchor가 속한 화면 전체를 덮는 입력 차단막이다. 호출자가 삭제 시점을 관리한다. */
 [[nodiscard]] lv_obj_t* create_modal_scrim(lv_obj_t* anchor, UiTheme& theme) noexcept;
@@ -44,9 +102,9 @@ struct ProgressPanelWidgets {
                                                          lv_coord_t footer_height = 0) noexcept;
 
 inline constexpr lv_coord_t kInputModalMaxHeight = 620;
-inline constexpr lv_coord_t kInputModalMargin = 40;
+inline constexpr lv_coord_t kInputModalMargin = 24;
 inline constexpr lv_coord_t kInputModalRowGap = 8;
-inline constexpr lv_coord_t kInputModalHeaderHeight = 46;
+inline constexpr lv_coord_t kInputModalHeaderHeight = 48;
 // 제목과 키보드 사이에 둘 입력란 및 안내 영역의 전체 높이다.
 inline constexpr lv_coord_t kInputModalBodyHeight = 204;
 
@@ -74,8 +132,12 @@ struct ConfirmationWidgets {
   lv_obj_t* scrim = nullptr;
   lv_obj_t* cancel = nullptr;
   lv_obj_t* confirm = nullptr;
+  lv_obj_t* title = nullptr;
+  lv_obj_t* body = nullptr;
 
   [[nodiscard]] explicit operator bool() const noexcept { return scrim != nullptr; }
+  void set_text(OverlayText heading, OverlayText message, OverlayText decline,
+                OverlayText accept) noexcept;
   void close() noexcept;
 };
 
@@ -95,6 +157,7 @@ class Toast {
   /** 화면이나 테마를 교체하기 전에 dismiss를 호출한다. */
   bool show(lv_obj_t* anchor, UiTheme& theme, OverlayText message,
             std::uint32_t duration_ms, OnExpired on_expired, void* context) noexcept;
+  void set_text(OverlayText message) noexcept;
   void dismiss() noexcept;
 
  private:

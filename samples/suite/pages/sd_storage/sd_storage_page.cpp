@@ -2,7 +2,7 @@
 
 #include "hmi/i18n/format.hpp"
 #include "hmi/ui/components.hpp"
-#include "hmi/ui/theme.hpp"
+#include "hmi/ui/layout.hpp"
 #include "i18n/catalog.hpp"
 
 namespace hmi::samples::suite {
@@ -30,26 +30,6 @@ TextId status_text(StorageResult result) {
   return TextId::sd_storage_status_unavailable;
 }
 
-lv_obj_t *make_label(lv_obj_t *parent, hmi::ui::UiTheme &theme, TextRole role) {
-  auto *label = lv_label_create(parent);
-  theme.apply_label(label, role);
-  hmi::ui::configure_multiline(label, lv_pct(100), LV_SIZE_CONTENT, 5);
-  return label;
-}
-
-lv_obj_t *make_button(lv_obj_t *parent, hmi::ui::UiTheme &theme, ButtonVariant variant) {
-  auto *button = lv_btn_create(parent);
-  lv_obj_remove_style_all(button);
-  theme.apply_button(button, variant);
-  lv_obj_set_size(button, 216, 48);
-  lv_obj_set_style_opa(button, LV_OPA_50, LV_STATE_DISABLED);
-  auto *caption = lv_label_create(button);
-  theme.apply_label(caption, variant == ButtonVariant::kPrimary ? TextRole::kInverse
-                                                               : TextRole::kTitle);
-  lv_obj_center(caption);
-  return button;
-}
-
 void set_enabled(lv_obj_t *button, bool enabled) {
   if (enabled) {
     lv_obj_clear_state(button, LV_STATE_DISABLED);
@@ -65,12 +45,7 @@ void set_capacity(lv_obj_t *label, hmi::i18n::Locale locale, TextId id, std::uin
       hmi::i18n::FormatArgument::number("whole", static_cast<std::uint32_t>(bytes / gib)),
       hmi::i18n::FormatArgument::number("decimal", static_cast<std::uint32_t>((bytes % gib) * 10 / gib)),
   };
-  char text[96]{};
-  if (hmi::i18n::format_to(generated::text(locale, id), arguments, 2, text,
-                          sizeof(text)).status == hmi::i18n::FormatStatus::ok) {
-    lv_obj_set_style_text_font(label, generated::fixed_font(generated::typography(id)), 0);
-    lv_label_set_text(label, text);
-  }
+  suite_text::format_label(label, locale, id, arguments, 2);
 }
 }  // namespace
 
@@ -86,47 +61,29 @@ SdStoragePage::~SdStoragePage() {
 bool SdStoragePage::mount(lv_obj_t *parent, const PageContext &context) {
   storage_ = context.storage;
   auto &theme = *context.theme;
-  root_ = lv_obj_create(parent);
-  lv_obj_remove_style_all(root_);
-  theme.apply_surface(root_);
-  lv_obj_set_size(root_, lv_pct(100), lv_pct(100));
-  lv_obj_set_style_pad_all(root_, 20, 0);
-  lv_obj_set_style_pad_row(root_, 14, 0);
-  lv_obj_set_flex_flow(root_, LV_FLEX_FLOW_COLUMN);
-  lv_obj_set_scroll_dir(root_, LV_DIR_VER);
+  using namespace hmi::ui;
+  PanelLayout layout{lv_pct(100), lv_pct(100), 20, 14};
+  layout.scroll = true;
+  root_ = create_panel(parent, theme, PanelRole::surface, layout);
 
-  description_ = make_label(root_, theme, TextRole::kMuted);
-  auto *card = lv_obj_create(root_);
-  lv_obj_remove_style_all(card);
-  theme.apply_card(card);
-  lv_obj_set_size(card, lv_pct(100), LV_SIZE_CONTENT);
-  lv_obj_set_style_pad_all(card, 18, 0);
-  lv_obj_set_style_pad_row(card, 10, 0);
-  lv_obj_set_flex_flow(card, LV_FLEX_FLOW_COLUMN);
-  status_ = make_label(card, theme, TextRole::kTitle);
-  total_ = make_label(card, theme, TextRole::kBody);
-  free_ = make_label(card, theme, TextRole::kBody);
-
-  auto *actions = lv_obj_create(root_);
-  lv_obj_remove_style_all(actions);
-  lv_obj_set_size(actions, lv_pct(100), LV_SIZE_CONTENT);
-  lv_obj_set_style_pad_column(actions, 12, 0);
-  lv_obj_set_style_pad_row(actions, 12, 0);
-  lv_obj_set_flex_flow(actions, LV_FLEX_FLOW_ROW_WRAP);
-  inspect_ = make_button(actions, theme, ButtonVariant::kSecondary);
-  verify_ = make_button(actions, theme, ButtonVariant::kPrimary);
-  usb_ = make_button(actions, theme, ButtonVariant::kSecondary);
-  lv_obj_add_event_cb(inspect_, [](lv_event_t *event) {
+  description_ = create_paragraph(root_, theme, TextRole::kMuted);
+  auto *card = create_panel(root_, theme, PanelRole::card, {lv_pct(100), LV_SIZE_CONTENT, 18, 10});
+  status_ = create_paragraph(card, theme, TextRole::kTitle);
+  total_ = create_paragraph(card, theme, TextRole::kBody);
+  free_ = create_paragraph(card, theme, TextRole::kBody);
+  auto *actions = create_panel(root_, theme, PanelRole::plain,
+                               {lv_pct(100), LV_SIZE_CONTENT, 0, 12, LV_FLEX_FLOW_ROW_WRAP});
+  inspect_ = create_action(actions, theme, {""}, ButtonVariant::kSecondary, [](lv_event_t *event) {
     static_cast<SdStoragePage *>(lv_event_get_user_data(event))->request(StorageOperation::inspect);
-  }, LV_EVENT_CLICKED, this);
-  lv_obj_add_event_cb(verify_, [](lv_event_t *event) {
+  }, this, 216).button;
+  verify_ = create_action(actions, theme, {""}, ButtonVariant::kPrimary, [](lv_event_t *event) {
     static_cast<SdStoragePage *>(lv_event_get_user_data(event))->request(StorageOperation::verify_file);
-  }, LV_EVENT_CLICKED, this);
-  lv_obj_add_event_cb(usb_, [](lv_event_t *event) {
+  }, this, 216).button;
+  usb_ = create_action(actions, theme, {""}, ButtonVariant::kSecondary, [](lv_event_t *event) {
     auto &page = *static_cast<SdStoragePage *>(lv_event_get_user_data(event));
-    page.request(page.snapshot_.usb_active ? StorageOperation::reclaim_usb
-                                          : StorageOperation::expose_usb);
-  }, LV_EVENT_CLICKED, this);
+    page.request(page.snapshot_.usb_active ? StorageOperation::reclaim_usb : StorageOperation::expose_usb);
+  }, this, 216).button;
+  if (!description_ || !status_ || !total_ || !free_ || !inspect_ || !verify_ || !usb_) return false;
 
   timer_ = lv_timer_create([](lv_timer_t *timer) {
     static_cast<SdStoragePage *>(timer->user_data)->refresh();

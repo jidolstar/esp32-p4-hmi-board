@@ -14,7 +14,7 @@
 #include "hmi/ui/user_text_label.hpp"
 #include "hmi/ui/virtual_keyboard.hpp"
 #include "page_contract.hpp"
-#include "generated/text_catalog.hpp"
+#include "i18n/catalog.hpp"
 
 namespace hmi::samples::suite {
 
@@ -69,11 +69,6 @@ class TextInputPage final : public SamplePage {
  private:
   using TextId = generated::TextId;
 
-  struct FixedBinding {
-    lv_obj_t* label = nullptr;
-    TextId id = TextId::page_text_input_title;
-  };
-
   struct CursorBinding {
     TextInputPage* page = nullptr;
     std::uint8_t field_index = 0U;
@@ -96,7 +91,6 @@ class TextInputPage final : public SamplePage {
                                hmi::ui::TextRole role) noexcept;
   lv_obj_t* create_fixed_button(lv_obj_t* parent, TextId id,
                                 hmi::ui::ButtonVariant variant) noexcept;
-  bool bind_fixed(lv_obj_t* label, TextId id) noexcept;
   bool create_layout(lv_obj_t* parent) noexcept;
   void destroy() noexcept;
   bool create_fields(lv_obj_t* parent) noexcept;
@@ -128,8 +122,7 @@ class TextInputPage final : public SamplePage {
   std::array<lv_obj_t*, kFieldCount> field_buttons_{};
   std::array<lv_obj_t*, kFieldCount> placeholder_labels_{};
   std::array<lv_obj_t*, kFieldCount> review_empty_labels_{};
-  std::array<FixedBinding, kMaxFixedBindings> fixed_bindings_{};
-  std::size_t fixed_binding_count_ = 0U;
+  suite_text::Bindings<kMaxFixedBindings> fixed_bindings_;
   TextFieldId active_field_ = TextFieldId::name;
   hmi::text::KeyboardMode last_letter_mode_ = hmi::text::KeyboardMode::hangul;
   TextInputFlowState flow_state_ = TextInputFlowState::editing;

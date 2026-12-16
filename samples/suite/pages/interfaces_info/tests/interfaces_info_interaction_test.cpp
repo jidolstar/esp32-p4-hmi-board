@@ -3,10 +3,12 @@
 #include <cstring>
 #include <memory>
 #include <string>
+#include <string_view>
 
 #include "app.hpp"
 #include "pages/interfaces_info/interfaces_info_model.hpp"
 #include "sdl_lvgl_port.hpp"
+#include "tests/window_test_mode.hpp"
 
 namespace {
 
@@ -14,16 +16,16 @@ using hmi::i18n::Locale;
 using hmi::samples::suite::generated::TextId;
 using hmi::samples::suite::generated::text;
 
-lv_obj_t* find_label(lv_obj_t* object, TextId id, Locale locale) {
+lv_obj_t* find_label(lv_obj_t* object, std::string_view caption) {
   if (lv_obj_has_flag(object, LV_OBJ_FLAG_HIDDEN)) {
     return nullptr;
   }
   if (lv_obj_check_type(object, &lv_label_class) &&
-      text(locale, id) == lv_label_get_text(object)) {
+      caption == lv_label_get_text(object)) {
     return object;
   }
   for (std::uint32_t index = 0; index < lv_obj_get_child_cnt(object); ++index) {
-    if (auto* label = find_label(lv_obj_get_child(object, index), id, locale)) {
+    if (auto* label = find_label(lv_obj_get_child(object, index), caption)) {
       return label;
     }
   }
@@ -31,7 +33,7 @@ lv_obj_t* find_label(lv_obj_t* object, TextId id, Locale locale) {
 }
 
 lv_obj_t* visible_label(TextId id, Locale locale) {
-  auto* label = find_label(lv_scr_act(), id, locale);
+  auto* label = find_label(lv_scr_act(), text(locale, id));
   if (!label) {
     std::fprintf(stderr, "Missing visible label: %s\n", text(locale, id).data());
   }
@@ -39,15 +41,21 @@ lv_obj_t* visible_label(TextId id, Locale locale) {
   return label;
 }
 
-void click(TextId id, Locale locale) {
-  auto* button = lv_obj_get_parent(visible_label(id, locale));
+void click_caption(std::string_view caption, bool closes_menu = false) {
+  auto* label = find_label(lv_scr_act(), caption);
+  assert(label);
+  auto* button = lv_obj_get_parent(label);
   assert(lv_obj_check_type(button, &lv_btn_class));
   lv_obj_update_layout(lv_scr_act());
   lv_obj_scroll_to_view_recursive(button, LV_ANIM_OFF);
-  assert(lv_event_send(button, LV_EVENT_CLICKED, nullptr) == LV_RES_OK);
+  assert(lv_event_send(button, LV_EVENT_CLICKED, nullptr) == (closes_menu ? LV_RES_INV : LV_RES_OK));
   lv_tick_inc(20U);
   lv_timer_handler();
   lv_obj_update_layout(lv_scr_act());
+}
+
+void click(TextId id, Locale locale, bool closes_menu = false) {
+  click_caption(text(locale, id), closes_menu);
 }
 
 void verify_body(TextId id, Locale locale) {
@@ -102,7 +110,8 @@ int main(int argc, char** argv) {
 
   lv_init();
   auto lvgl = std::make_unique<hmi::platform::windows::SdlLvglPort>();
-  assert(lvgl->begin("interfaces-info interaction", false,
+  const bool visible = hmi::samples::suite::test::show_window();
+  assert(lvgl->begin("interfaces-info interaction", visible,
                      compact ? 1024 : 1280, compact ? 600 : 800));
   auto app = std::make_unique<hmi::samples::suite::SampleSuiteApp>();
   hmi::profiles::AppContext context{};
@@ -150,7 +159,7 @@ int main(int argc, char** argv) {
     assert(row_bounds.y1 >= list_bounds.y1 && row_bounds.y2 <= list_bounds.y2);
     const auto list_scroll = lv_obj_get_scroll_y(list);
     click(topic.title, en);
-    assert(find_label(lv_scr_act(), intro_id, en) == nullptr);
+    assert(find_label(lv_scr_act(), text(en, intro_id)) == nullptr);
     verify_body(topic.connection, en);
     verify_body(topic.usage, en);
     click(TextId::interfaces_back, en);
@@ -161,7 +170,8 @@ int main(int argc, char** argv) {
   const auto& detail = model.topic(compact ? 4U : 5U);
   click(detail.title, en);
   capture("-detail-en-light");
-  click(TextId::theme_dark, en);
+  click_caption("Theme · Light");
+  click(TextId::theme_dark, en, true);
   verify_body(detail.usage, en);
   capture("-detail-en-dark");
   click(TextId::locale_ko, ko);
@@ -169,7 +179,8 @@ int main(int argc, char** argv) {
   verify_body(detail.connection, ko);
   verify_body(detail.usage, ko);
   capture("-detail-ko-dark");
-  click(TextId::theme_light, ko);
+  click_caption("테마 · 다크");
+  click(TextId::theme_light, ko, true);
   verify_body(detail.usage, ko);
   capture("-detail-ko-light");
 

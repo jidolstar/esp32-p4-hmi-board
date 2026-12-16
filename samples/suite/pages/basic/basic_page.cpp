@@ -1,7 +1,7 @@
 #include "basic_page.hpp"
 
 #include "hmi/i18n/format.hpp"
-#include "hmi/ui/theme.hpp"
+#include "hmi/ui/layout.hpp"
 #include "samples/suite/i18n/catalog.hpp"
 
 namespace hmi::samples::suite {
@@ -13,40 +13,29 @@ BasicPage::~BasicPage() {
 }
 
 bool BasicPage::mount(lv_obj_t *parent, const PageContext &context) {
-  root_ = lv_obj_create(parent);
-  lv_obj_remove_style_all(root_);
-  lv_obj_set_size(root_, lv_pct(100), lv_pct(100));
-  context.theme->apply_surface(root_);
-  lv_obj_clear_flag(root_, LV_OBJ_FLAG_SCROLLABLE);
-  lv_obj_set_flex_flow(root_, LV_FLEX_FLOW_COLUMN);
-  lv_obj_set_flex_align(root_, LV_FLEX_ALIGN_CENTER, LV_FLEX_ALIGN_CENTER,
-                        LV_FLEX_ALIGN_CENTER);
-
-  auto *panel = lv_obj_create(root_);
-  lv_obj_remove_style_all(panel);
-  context.theme->apply_card(panel);
-  lv_obj_set_size(panel, lv_pct(56), LV_SIZE_CONTENT);
-  lv_obj_set_style_max_width(panel, 620, 0);
-  lv_obj_set_style_pad_all(panel, 36, 0);
-  lv_obj_set_style_pad_row(panel, 24, 0);
-  lv_obj_clear_flag(panel, LV_OBJ_FLAG_SCROLLABLE | LV_OBJ_FLAG_CLICKABLE);
-  lv_obj_set_flex_flow(panel, LV_FLEX_FLOW_COLUMN);
-  lv_obj_set_flex_align(panel, LV_FLEX_ALIGN_CENTER, LV_FLEX_ALIGN_CENTER, LV_FLEX_ALIGN_CENTER);
-
-  title_ = lv_label_create(panel);
-  context.theme->apply_label(title_, hmi::ui::TextRole::kMuted);
-
-  count_label_ = lv_label_create(panel);
-  context.theme->apply_label(count_label_, hmi::ui::TextRole::kTitle);
-
-  lv_obj_t *button = lv_btn_create(panel);
-  lv_obj_remove_style_all(button);
-  context.theme->apply_button(button, hmi::ui::ButtonVariant::kPrimary);
-  lv_obj_set_size(button, 220, 64);
-  lv_obj_add_event_cb(button, on_click, LV_EVENT_CLICKED, this);
-  tap_label_ = lv_label_create(button);
-  context.theme->apply_label(tap_label_, hmi::ui::TextRole::kInverse);
-  lv_obj_center(tap_label_);
+  using namespace hmi::ui;
+  auto &theme = *context.theme;
+  const PanelLayout centered{lv_pct(100), lv_pct(100), 0, 0, LV_FLEX_FLOW_COLUMN,
+                             LV_FLEX_ALIGN_CENTER, LV_FLEX_ALIGN_CENTER};
+  root_ = create_panel(parent, theme, PanelRole::plain, centered);
+  auto *workspace = create_panel(root_, theme, PanelRole::card,
+      {lv_pct(86), LV_SIZE_CONTENT, 16, 24, LV_FLEX_FLOW_ROW,
+       LV_FLEX_ALIGN_START, LV_FLEX_ALIGN_CENTER});
+  if (!workspace) return false;
+  lv_obj_set_style_max_width(workspace, 890, 0);
+  auto *readout = create_panel(workspace, theme, PanelRole::tonal,
+      {lv_pct(55), 252, 28, 12, LV_FLEX_FLOW_COLUMN,
+       LV_FLEX_ALIGN_CENTER, LV_FLEX_ALIGN_START});
+  PanelLayout action_layout{0, 252, 8, 0, LV_FLEX_FLOW_COLUMN,
+                            LV_FLEX_ALIGN_CENTER, LV_FLEX_ALIGN_CENTER};
+  action_layout.grow = 1;
+  auto *actions = create_panel(workspace, theme, PanelRole::plain, action_layout);
+  title_ = create_label(readout, "", theme, TextRole::kOnTonal);
+  count_label_ = create_label(readout, "", theme, TextRole::kOnTonal);
+  const auto tap = create_action(actions, theme, {""}, ButtonVariant::kFilled, on_click, this,
+                                 lv_pct(85), 80);
+  if (!title_ || !count_label_ || !tap) return false;
+  tap_label_ = tap.caption;
   set_locale(context.locale);
   return true;
 }
@@ -56,8 +45,6 @@ void BasicPage::set_locale(hmi::i18n::Locale locale) {
   using generated::TextId;
   suite_text::label(title_, locale_, TextId::basic_heading);
   suite_text::label(tap_label_, locale_, TextId::basic_tap);
-  lv_obj_set_style_text_font(count_label_,
-      generated::fixed_font(generated::typography(TextId::basic_count)), 0);
   render_count();
 }
 
@@ -68,13 +55,8 @@ void BasicPage::on_click(lv_event_t *event) {
 }
 
 void BasicPage::render_count() {
-  const auto argument = hmi::i18n::FormatArgument::number("count", count_);
-  char value[64]{};
-  const auto result = hmi::i18n::format_to(
-      generated::text(locale_, generated::TextId::basic_count), &argument, 1, value, sizeof(value));
-  if (result.status == hmi::i18n::FormatStatus::ok) {
-    lv_label_set_text(count_label_, value);
-  }
+  suite_text::format_label(count_label_, locale_, generated::TextId::basic_count,
+                           hmi::i18n::FormatArgument::number("count", count_));
 }
 
 }  // namespace hmi::samples::suite

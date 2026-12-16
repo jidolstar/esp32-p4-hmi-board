@@ -7,6 +7,7 @@
 #include <lvgl.h>
 
 #include "generated/text_catalog.hpp"
+#include "i18n/catalog.hpp"
 #include "hmi/mqtt/mqtt_monitor.hpp"
 #include "hmi/ui/components.hpp"
 #include "hmi/ui/font_repository.hpp"
@@ -88,6 +89,8 @@ class MqttDataPage final : public SamplePage {
   void clear_entries() noexcept;
 
   PageContext context_{};
+  suite_text::Bindings<16> captions_;
+  suite_text::Bindings<8> broker_captions_;
   mqtt_data::Configuration config_{};
   // 설정 포인터가 페이지 수명 동안 참조하는 저장 값이다.
   hmi::mqtt::MqttBrokerSettings saved_broker_{};
@@ -114,12 +117,14 @@ class MqttDataPage final : public SamplePage {
   lv_obj_t* publish_input_ = nullptr;
   lv_obj_t* cancel_button_ = nullptr;
   lv_obj_t* broker_feedback_ = nullptr;
+  generated::TextId broker_feedback_id_ = generated::TextId::count;
   lv_obj_t* active_broker_field_ = nullptr;
   hmi::ui::VirtualKeyboard keyboard_{};
   bool broker_keyboard_symbols_ = false;
   bool broker_keyboard_shift_ = false;
   lv_obj_t* publish_button_ = nullptr;
   lv_obj_t* publish_status_ = nullptr;
+  generated::TextId publish_status_id_ = generated::TextId::mqtt_data_publish_queued;
   lv_obj_t* publish_topic_label_ = nullptr;
   lv_obj_t* publish_actions_ = nullptr;
   std::uint32_t publish_sequence_ = 0;
@@ -131,6 +136,7 @@ class MqttDataPage final : public SamplePage {
   lv_obj_t* last_label_ = nullptr;
   // 첫 child는 빈 기록 안내 label이고 그 뒤로 기록 항목 label이 받은 순서대로 이어진다.
   lv_obj_t* payload_list_ = nullptr;
+  lv_obj_t* history_hint_ = nullptr;
   lv_obj_t* empty_label_ = nullptr;
   lv_obj_t* payload_note_ = nullptr;
   lv_timer_t* timer_ = nullptr;
@@ -143,7 +149,7 @@ class MqttDataPage final : public SamplePage {
   std::array<char, hmi::mqtt::kMqttPayloadCapacity + hmi::mqtt::kMqttTopicCapacity + 32U> payload_text_{};
 };
 
-static_assert(sizeof(MqttDataPage) <= 3552U,
+static_assert(sizeof(MqttDataPage) <= 3840U,
               "MQTT page는 표시용 buffer 한 벌, 기록 sequence와 widget handle만 보관해야 한다");
 
 }  // namespace hmi::samples::suite
