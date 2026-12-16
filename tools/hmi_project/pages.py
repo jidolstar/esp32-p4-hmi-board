@@ -20,7 +20,11 @@ _PAGE_KEYS = frozenset(
     {"id", "title_key", "description_key", "order", "entry", "sources",
      "capabilities", "verification", "data_key"}
 )
-_PAGE_OPTIONAL_KEYS = frozenset({"dashboard_title_key"})
+_PAGE_OPTIONAL_KEYS = frozenset({"dashboard_title_key", "dashboard_symbol"})
+_DASHBOARD_SYMBOLS = frozenset({
+    "AUDIO", "BELL", "FILE", "IMAGE", "KEYBOARD", "LIST", "PLUS", "POWER",
+    "SD_CARD", "UPLOAD", "USB", "VIDEO", "WIFI",
+})
 # schema 3부터 page마다 셸에서의 자리(모니터링 목적지 또는 설정 분류)를 선언한다.
 _PAGE_SECTIONS = ("monitor", "settings")
 _SUPPORTED_REGISTRY_VERSIONS = (2, 3)
@@ -159,6 +163,10 @@ def load_page_registry(repository_root: Path, profile: Profile) -> PageRegistry 
                 f"section must be one of {', '.join(_PAGE_SECTIONS)}",
             )
         page_id = _text(raw["id"], f"{page_path}.id", _ID)
+        if "dashboard_symbol" in raw:
+            symbol = _text(raw["dashboard_symbol"], f"{page_path}.dashboard_symbol")
+            if symbol not in _DASHBOARD_SYMBOLS:
+                _fail("invalid-value", f"{page_path}.dashboard_symbol", "unknown dashboard symbol")
         if "dashboard_title_key" in raw:
             _text(
                 raw["dashboard_title_key"],

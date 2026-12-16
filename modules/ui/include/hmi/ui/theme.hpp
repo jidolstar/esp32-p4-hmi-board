@@ -33,6 +33,7 @@ enum class TextRole : std::uint8_t {
   kOnSuccess,
   kError,
   kOnTonal,
+  kOnSnackbar,
 };
 
 /** 한 테마 모드의 색 토큰(0xRRGGBB)이다. */
@@ -137,6 +138,7 @@ class UiTheme {
   void apply_screen(lv_obj_t *object) noexcept;
   void apply_header(lv_obj_t *object) noexcept;
   void apply_surface(lv_obj_t *object) noexcept;
+  void apply_input(lv_obj_t *object) noexcept;
   void apply_card(lv_obj_t *object) noexcept;
   void apply_tonal_surface(lv_obj_t *object) noexcept;
   void apply_button(lv_obj_t *object, ButtonVariant variant) noexcept;
@@ -159,6 +161,9 @@ class UiTheme {
     kScreen,
     kHeader,
     kSurface,
+    kInput,
+    kInputFocus,
+    kInputError,
     kCard,
     kCardPressed,
     kCardFocus,
@@ -176,6 +181,7 @@ class UiTheme {
     kButtonFocus,
     kButtonDisabled,
     kSliderTrack,
+    kSliderRail,
     kSliderIndicator,
     kSliderKnob,
     kSpinner,
@@ -190,6 +196,7 @@ class UiTheme {
     kTextOnSuccess,
     kTextError,
     kTextOnTonal,
+    kTextOnSnackbar,
     kChip,
     kStatus,
     kListItem,

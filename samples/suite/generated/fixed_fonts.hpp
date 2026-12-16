@@ -7,6 +7,7 @@
 
 LV_FONT_DECLARE(hmi_sample_suite_title_32_bold);
 LV_FONT_DECLARE(hmi_sample_suite_card_title_24_bold);
+LV_FONT_DECLARE(hmi_sample_suite_navigation_title_22_bold);
 LV_FONT_DECLARE(hmi_sample_suite_body_18_regular);
 LV_FONT_DECLARE(hmi_sample_suite_control_18_bold);
 LV_FONT_DECLARE(hmi_sample_suite_status_16_regular);
@@ -25,6 +26,7 @@ namespace hmi::samples::suite::generated {
     case TypographyRole::key_action: return &hmi_sample_suite_control_18_bold;
     case TypographyRole::status: return &hmi_sample_suite_status_16_regular;
     case TypographyRole::error: return &hmi_sample_suite_error_16_bold;
+    case TypographyRole::navigation_title: return &hmi_sample_suite_navigation_title_22_bold;
   }
   return nullptr;
 }

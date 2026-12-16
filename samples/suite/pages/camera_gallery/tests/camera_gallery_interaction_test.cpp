@@ -90,9 +90,9 @@ void verify_confirmation_layout(const char* title, const char* cancel, const cha
   assert(cancel_label && confirm_label);
   lv_obj_get_coords(lv_obj_get_parent(cancel_label), &left);
   lv_obj_get_coords(lv_obj_get_parent(confirm_label), &right);
-  assert(lv_obj_get_style_text_align(question, 0) == LV_TEXT_ALIGN_CENTER);
+  assert(lv_obj_get_style_text_align(question, 0) == LV_TEXT_ALIGN_LEFT);
   assert(left.x2 < right.x1 && left.y1 == right.y1 && left.y2 == right.y2);
-  assert(std::abs(lv_area_get_width(&left) - lv_area_get_width(&right)) <= 1);
+  assert(lv_area_get_width(&left) >= 48 && lv_area_get_width(&right) >= 48);
   assert(lv_area_get_height(&left) >= 48 && heading.y2 < left.y1);
   assert(left.x1 > card.x1 && right.x2 < card.x2 && left.y2 < card.y2);
 }

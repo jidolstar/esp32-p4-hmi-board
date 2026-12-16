@@ -172,6 +172,14 @@ void UiTheme::configure() noexcept {
   lv_style_t &surface = style(StyleId::kSurface);
   set_panel(surface, palette.surface, palette.border, shape.panel_radius);
 
+  set_panel(style(StyleId::kInput), palette.elevated, control_outline, shape.button_radius);
+  auto &input_focus = style(StyleId::kInputFocus);
+  lv_style_set_border_color(&input_focus, color(palette.accent));
+  lv_style_set_border_width(&input_focus, 2);
+  auto &input_error = style(StyleId::kInputError);
+  lv_style_set_border_color(&input_error, color(palette.error));
+  lv_style_set_border_width(&input_error, 2);
+
   lv_style_t &card = style(StyleId::kCard);
   set_panel(card, palette.elevated, palette.border, shape.card_radius);
   lv_style_set_shadow_color(&card, color(palette.background));
@@ -192,15 +200,18 @@ void UiTheme::configure() noexcept {
   lv_style_t &primary = style(StyleId::kButtonPrimary);
   set_button(primary, palette.primary, definition_ ? control_outline : palette.primary,
              shape.button_radius);
+  lv_style_set_border_width(&primary, definition_ ? 0 : 1);
 
   lv_style_t &primary_pressed = style(StyleId::kButtonPrimaryPressed);
   set_pressed_background(primary_pressed, palette.primary_pressed);
 
   lv_style_t &secondary = style(StyleId::kButtonSecondary);
   set_button(secondary, palette.elevated, control_outline, shape.button_radius);
+  lv_style_set_bg_opa(&secondary, definition_ ? LV_OPA_TRANSP : LV_OPA_COVER);
 
   lv_style_t &secondary_pressed = style(StyleId::kButtonSecondaryPressed);
   set_pressed_background(secondary_pressed, definition_ ? palette.surface_container_high : palette.border);
+  lv_style_set_bg_opa(&secondary_pressed, LV_OPA_COVER);
 
   lv_style_t &ghost = style(StyleId::kButtonGhost);
   lv_style_set_bg_opa(&ghost, LV_OPA_TRANSP);
@@ -234,12 +245,13 @@ void UiTheme::configure() noexcept {
   lv_style_set_outline_pad(&focus, 1);
   lv_style_set_outline_color(&focus, color(palette.accent));
   lv_style_set_outline_opa(&focus, LV_OPA_COVER);
-  lv_style_set_opa(&style(StyleId::kButtonDisabled), LV_OPA_50);
+  lv_style_set_opa(&style(StyleId::kButtonDisabled), LV_OPA_40);
 
   lv_style_t &track = style(StyleId::kSliderTrack);
   lv_style_t &indicator = style(StyleId::kSliderIndicator);
   lv_style_t &knob = style(StyleId::kSliderKnob);
   set_panel(track, control_outline, control_outline, LV_RADIUS_CIRCLE);
+  set_panel(style(StyleId::kSliderRail), palette.surface_container_high, control_outline, LV_RADIUS_CIRCLE);
   set_panel(indicator, palette.primary, palette.primary, LV_RADIUS_CIRCLE);
   set_panel(knob, palette.accent, palette.accent, LV_RADIUS_CIRCLE);
   lv_style_set_pad_all(&knob, 9);
@@ -261,6 +273,7 @@ void UiTheme::configure() noexcept {
   set_text(style(StyleId::kTextOnSuccess), &lv_font_montserrat_16, palette.on_success);
   set_text(style(StyleId::kTextError), &lv_font_montserrat_16, palette.error);
   set_text(style(StyleId::kTextOnTonal), &lv_font_montserrat_16, palette.on_tonal_container);
+  set_text(style(StyleId::kTextOnSnackbar), &lv_font_montserrat_16, palette.background);
 
   lv_style_t &chip = style(StyleId::kChip);
   set_panel(chip, palette.elevated, palette.border, 999);
@@ -275,7 +288,7 @@ void UiTheme::configure() noexcept {
             shape.list_radius);
 
   lv_style_t &toast = style(StyleId::kToast);
-  set_panel(toast, palette.success, palette.success, 14);
+  set_panel(toast, palette.text, palette.text, shape.button_radius);
   lv_style_set_shadow_color(&toast, color(palette.background));
   lv_style_set_shadow_width(&toast, 22);
   lv_style_set_shadow_opa(&toast, LV_OPA_50);
@@ -335,10 +348,19 @@ void UiTheme::apply_surface(lv_obj_t *object) noexcept {
   lv_obj_add_style(object, &style(StyleId::kSurface), 0);
 }
 
+void UiTheme::apply_input(lv_obj_t *object) noexcept {
+  lv_obj_add_style(object, &style(StyleId::kInput), LV_PART_MAIN);
+  lv_obj_add_style(object, &style(StyleId::kInputFocus), LV_STATE_USER_1);
+  lv_obj_add_style(object, &style(StyleId::kInputError), LV_STATE_USER_2);
+  lv_obj_add_style(object, &style(StyleId::kButtonDisabled), LV_STATE_DISABLED);
+  if (definition_) lv_obj_add_style(object, &style(StyleId::kButtonFocus), LV_STATE_FOCUS_KEY);
+}
+
 void UiTheme::apply_card(lv_obj_t *object) noexcept {
   lv_obj_add_style(object, &style(StyleId::kCard), 0);
   lv_obj_add_style(object, &style(StyleId::kCardFocus), LV_STATE_FOCUS_KEY);
   lv_obj_add_style(object, &style(StyleId::kCardPressed), LV_STATE_PRESSED);
+  if (definition_) lv_obj_add_style(object, &style(StyleId::kButtonFocus), LV_STATE_FOCUS_KEY);
 }
 
 void UiTheme::apply_tonal_surface(lv_obj_t *object) noexcept {
@@ -371,8 +393,10 @@ void UiTheme::apply_button(lv_obj_t *object, ButtonVariant variant) noexcept {
 
 void UiTheme::apply_slider(lv_obj_t *object) noexcept {
   apply_meter(object);
+  if (definition_) lv_obj_add_style(object, &style(StyleId::kSliderRail), LV_PART_MAIN);
   lv_obj_add_style(object, &style(StyleId::kSliderKnob), LV_PART_KNOB);
   lv_obj_add_style(object, &style(StyleId::kButtonDisabled), LV_STATE_DISABLED);
+  if (definition_) lv_obj_add_style(object, &style(StyleId::kButtonFocus), LV_STATE_FOCUS_KEY);
 }
 
 void UiTheme::apply_meter(lv_obj_t *object) noexcept {
@@ -404,6 +428,7 @@ void UiTheme::apply_label(lv_obj_t *label, TextRole role) noexcept {
     case TextRole::kOnSuccess: id = StyleId::kTextOnSuccess; break;
     case TextRole::kError: id = StyleId::kTextError; break;
     case TextRole::kOnTonal: id = StyleId::kTextOnTonal; break;
+    case TextRole::kOnSnackbar: id = StyleId::kTextOnSnackbar; break;
   }
   lv_obj_add_style(label, &style(id), 0);
 }

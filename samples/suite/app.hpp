@@ -62,6 +62,7 @@ class SampleSuiteApp {
   lv_obj_t *theme_scrim_ = nullptr;
   lv_obj_t *back_button_ = nullptr;
   lv_obj_t *back_label_ = nullptr;
+  lv_obj_t *brand_tile_ = nullptr;
   lv_obj_t *title_ = nullptr;
   const PageDescriptor *pending_page_ = nullptr;
   lv_obj_t *root_ = nullptr;

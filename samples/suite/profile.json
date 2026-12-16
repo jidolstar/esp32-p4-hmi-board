@@ -11,8 +11,10 @@
     "common": [
       "app.cpp",
       "dashboard/dashboard_page.cpp",
+      "ui/polylink_ci.cpp",
       "generated/fonts/fixed/title_32_bold.c",
       "generated/fonts/fixed/card_title_24_bold.c",
+      "generated/fonts/fixed/navigation_title_22_bold.c",
       "generated/fonts/fixed/body_18_regular.c",
       "generated/fonts/fixed/control_18_bold.c",
       "generated/fonts/fixed/status_16_regular.c",

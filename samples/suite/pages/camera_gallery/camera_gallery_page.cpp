@@ -168,8 +168,7 @@ bool CameraGalleryPage::create_body() noexcept {
   if (!image_ || !status_ || !actions) return false;
   lv_obj_center(image_);
   lv_label_set_text(status_, "");
-  lv_obj_set_size(status_, LV_PCT(100), 24);
-  lv_label_set_long_mode(status_, LV_LABEL_LONG_DOT);
+  hmi::ui::configure_multiline(status_, LV_PCT(100), LV_SIZE_CONTENT, 5);
   capture_ = button(actions, TextId::camera_gallery_capture, ButtonVariant::kPrimary);
   preview_ = button(actions, TextId::camera_gallery_preview, ButtonVariant::kSecondary);
   retry_ = button(actions, TextId::camera_gallery_retry, ButtonVariant::kSecondary);
@@ -202,7 +201,8 @@ bool CameraGalleryPage::create_body() noexcept {
     lv_label_set_long_mode(name, LV_LABEL_LONG_DOT);
     row_images_[index] = lv_img_create(row);
     row_icons_[index] = lv_label_create(row);
-    if (!row_images_[index] || !row_icons_[index]) return false;
+    row_marks_[index] = create_selection_mark(row, theme);
+    if (!row_images_[index] || !row_icons_[index] || !row_marks_[index]) return false;
     lv_obj_move_to_index(row_images_[index], 0);
     lv_obj_move_to_index(row_icons_[index], 0);
     lv_label_set_text(row_icons_[index], LV_SYMBOL_IMAGE);
@@ -226,7 +226,7 @@ void CameraGalleryPage::open_confirmation(hmi::camera::PhotoId id) noexcept {
   confirmation_ = hmi::ui::show_confirmation(root_, *context_.theme, {
       overlay_text(TextId::camera_gallery_confirm), {},
       overlay_text(TextId::camera_gallery_cancel),
-      overlay_text(TextId::camera_gallery_delete), on_event, on_event, this});
+      overlay_text(TextId::camera_gallery_delete), on_event, on_event, this, true});
   if (confirmation_) confirm_id_ = id;
 }
 
@@ -396,7 +396,9 @@ void CameraGalleryPage::render() noexcept {
   show(empty_, page && page->count == 0U && state.storage_ready && !state.storage_busy && !media_busy_);
   for (std::size_t index = 0; page && index < page->count; ++index) {
     enable(rows_[index], actionable);
-    if (state.selected_id == page->items[index].id) {
+    const bool selected = state.selected_id == page->items[index].id;
+    hmi::ui::set_selection_mark(row_marks_[index], selected);
+    if (selected) {
       lv_obj_add_state(rows_[index], LV_STATE_CHECKED);
     } else {
       lv_obj_clear_state(rows_[index], LV_STATE_CHECKED);

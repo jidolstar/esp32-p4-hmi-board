@@ -57,6 +57,7 @@ class CameraGalleryPage final : public SamplePage {
   std::array<lv_obj_t*, hmi::camera::kGalleryPageCapacity> rows_{};
   std::array<lv_obj_t*, hmi::camera::kGalleryPageCapacity> row_images_{};
   std::array<lv_obj_t*, hmi::camera::kGalleryPageCapacity> row_icons_{};
+  std::array<lv_obj_t*, hmi::camera::kGalleryPageCapacity> row_marks_{};
   struct Thumbnail {
     hmi::camera::PhotoId id = 0U;
     lv_img_dsc_t image{};

@@ -436,7 +436,7 @@ void WifiApWebPage::show_stop_confirmation(const bool leave_after_stop) noexcept
       overlay_text(TextId::wifi_ap_dialog_stop_body),
       overlay_text(TextId::wifi_ap_action_cancel),
       overlay_text(TextId::wifi_ap_action_confirm_stop),
-      &WifiApWebPage::handle_confirm_cancel, &WifiApWebPage::handle_confirm_stop, this});
+      &WifiApWebPage::handle_confirm_cancel, &WifiApWebPage::handle_confirm_stop, this, true});
   if (confirmation_) leave_on_confirm_ = leave_after_stop;
 }
 

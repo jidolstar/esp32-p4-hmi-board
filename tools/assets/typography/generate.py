@@ -57,6 +57,7 @@ ROLE_ORDER = (
     # 첫 화면 제목·큰 상태 숫자처럼 화면에서 가장 큰 글자다. 목록 끝에 두어 기존 owner의
     # 생성 enum 순서를 바꾸지 않는다.
     "display",
+    "navigation_title",
 )
 KEY_PATTERN = re.compile(r"^[a-z][a-z0-9_]*(?:\.[a-z][a-z0-9_]*)+$")
 PLACEHOLDER_PATTERN = re.compile(r"\{([a-z][a-z0-9_]*):(u32|string)\}")

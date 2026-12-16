@@ -4,7 +4,7 @@
 
 namespace hmi::ui {
 
-enum class PanelRole { plain, screen, header, surface, card, status, list_item, tonal };
+enum class PanelRole { plain, screen, header, surface, card, status, list_item, tonal, input };
 
 struct PanelLayout {
   lv_coord_t width = LV_PCT(100);

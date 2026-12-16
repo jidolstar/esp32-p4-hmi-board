@@ -62,6 +62,7 @@ struct PageDescriptor {
   const char *data_key;
   SamplePage *(*create)() noexcept;
   PageSection section = PageSection::kMonitor;
+  const char *dashboard_symbol = LV_SYMBOL_FILE;
 };
 
 }  // namespace hmi::samples::suite

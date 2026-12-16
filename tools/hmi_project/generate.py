@@ -206,6 +206,11 @@ def resolve_profile_inputs(
                     },
                     "capabilities": page.data["capabilities"],
                     "verification": page.data["verification"],
+                    **(
+                        {"dashboard_symbol": page.data["dashboard_symbol"]}
+                        if "dashboard_symbol" in page.data
+                        else {}
+                    ),
                     # schema 2 registry에는 없다. 생성 descriptor도 이 값이 있을 때만 필드를 더한다.
                     **(
                         {"section": page.data["section"]}
@@ -585,10 +590,11 @@ def _page_registry_source(resolved: dict) -> str:
                     f"&create_page_{index}",
                 )
                 + (
-                    (_PAGE_SECTION_ENUM[page["section"]],)
-                    if "section" in page
+                    (_PAGE_SECTION_ENUM[page.get("section", "monitor")],)
+                    if "section" in page or "dashboard_symbol" in page
                     else ()
                 )
+                + ((f"LV_SYMBOL_{page['dashboard_symbol']}",) if "dashboard_symbol" in page else ())
             )
             + "},"
         )

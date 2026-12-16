@@ -3,6 +3,7 @@
 #include <cstddef>
 #include <cstring>
 
+#include "hmi/ui/components.hpp"
 #include "hmi/ui/date_time_view.hpp"
 
 namespace {
@@ -53,6 +54,32 @@ std::size_t timer_count() {
   return count;
 }
 
+unsigned verify_touch_targets(lv_obj_t* root) {
+  unsigned buttons = 0;
+  const auto children = lv_obj_get_child_cnt(root);
+  for (std::uint32_t index = 0; index < children; ++index) {
+    auto* child = lv_obj_get_child(root, index);
+    if (!lv_obj_check_type(child, &lv_btn_class)) {
+      buttons += verify_touch_targets(child);
+      continue;
+    }
+    lv_area_t bounds{};
+    lv_obj_get_coords(child, &bounds);
+    assert(lv_area_get_width(&bounds) >= hmi::ui::kTouchTarget);
+    assert(lv_area_get_height(&bounds) >= hmi::ui::kTouchTarget);
+    for (std::uint32_t next = index + 1; next < children; ++next) {
+      auto* sibling = lv_obj_get_child(root, next);
+      if (!lv_obj_check_type(sibling, &lv_btn_class)) continue;
+      lv_area_t other{};
+      lv_obj_get_coords(sibling, &other);
+      assert(bounds.x2 < other.x1 || other.x2 < bounds.x1 ||
+             bounds.y2 < other.y1 || other.y2 < bounds.y1);
+    }
+    ++buttons;
+  }
+  return buttons;
+}
+
 void verify_view(lv_obj_t* parent) {
   hmi::time::DateTimeModel model;
   hmi::time::TimeSyncController controller;
@@ -75,6 +102,8 @@ void verify_view(lv_obj_t* parent) {
   const hmi::ui::DateTimeViewContext context{&theme, &time, Locale::en_us, caption};
   const auto base_timers = timer_count();
   assert(view.mount(parent, context));
+  lv_obj_update_layout(parent);
+  assert(verify_touch_targets(parent) == 14U);
   assert(timer_count() == base_timers + 1);
   assert(find_label(parent, "Device clock"));
   assert(find_label(parent, "No RTC"));

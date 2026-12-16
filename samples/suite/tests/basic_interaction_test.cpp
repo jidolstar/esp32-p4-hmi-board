@@ -18,6 +18,7 @@
 #include "page_registry.hpp"
 #include "sdl_lvgl_port.hpp"
 #include "tests/window_test_mode.hpp"
+#include "ui/polylink_ci.hpp"
 #include "storage/virtual_storage_access.hpp"
 #include "time/virtual_time_sync_ports.hpp"
 
@@ -375,8 +376,11 @@ bool verify_text_input(SdlLvglPort &port, lv_obj_t *screen) {
   if (!capture_scene(port, "text-input")) {
     return false;
   }
+  constexpr char review_part[] = "ABCDEFGHIJKLMNOPQRSTUVW";
+  constexpr char review_long_value[] = "ABCDEFGHIJKLMNOPQRSTUVWABCDEFGHIJKLMNOPQRSTUVW";
   if (!check(click_label(port, "다음") && click_label(port, "한/영") &&
              click_label(port, "a") && send_key(port, SDLK_RETURN) &&
+             send_text(port, review_part) && send_text(port, review_part) &&
              send_key(port, SDLK_RETURN), "English touch keyboard and open review")) {
     return false;
   }
@@ -385,6 +389,15 @@ bool verify_text_input(SdlLvglPort &port, lv_obj_t *screen) {
     return false;
   }
   auto *review = lv_obj_get_parent(review_title);
+  auto *long_value = find_label(review, review_long_value);
+  if (!check(long_value != nullptr, "long review value present")) return false;
+  auto *value_viewport = lv_obj_get_parent(lv_obj_get_parent(long_value));
+  lv_obj_update_layout(value_viewport);
+  const auto remaining = lv_obj_get_scroll_right(value_viewport);
+  if (!check(remaining > 0 && lv_obj_get_scroll_dir(value_viewport) == LV_DIR_HOR,
+             "long review value scrolls horizontally")) return false;
+  lv_obj_scroll_to_x(value_viewport, remaining, LV_ANIM_OFF);
+  if (!capture_scene(port, "text-input-review")) return false;
   return check(find_label(review, "한") && find_label(review, "A") && find_label(review, "a") &&
          click_label(port, "확인") &&
          find_label(screen, "입력 내용을 확인했습니다") &&
@@ -397,7 +410,7 @@ bool verify_text_input(SdlLvglPort &port, lv_obj_t *screen) {
 }
 
 bool verify_dashboard_theme(SdlLvglPort &port, lv_obj_t *screen) {
-  const auto themes = hmi::ui::material_theme_definitions();
+  const auto themes = hmi::samples::suite::polylink_themes();
   const auto &light = themes.find(hmi::ui::kLightTheme)->palette;
   const auto &dark = themes.find(hmi::ui::kDarkTheme)->palette;
   auto *card_title = find_label(screen, "Basic");
@@ -414,6 +427,7 @@ bool verify_dashboard_theme(SdlLvglPort &port, lv_obj_t *screen) {
   }
   return lv_obj_get_style_bg_color(card, LV_PART_MAIN).full == lv_color_hex(light.elevated).full &&
          click_label(port, "Theme · Light") && find_label(screen, "Theme") &&
+         find_label(screen, LV_SYMBOL_OK) &&
          capture_scene(port, "theme-menu-light") && click_label(port, "Close") &&
          !find_label(screen, "Theme") && find_label(screen, "Theme · Light") &&
          select_theme(port, "Theme · Light", "Dark") && find_label(screen, "Theme · Dark") &&
@@ -438,7 +452,7 @@ double contrast(std::uint32_t first, std::uint32_t second) {
 
 bool verify_theme_definitions(lv_obj_t *screen) {
   using namespace hmi::ui;
-  const auto built_in = material_theme_definitions();
+  const auto built_in = hmi::samples::suite::polylink_themes();
   const auto light = *built_in.find(kLightTheme);
   const auto dark = *built_in.find(kDarkTheme);
   for (const auto *preset : {&light, &dark}) {
@@ -453,7 +467,9 @@ bool verify_theme_definitions(lv_obj_t *screen) {
     }
     if (contrast(colors.on_primary, colors.primary) < 4.5 ||
         contrast(colors.on_primary, colors.primary_pressed) < 4.5 ||
-        contrast(colors.on_success, colors.success) < 4.5) return false;
+        contrast(colors.on_success, colors.success) < 4.5 ||
+        contrast(colors.on_tonal_container, colors.tonal_container) < 4.5 ||
+        contrast(colors.error, colors.surface) < 4.5) return false;
   }
 
   auto custom = dark;
@@ -497,7 +513,7 @@ bool verify_display_audio(SdlLvglPort &port, lv_obj_t *screen) {
   lv_area_t brightness_area{};
   lv_obj_get_coords(brightness_slider, &brightness_area);
   if (!click(port, brightness_area.x1 + lv_area_get_width(&brightness_area) / 3,
-             (brightness_area.y1 + brightness_area.y2) / 2) ||
+             brightness_area.y1 - 8) ||
       lv_slider_get_value(brightness_slider) != 4 || !find_label(screen, "4 / 10")) {
     return false;
   }
@@ -596,6 +612,7 @@ bool verify_wifi(SdlLvglPort &port, lv_obj_t *screen,
   }
   wifi_port.set_scenario(VirtualWifiScenario::normal);
   if (!wait_for_wifi_label(port, modal_layer, "The password is incorrect.") ||
+      !lv_obj_has_state(password_field, LV_STATE_USER_2) ||
       !find_label(password_field, LV_SYMBOL_EYE_OPEN) || find_label(password_field, "n") ||
       !send_text(port, "starter123") || !click_label_on(port, modal_layer, "Connect") ||
       wifi_submission_count != 2 ||
@@ -773,6 +790,8 @@ bool verify_date_time(SdlLvglPort &port, lv_obj_t *screen,
   if (!wifi.suspend_for_power() || !reveal_dashboard_card(screen, "Date & Time") ||
       !click_label(port, "Date & Time") ||
       !find_label(screen, "Wi-Fi is off") || !capture_scene(port, "date-time-wifi-off") ||
+      !click_with_stable_press(port, screen, "+", "date-time-step-pressed") ||
+      !click_label(port, "-") ||
       !wifi.resume_after_power(lv_tick_get())) {
     return false;
   }

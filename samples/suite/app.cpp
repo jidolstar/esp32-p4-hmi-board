@@ -8,6 +8,7 @@
 #include "hmi/ui/layout.hpp"
 #include "i18n/catalog.hpp"
 #include "page_registry.hpp"
+#include "ui/polylink_ci.hpp"
 
 namespace hmi::samples::suite {
 namespace {
@@ -51,7 +52,7 @@ SampleSuiteApp::~SampleSuiteApp() {
 
 bool SampleSuiteApp::begin(const profiles::AppContext &context) {
   if (root_ || generated::page_descriptor_count() == 0U ||
-      !theme_.initialize(hmi::ui::material_theme_definitions())) {
+      !theme_.initialize(polylink_themes())) {
     return false;
   }
 
@@ -74,19 +75,18 @@ bool SampleSuiteApp::begin(const profiles::AppContext &context) {
   if (!header) return false;
 
   const auto back = create_action(header, theme_, {""}, ButtonVariant::kTonal, on_back, this);
+  brand_tile_ = create_polylink_brand_tile(header, theme_);
   title_ = create_label(header, "", theme_, TextRole::kDisplay);
   const auto appearance = create_action(header, theme_, {""}, ButtonVariant::kOutlined, on_theme, this);
   const auto language = create_action(header, theme_, suite_text::resolve(
       hmi::i18n::Locale::ko_kr, generated::TextId::locale_ko), ButtonVariant::kTonal, on_locale, this);
-  if (!back || !title_ || !appearance || !language) return false;
+  if (!back || !brand_tile_ || !title_ || !appearance || !language) return false;
 
   back_button_ = back.button;
   back_label_ = back.caption;
   theme_label_ = appearance.caption;
   locale_label_ = language.caption;
-  // 고정 카탈로그 문자열은 여러 줄에서 문구를 변경하는 LV_LABEL_LONG_DOT을 쓸 수 없다.
-  // https://github.com/lvgl/lvgl/blob/v8.4.0/src/widgets/lv_label.c
-  lv_label_set_long_mode(title_, LV_LABEL_LONG_CLIP);
+  configure_multiline(title_, 0, LV_SIZE_CONTENT, 5);
   lv_obj_set_flex_grow(title_, 1);
   refresh_theme_button();
   refresh_header();
@@ -188,6 +188,7 @@ void SampleSuiteApp::open_theme_menu() {
   lv_obj_set_style_pad_all(panel, 16, 0);
   lv_obj_set_style_pad_row(panel, 8, 0);
   lv_obj_set_flex_flow(panel, LV_FLEX_FLOW_COLUMN);
+  lv_obj_set_style_bg_opa(theme_scrim_, LV_OPA_TRANSP, 0);
   lv_obj_add_event_cb(theme_scrim_, on_theme, LV_EVENT_CLICKED, this);
 
   auto *title = hmi::ui::create_label(panel, "", theme_, hmi::ui::TextRole::kTitle);
@@ -197,8 +198,8 @@ void SampleSuiteApp::open_theme_menu() {
   }
   suite_text::label(title, locale_, generated::TextId::theme_title);
   for (const auto &choice : kThemeChoices) {
-    const auto variant = choice.id == theme_.theme_id() ? ButtonVariant::kPrimary
-                                                        : ButtonVariant::kSecondary;
+    const bool selected = choice.id == theme_.theme_id();
+    const auto variant = selected ? ButtonVariant::kTonal : ButtonVariant::kText;
     auto *button = hmi::ui::create_button(panel, "", theme_, variant, on_theme_choice, this);
     if (!button) {
       close_theme_menu();
@@ -206,6 +207,10 @@ void SampleSuiteApp::open_theme_menu() {
     }
     lv_obj_set_size(button, lv_pct(100), 48);
     suite_text::label(lv_obj_get_child(button, 0), locale_, choice.caption);
+    if (auto *mark = hmi::ui::create_selection_mark(button, theme_)) {
+      lv_obj_align(mark, LV_ALIGN_RIGHT_MID, 0, 0);
+      hmi::ui::set_selection_mark(mark, selected);
+    }
   }
   const auto close = hmi::ui::create_action(panel, theme_,
       suite_text::resolve(locale_, generated::TextId::theme_close), ButtonVariant::kText,
@@ -214,6 +219,7 @@ void SampleSuiteApp::open_theme_menu() {
     close_theme_menu();
     return;
   }
+  lv_obj_align_to(panel, lv_obj_get_parent(theme_label_), LV_ALIGN_OUT_BOTTOM_RIGHT, 0, 8);
 }
 
 void SampleSuiteApp::close_theme_menu() {
@@ -247,10 +253,12 @@ void SampleSuiteApp::refresh_theme_button() {
 void SampleSuiteApp::refresh_header() {
   if (active_page_) {
     lv_obj_clear_flag(back_button_, LV_OBJ_FLAG_HIDDEN);
+    lv_obj_add_flag(brand_tile_, LV_OBJ_FLAG_HIDDEN);
     suite_text::label(back_label_, locale_, generated::text_id(page_->back_label_key()));
     suite_text::label(title_, locale_, generated::text_id(active_page_->title_key));
   } else {
     lv_obj_add_flag(back_button_, LV_OBJ_FLAG_HIDDEN);
+    lv_obj_clear_flag(brand_tile_, LV_OBJ_FLAG_HIDDEN);
     suite_text::label(title_, locale_, generated::TextId::dashboard_title);
   }
 }

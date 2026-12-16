@@ -3,6 +3,7 @@
   "pages": [
     {
       "id": "basic",
+      "dashboard_symbol": "PLUS",
       "dashboard_title_key": "dashboard.card.basic.title",
       "title_key": "page.basic.title",
       "description_key": "page.basic.description",
@@ -27,6 +28,7 @@
     },
     {
       "id": "ui-basics",
+      "dashboard_symbol": "LIST",
       "dashboard_title_key": "dashboard.card.ui_basics.title",
       "title_key": "page.ui_basics.title",
       "description_key": "page.ui_basics.description",
@@ -51,6 +53,7 @@
     },
     {
       "id": "text-input",
+      "dashboard_symbol": "KEYBOARD",
       "dashboard_title_key": "dashboard.card.text_input.title",
       "title_key": "page.text_input.title",
       "description_key": "page.text_input.description",
@@ -75,6 +78,7 @@
     },
     {
       "id": "display-audio",
+      "dashboard_symbol": "VIDEO",
       "dashboard_title_key": "dashboard.card.display_audio.title",
       "title_key": "page.display_audio.title",
       "description_key": "page.display_audio.description",
@@ -100,6 +104,7 @@
     },
     {
       "id": "wifi",
+      "dashboard_symbol": "WIFI",
       "dashboard_title_key": "dashboard.card.wifi.title",
       "title_key": "page.wifi.title",
       "description_key": "page.wifi.description",
@@ -120,6 +125,7 @@
     },
     {
       "id": "wifi-ap-web",
+      "dashboard_symbol": "WIFI",
       "dashboard_title_key": "dashboard.card.wifi_ap_web.title",
       "title_key": "page.wifi_ap_web.title",
       "description_key": "page.wifi_ap_web.description",
@@ -140,6 +146,7 @@
     },
     {
       "id": "sd-storage",
+      "dashboard_symbol": "SD_CARD",
       "dashboard_title_key": "dashboard.card.sd_storage.title",
       "title_key": "page.sd_storage.title",
       "description_key": "page.sd_storage.description",
@@ -160,6 +167,7 @@
     },
     {
       "id": "date-time",
+      "dashboard_symbol": "BELL",
       "dashboard_title_key": "dashboard.card.date_time.title",
       "title_key": "page.date_time.title",
       "description_key": "page.date_time.description",
@@ -180,6 +188,7 @@
     },
     {
       "id": "wav-sounds",
+      "dashboard_symbol": "AUDIO",
       "dashboard_title_key": "dashboard.card.wav_sounds.title",
       "title_key": "page.wav_sounds.title",
       "description_key": "page.wav_sounds.description",
@@ -200,6 +209,7 @@
     },
     {
       "id": "camera-gallery",
+      "dashboard_symbol": "IMAGE",
       "dashboard_title_key": "dashboard.card.camera_gallery.title",
       "title_key": "page.camera_gallery.title",
       "description_key": "page.camera_gallery.description",
@@ -230,6 +240,7 @@
     },
     {
       "id": "interfaces-info",
+      "dashboard_symbol": "USB",
       "dashboard_title_key": "dashboard.card.interfaces_info.title",
       "title_key": "page.interfaces_info.title",
       "description_key": "page.interfaces_info.description",
@@ -257,6 +268,7 @@
     },
     {
       "id": "mqtt-data",
+      "dashboard_symbol": "UPLOAD",
       "dashboard_title_key": "dashboard.card.mqtt_data.title",
       "title_key": "page.mqtt_data.title",
       "description_key": "page.mqtt_data.description",
@@ -278,6 +290,7 @@
     },
     {
       "id": "power-saving",
+      "dashboard_symbol": "POWER",
       "dashboard_title_key": "dashboard.card.power_saving.title",
       "title_key": "page.power_saving.title",
       "description_key": "page.power_saving.description",

@@ -1,7 +1,5 @@
 #include "dashboard_page.hpp"
 
-#include <string_view>
-
 #include "i18n/catalog.hpp"
 #include "hmi/ui/components.hpp"
 #include "hmi/ui/layout.hpp"
@@ -12,23 +10,6 @@ namespace {
 using generated::TextId;
 constexpr TextId kSectionTitles[] = {TextId::dashboard_section_demos, TextId::dashboard_section_settings};
 constexpr const char *kSectionIcons[] = {LV_SYMBOL_PLAY, LV_SYMBOL_SETTINGS};
-
-const char *page_icon(std::string_view id) noexcept {
-  constexpr struct {
-    std::string_view id;
-    const char *symbol;
-  } icons[] = {
-      {"basic", LV_SYMBOL_PLUS}, {"ui-basics", LV_SYMBOL_LIST}, {"text-input", LV_SYMBOL_KEYBOARD},
-      {"mqtt-data", LV_SYMBOL_UPLOAD}, {"wav-sounds", LV_SYMBOL_AUDIO}, {"camera-gallery", LV_SYMBOL_IMAGE},
-      {"wifi", LV_SYMBOL_WIFI}, {"wifi-ap-web", LV_SYMBOL_WIFI}, {"display-audio", LV_SYMBOL_VIDEO},
-      {"power-saving", LV_SYMBOL_POWER}, {"sd-storage", LV_SYMBOL_SD_CARD},
-      {"date-time", LV_SYMBOL_BELL}, {"interfaces-info", LV_SYMBOL_USB},
-  };
-  for (const auto &icon : icons) {
-    if (id == icon.id) return icon.symbol;
-  }
-  return LV_SYMBOL_FILE;
-}
 
 }  // namespace
 
@@ -78,7 +59,7 @@ bool DashboardPage::mount(lv_obj_t *parent, hmi::i18n::Locale locale,
   for (std::size_t index = 0; index < count; ++index) {
     const auto &page = pages[index];
     auto *column = sections_[page.section == PageSection::kSettings ? 1 : 0].column;
-    auto *row = create_navigation_row(column, theme, page_icon(page.id), on_select, this);
+    auto *row = create_navigation_row(column, theme, page.dashboard_symbol, on_select, this);
     if (!row) {
       unmount();
       return false;

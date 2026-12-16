@@ -366,8 +366,8 @@ bool DateTimeView::create_body(lv_obj_t* parent) noexcept {
   configure_container(action_spacer, theme, false);
   lv_obj_set_height(action_spacer, 1);
   lv_obj_set_flex_grow(action_spacer, 1);
-  lv_obj_set_size(reset_button_, 132, 46);
-  lv_obj_set_size(apply_button_, 192, 46);
+  lv_obj_set_width(reset_button_, 132);
+  lv_obj_set_width(apply_button_, 192);
   return true;
 }
 
@@ -401,7 +401,7 @@ bool DateTimeView::create_field(lv_obj_t* parent, const std::size_t index,
     return false;
   }
   configure_container(controls, theme, false);
-  lv_obj_set_size(controls, LV_PCT(100), 42);
+  lv_obj_set_size(controls, LV_PCT(100), kTouchTarget);
   lv_obj_set_style_pad_all(controls, 0, 0);
   lv_obj_set_style_pad_column(controls, 8, 0);
   lv_obj_set_flex_flow(controls, LV_FLEX_FLOW_ROW);
@@ -417,8 +417,8 @@ bool DateTimeView::create_field(lv_obj_t* parent, const std::size_t index,
       increment_buttons_[index] == nullptr) {
     return false;
   }
-  lv_obj_set_size(decrement_buttons_[index], 50, 40);
-  lv_obj_set_size(increment_buttons_[index], 50, 40);
+  lv_obj_set_width(decrement_buttons_[index], 50);
+  lv_obj_set_width(increment_buttons_[index], 50);
   return true;
 }
 

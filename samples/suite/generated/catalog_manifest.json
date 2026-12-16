@@ -1,5 +1,5 @@
 {
-  "content_hash": "b537a17e531407df2ede875f4b6058ece5e4f0315d2cf4ee7a0d9cf5072048a1",
+  "content_hash": "0e085d912de158bc7e56aaa533fbb92749b6ab7e0536372daa603fe26f96eaa1",
   "cpp_namespace": "hmi::samples::suite::generated",
   "entries": [
     {
@@ -145,77 +145,77 @@
     {
       "key": "dashboard.card.basic.title",
       "placeholders": [],
-      "role": "card_title"
+      "role": "navigation_title"
     },
     {
       "key": "dashboard.card.camera_gallery.title",
       "placeholders": [],
-      "role": "card_title"
+      "role": "navigation_title"
     },
     {
       "key": "dashboard.card.date_time.title",
       "placeholders": [],
-      "role": "card_title"
+      "role": "navigation_title"
     },
     {
       "key": "dashboard.card.display_audio.title",
       "placeholders": [],
-      "role": "card_title"
+      "role": "navigation_title"
     },
     {
       "key": "dashboard.card.interfaces_info.title",
       "placeholders": [],
-      "role": "card_title"
+      "role": "navigation_title"
     },
     {
       "key": "dashboard.card.mqtt_data.title",
       "placeholders": [],
-      "role": "card_title"
+      "role": "navigation_title"
     },
     {
       "key": "dashboard.card.power_saving.title",
       "placeholders": [],
-      "role": "card_title"
+      "role": "navigation_title"
     },
     {
       "key": "dashboard.card.sd_storage.title",
       "placeholders": [],
-      "role": "card_title"
+      "role": "navigation_title"
     },
     {
       "key": "dashboard.card.text_input.title",
       "placeholders": [],
-      "role": "card_title"
+      "role": "navigation_title"
     },
     {
       "key": "dashboard.card.ui_basics.title",
       "placeholders": [],
-      "role": "card_title"
+      "role": "navigation_title"
     },
     {
       "key": "dashboard.card.wav_sounds.title",
       "placeholders": [],
-      "role": "card_title"
+      "role": "navigation_title"
     },
     {
       "key": "dashboard.card.wifi.title",
       "placeholders": [],
-      "role": "card_title"
+      "role": "navigation_title"
     },
     {
       "key": "dashboard.card.wifi_ap_web.title",
       "placeholders": [],
-      "role": "card_title"
+      "role": "navigation_title"
     },
     {
       "key": "dashboard.section.demos",
       "placeholders": [],
-      "role": "page_title"
+      "role": "card_title"
     },
     {
       "key": "dashboard.section.settings",
       "placeholders": [],
-      "role": "page_title"
+      "role": "card_title"
     },
     {
       "key": "dashboard.title",
@@ -2511,7 +2511,7 @@
     "i18n/catalog.json": "e6b7aec4af6fb6f1a603a8858ee77742031952718c9aa6a0f7b3eaa6b0972ae3",
     "i18n/en.yaml": "25f4e8f3d115c92983ae94f62dad869f2d87c79d356e53e756d3c1ad32a4d3e3",
     "i18n/ko.yaml": "2a4637709bb3bbc15332048fe10ef6ed025377ecb6d41fa3013adac5f09440b3",
-    "i18n/typography.yaml": "9b88cf71d08628587459320f9edce5982e382ca96a380b8be280e0c383210e5a"
+    "i18n/typography.yaml": "7d48502421f7e5735fab29c29b682140f40875b7c1fd7a99a803a4b529b03c69"
   },
   "symbol_prefix": "hmi_sample_suite",
   "text_count": 470

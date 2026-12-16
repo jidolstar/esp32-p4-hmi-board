@@ -28,3 +28,4 @@
 - [공통 MQTT 레이어 구축과 `mqtt-data` 검증](2026-12/20261216_001_MqttDataPort.md)
 - [샘플 공통 모달·키보드 사용 기준](2026-12/20261216_002_SharedModalKeyboard.md)
 - [샘플 Material Design 3 적용과 공통 UI 라이브러리](2026-12/20261216_003_Material3SharedUi.md)
+- [Samples Material 3 컴포넌트 전수 조사와 수정 계획](2026-12/20261216_004_Material3ComponentAudit.md)

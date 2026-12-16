@@ -10,7 +10,7 @@ namespace hmi::ui {
 lv_obj_t *create_label(lv_obj_t *parent, const char *text, UiTheme &theme,
                        TextRole role) noexcept;
 
-/** 공통 테마와 event callback이 적용된 button을 만든다. */
+/** create_action과 같은 최소 터치 크기를 적용하고 기존 버튼 반환 계약을 유지한다. */
 lv_obj_t *create_button(lv_obj_t *parent, const char *text, UiTheme &theme,
                         ButtonVariant variant, lv_event_cb_t callback,
                         void *user_data, lv_event_code_t event = LV_EVENT_ALL) noexcept;
@@ -84,6 +84,10 @@ void set_navigation_card_text(lv_obj_t *card, OverlayText title, OverlayText des
     lv_event_cb_t on_select, void *context) noexcept;
 void set_navigation_row_text(lv_obj_t *row, OverlayText title, OverlayText description) noexcept;
 
+/** 선택 표시를 위한 레이블이다. 호출자가 배치하고 선택 상태를 갱신한다. */
+[[nodiscard]] lv_obj_t *create_selection_mark(lv_obj_t *parent, UiTheme &theme) noexcept;
+void set_selection_mark(lv_obj_t *mark, bool selected) noexcept;
+
 /** anchor가 속한 화면 전체를 덮는 입력 차단막이다. 호출자가 삭제 시점을 관리한다. */
 [[nodiscard]] lv_obj_t* create_modal_scrim(lv_obj_t* anchor, UiTheme& theme) noexcept;
 
@@ -95,6 +99,7 @@ struct ProgressPanelWidgets {
   lv_obj_t* panel = nullptr;
   lv_obj_t* spinner = nullptr;
   lv_obj_t* message = nullptr;
+  lv_obj_t* footer = nullptr;
 };
 
 /** 차단막 아래에 상태 패널을 만든다. 화면은 문구와 하단 동작 영역을 채운다. */
@@ -116,6 +121,8 @@ inline constexpr lv_coord_t kInputModalBodyHeight = 204;
 
 /** 입력 폼에서 편집 중인 필드의 공통 테두리를 적용한다. */
 void style_input_focus(lv_obj_t* field, const UiTheme& theme, bool active) noexcept;
+/** 폼 문구와 함께 오류를 표시하며, 현재 테마의 오류 경계색을 따라간다. */
+void set_input_invalid(lv_obj_t* field, bool invalid) noexcept;
 
 struct ConfirmationSpec {
   OverlayText title;
@@ -125,6 +132,7 @@ struct ConfirmationSpec {
   lv_event_cb_t on_cancel = nullptr;
   lv_event_cb_t on_confirm = nullptr;
   void* context = nullptr;
+  bool destructive = false;
 };
 
 /** 화면이 소유하는 modal 위젯이다. 호출자가 화면 또는 테마를 교체하기 전에 닫는다. */

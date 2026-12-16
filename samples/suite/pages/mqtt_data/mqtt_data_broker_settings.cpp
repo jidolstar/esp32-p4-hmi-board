@@ -81,7 +81,7 @@ bool MqttDataPage::create_broker_settings() noexcept {
 
   broker_progress_ = hmi::ui::create_progress_panel(broker_settings_, theme, 48);
   if (broker_progress_.panel) {
-    auto* cancel = hmi::ui::create_button(broker_progress_.panel,
+    auto* cancel = hmi::ui::create_button(broker_progress_.footer,
         generated::text(context_.locale, TextId::mqtt_data_broker_cancel).data(), theme,
         hmi::ui::ButtonVariant::kSecondary, [](lv_event_t* event) {
           if (lv_event_get_code(event) == LV_EVENT_CLICKED) {
@@ -92,7 +92,6 @@ bool MqttDataPage::create_broker_settings() noexcept {
     if (cancel && broker_captions_.add(lv_obj_get_child(cancel, 0), TextId::mqtt_data_broker_cancel)) {
       set_catalog_text(lv_obj_get_child(cancel, 0), TextId::mqtt_data_broker_cancel);
       lv_obj_set_size(cancel, 140, hmi::ui::kInputModalHeaderHeight);
-      lv_obj_align(cancel, LV_ALIGN_BOTTOM_MID, 0, 0);
       lv_obj_add_flag(broker_progress_.panel, LV_OBJ_FLAG_HIDDEN);
     } else {
       lv_obj_del(broker_progress_.panel);
@@ -134,8 +133,10 @@ void MqttDataPage::apply_broker_settings() noexcept {
   const char* end = port_text + std::strlen(port_text);
   unsigned port = 0;
   const auto parsed = std::from_chars(port_text, end, port);
+  const bool port_invalid = parsed.ec != std::errc{} || parsed.ptr != end || port == 0 || port > 65535;
+  hmi::ui::set_input_invalid(broker_port_input_, port_invalid);
   hmi::mqtt::MqttBrokerSettings candidate;
-  if (parsed.ec != std::errc{} || parsed.ptr != end || port > 65535 ||
+  if (port_invalid ||
       !candidate.assign(lv_textarea_get_text(broker_host_input_), static_cast<std::uint16_t>(port),
                         lv_textarea_get_text(subscribe_input_), lv_textarea_get_text(publish_input_)) ||
       !mqtt_data::topics_are_utf8(candidate)) {
@@ -257,6 +258,7 @@ void MqttDataPage::set_broker_input_enabled(bool enabled) noexcept {
 }
 
 void MqttDataPage::focus_broker_field(lv_obj_t* field) noexcept {
+  hmi::ui::set_input_invalid(broker_port_input_, false);
   for (auto* input : {broker_host_input_, broker_port_input_, subscribe_input_, publish_input_}) {
     if (input == field) lv_obj_add_state(input, LV_STATE_FOCUSED);
     else lv_obj_clear_state(input, LV_STATE_FOCUSED);

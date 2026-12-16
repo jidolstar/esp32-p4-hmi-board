@@ -220,12 +220,19 @@ bool PowerSavingPage::rebuild_toggle(ToggleRow& toggle, const bool value,
     lv_obj_del(toggle.off);
   }
   // theme style이 쌓이지 않도록 선택이 바뀔 때마다 두 버튼을 새로 만든다.
-  toggle.on = create_button(
-      toggle.row, TextId::power_saving_enabled_on,
-      value ? hmi::ui::ButtonVariant::kPrimary : hmi::ui::ButtonVariant::kSecondary, false);
-  toggle.off = create_button(
-      toggle.row, TextId::power_saving_enabled_off,
-      value ? hmi::ui::ButtonVariant::kSecondary : hmi::ui::ButtonVariant::kPrimary, false);
+  toggle.on = create_button(toggle.row, TextId::power_saving_enabled_on, ButtonVariant::kOutlined, false);
+  toggle.off = create_button(toggle.row, TextId::power_saving_enabled_off, ButtonVariant::kOutlined, false);
+  if (!toggle.on || !toggle.off) return false;
+  for (auto* button : {toggle.on, toggle.off}) {
+    auto* mark = create_selection_mark(button, *context_.theme);
+    if (!mark) return false;
+    lv_obj_set_style_pad_left(button, 31, 0);
+    lv_obj_align(mark, LV_ALIGN_LEFT_MID, -22, 0);
+    const bool selected = (button == toggle.on) == value;
+    context_.theme->apply_selection(button);
+    if (selected) lv_obj_add_state(button, LV_STATE_CHECKED);
+    set_selection_mark(mark, selected);
+  }
   set_control_enabled(toggle.on, supported);
   set_control_enabled(toggle.off, supported);
   toggle.rendered_value = value;

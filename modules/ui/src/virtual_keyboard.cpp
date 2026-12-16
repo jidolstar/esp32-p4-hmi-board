@@ -4,6 +4,7 @@
 #include <array>
 
 #include "hmi/text/utf8.hpp"
+#include "hmi/ui/components.hpp"
 
 namespace hmi::ui {
 namespace {
@@ -157,25 +158,11 @@ bool VirtualKeyboard::add_dynamic_key(lv_obj_t* row, std::uint8_t row_index,
     glyph[index] = encoded.bytes[index];
   }
 
-  lv_obj_t* button = lv_btn_create(row);
-  lv_obj_t* label = button == nullptr ? nullptr : lv_label_create(button);
-  if (button == nullptr || label == nullptr) {
-    if (button != nullptr) {
-      lv_obj_del(button);
-    }
-    return false;
-  }
-  theme_->apply_button(button, variant);
-  lv_obj_set_size(button, width, row_height_);
-  lv_obj_clear_flag(button, LV_OBJ_FLAG_SCROLLABLE);
-  lv_obj_set_style_pad_all(button, 0, 0);
-  lv_obj_add_event_cb(button, &VirtualKeyboard::handle_event, LV_EVENT_CLICKED, this);
-  lv_label_set_text(label, glyph.data());
-  theme_->apply_label(label, variant == ButtonVariant::kPrimary ? TextRole::kInverse
-                                                               : TextRole::kBody);
-  lv_obj_set_style_text_font(label, resolution.font, 0);
-  lv_obj_center(label);
-  keys_[key_count_++] = {button, codepoint, static_cast<std::uint8_t>(layout_index),
+  const auto key = create_action(row, *theme_, {glyph.data(), resolution.font}, variant,
+                                 handle_event, this, width, row_height_);
+  if (!key) return false;
+  lv_obj_set_style_pad_all(key.button, 0, 0);
+  keys_[key_count_++] = {key.button, codepoint, static_cast<std::uint8_t>(layout_index),
                          row_index, action};
   return true;
 }
@@ -187,25 +174,11 @@ bool VirtualKeyboard::add_action_key(lv_obj_t* row, std::uint8_t row_index,
   if (key_count_ >= keys_.size() || caption == nullptr) {
     return false;
   }
-  lv_obj_t* button = lv_btn_create(row);
-  lv_obj_t* label = button == nullptr ? nullptr : lv_label_create(button);
-  if (button == nullptr || label == nullptr) {
-    if (button != nullptr) {
-      lv_obj_del(button);
-    }
-    return false;
-  }
-  theme_->apply_button(button, variant);
-  lv_obj_set_size(button, width, row_height_);
-  lv_obj_clear_flag(button, LV_OBJ_FLAG_SCROLLABLE);
-  lv_obj_set_style_pad_all(button, 2, 0);
-  lv_obj_add_event_cb(button, &VirtualKeyboard::handle_event, LV_EVENT_CLICKED, this);
-  lv_label_set_text(label, caption);
-  theme_->apply_label(label, variant == ButtonVariant::kPrimary ? TextRole::kInverse
-                                                               : TextRole::kBody);
-  lv_obj_set_style_text_font(label, action_font_, 0);
-  lv_obj_center(label);
-  keys_[key_count_++] = {button, 0U, 0U, row_index, action};
+  const auto key = create_action(row, *theme_, {caption, action_font_}, variant,
+                                 handle_event, this, width, row_height_);
+  if (!key) return false;
+  lv_obj_set_style_pad_all(key.button, 2, 0);
+  keys_[key_count_++] = {key.button, 0U, 0U, row_index, action};
   return true;
 }
 

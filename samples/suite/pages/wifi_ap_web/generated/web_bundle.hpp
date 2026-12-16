@@ -5,7 +5,7 @@
 
 namespace hmi::samples::suite::wifi_ap_web::generated {
 
-inline constexpr char kBundleSha256[] = "c71fffd408ef273e163f5f9ab6ebb4dd15b52664769451e93bdb9ded6c73c80a";
+inline constexpr char kBundleSha256[] = "517cf18bf57741978d46532bb734065f92ab6f4cda712b5e58b796115ae880e2";
 inline constexpr char kBundle[] = R"HMI_WEB(<!doctype html>
 <html lang="ko">
 <head>
@@ -15,16 +15,17 @@ inline constexpr char kBundle[] = R"HMI_WEB(<!doctype html>
   <title>HMI Control</title>
   <style>:root {
   color-scheme: light dark;
-  font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
-  --bg: #eef2f7;
+  font-family: "KoPub Dotum", "KoPubWorld Dotum", Poppins, "Malgun Gothic", system-ui, sans-serif;
+  --bg: #f2f4f6;
   --surface: #ffffff;
-  --text: #172033;
-  --muted: #5d6879;
-  --line: #cbd3df;
-  --accent: #245bb5;
-  --accent-strong: #17478f;
-  --accent-text: #f7f9ff;
-  --danger: #a33b3b;
+  --text: #17284f;
+  --muted: #4f4f4f;
+  --line: #d6dee8;
+  --accent: #003f7d;
+  --accent-strong: #002d59;
+  --accent-text: #ffffff;
+  --danger: #b82024;
+  --brand-mark: #e71f19;
   --shadow: 0 18px 48px rgba(31, 47, 70, .12);
 }
 
@@ -50,7 +51,7 @@ button { font: inherit; }
   gap: 18px;
 }
 
-.hero { padding: 2px 2px 0; }
+.hero { padding: 2px 2px 0 10px; border-inline-start: 4px solid var(--brand-mark); }
 h1 {
   margin: 0;
   font-size: clamp(30px, 9vw, 42px);
@@ -106,7 +107,7 @@ h1 {
   touch-action: manipulation;
 }
 .control:not(:disabled):active { transform: scale(.98); }
-.control:focus-visible { outline: 3px solid color-mix(in srgb, var(--accent) 55%, transparent); outline-offset: 3px; }
+.control:focus-visible { outline: 3px solid var(--accent); outline-offset: 3px; }
 .control[aria-pressed="true"] {
   border-color: var(--accent-strong);
   background: var(--accent);
@@ -134,15 +135,15 @@ footer {
 
 @media (prefers-color-scheme: dark) {
   :root {
-    --bg: #10141b;
-    --surface: #1a202a;
-    --text: #edf1f7;
-    --muted: #aab4c2;
-    --line: #384251;
-    --accent: #6f9de8;
-    --accent-strong: #8bb2f0;
-    --accent-text: #0e1d34;
-    --danger: #ef8d8d;
+    --bg: #101010;
+    --surface: #202020;
+    --text: #f1f1f1;
+    --muted: #bdbdbd;
+    --line: #484848;
+    --accent: #90c9f4;
+    --accent-strong: #70b4e3;
+    --accent-text: #072440;
+    --danger: #ffb4ac;
     --shadow: 0 18px 48px rgba(0, 0, 0, .24);
   }
 }

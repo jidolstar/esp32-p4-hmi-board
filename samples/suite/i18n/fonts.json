@@ -33,6 +33,14 @@
         "extra_characters": ""
       },
       {
+        "id": "navigation_title_22_bold",
+        "size": 22,
+        "weight": "bold",
+        "compressed": false,
+        "roles": ["navigation_title"],
+        "extra_characters": ""
+      },
+      {
         "id": "body_18_regular",
         "size": 18,
         "weight": "regular",

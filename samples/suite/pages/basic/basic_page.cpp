@@ -24,16 +24,16 @@ bool BasicPage::mount(lv_obj_t *parent, const PageContext &context) {
   if (!workspace) return false;
   lv_obj_set_style_max_width(workspace, 890, 0);
   auto *readout = create_panel(workspace, theme, PanelRole::tonal,
-      {lv_pct(55), 252, 28, 12, LV_FLEX_FLOW_COLUMN,
+      {lv_pct(55), 196, 28, 12, LV_FLEX_FLOW_COLUMN,
        LV_FLEX_ALIGN_CENTER, LV_FLEX_ALIGN_START});
-  PanelLayout action_layout{0, 252, 8, 0, LV_FLEX_FLOW_COLUMN,
+  PanelLayout action_layout{0, LV_SIZE_CONTENT, 8, 0, LV_FLEX_FLOW_COLUMN,
                             LV_FLEX_ALIGN_CENTER, LV_FLEX_ALIGN_CENTER};
   action_layout.grow = 1;
   auto *actions = create_panel(workspace, theme, PanelRole::plain, action_layout);
   title_ = create_label(readout, "", theme, TextRole::kOnTonal);
   count_label_ = create_label(readout, "", theme, TextRole::kOnTonal);
   const auto tap = create_action(actions, theme, {""}, ButtonVariant::kFilled, on_click, this,
-                                 lv_pct(85), 80);
+                                 lv_pct(85), 72);
   if (!title_ || !count_label_ || !tap) return false;
   tap_label_ = tap.caption;
   set_locale(context.locale);

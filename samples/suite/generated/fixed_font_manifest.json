@@ -1,38 +1,52 @@
 {
-  "content_hash": "df38545fc4d1d95c518c03642b009e07351fae28c618aef4ea0b27aa77e5c5ed",
+  "content_hash": "dc8f938b23644ad17bd0ff2f9b5f0834e437c9cf55a350b64d10e91c9b8a9bcb",
   "generator": "tools/assets/typography/generate.py",
   "header": {
-    "bytes": 1347,
+    "bytes": 1501,
     "path": "fixed_fonts.hpp",
-    "sha256": "ce9e5d0af5a82b3fdd092ef85e2cfce42a5ee85aacc0069b7e6eb141481a427b"
+    "sha256": "9544cdca61547430f42078099f7e9d6e6a85eddb2d64d5f34237d1cd3f4c24a9"
   },
   "schema_version": 1,
   "styles": [
     {
       "bpp": 4,
-      "bytes": 153341,
-      "glyph_count": 153,
+      "bytes": 150431,
+      "glyph_count": 150,
       "id": "title_32_bold",
       "output": "fonts/fixed/title_32_bold.c",
       "roles": [
         "page_title"
       ],
-      "sha256": "d72daa3ee94efe6e3a2cb790580816c35af572a122d43ca2cde1081832723fd2",
+      "sha256": "cb6254591dd8d643589b2be95ffcbe4434bc85c55b9fa8f68a8e13d306cdc73b",
       "size": 32,
       "source": "tools/assets/typography/source/pyeojin-gothic/PyeojinGothic-Bold.ttf",
       "weight": "bold"
     },
     {
       "bpp": 4,
-      "bytes": 151803,
-      "glyph_count": 131,
+      "bytes": 129700,
+      "glyph_count": 114,
       "id": "card_title_24_bold",
       "output": "fonts/fixed/card_title_24_bold.c",
       "roles": [
         "card_title"
       ],
-      "sha256": "1c91cc213b857d2b937b12bfe5fabee484d03570f338c2b5f861a6b4fc5033d8",
+      "sha256": "a6481452d3aad4edb7dec8d77359949549ec93eb01051acdd1a365ce20f2e73a",
       "size": 24,
+      "source": "tools/assets/typography/source/pyeojin-gothic/PyeojinGothic-Bold.ttf",
+      "weight": "bold"
+    },
+    {
+      "bpp": 4,
+      "bytes": 76183,
+      "glyph_count": 78,
+      "id": "navigation_title_22_bold",
+      "output": "fonts/fixed/navigation_title_22_bold.c",
+      "roles": [
+        "navigation_title"
+      ],
+      "sha256": "362cc064a39aa2d0db6cf2ef21cf5e6c6d5e174afa18894103afe506ad059409",
+      "size": 22,
       "source": "tools/assets/typography/source/pyeojin-gothic/PyeojinGothic-Bold.ttf",
       "weight": "bold"
     },

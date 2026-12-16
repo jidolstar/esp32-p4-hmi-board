@@ -4,11 +4,11 @@ roles:
   basic.heading: body
   basic.tap: control
   common.back: control
-  dashboard.card.basic.title: card_title
-  dashboard.card.text_input.title: card_title
-  dashboard.card.ui_basics.title: card_title
-  dashboard.section.demos: page_title
-  dashboard.section.settings: page_title
+  dashboard.card.basic.title: navigation_title
+  dashboard.card.text_input.title: navigation_title
+  dashboard.card.ui_basics.title: navigation_title
+  dashboard.section.demos: card_title
+  dashboard.section.settings: card_title
   dashboard.title: page_title
   locale.en: control
   locale.ko: control
@@ -72,7 +72,7 @@ roles:
   ui_basics.status.dialog_confirmed: status
   ui_basics.status.toast_expired: status
   ui_basics.status.toast_shown: status
-  dashboard.card.display_audio.title: card_title
+  dashboard.card.display_audio.title: navigation_title
   page.display_audio.title: page_title
   page.display_audio.description: body
   display_audio.brightness.title: page_title
@@ -91,7 +91,7 @@ roles:
   display_audio.status.save_failed: error
   display_audio.status.preview_unavailable: error
   display_audio.status.unavailable: error
-  dashboard.card.wifi.title: card_title
+  dashboard.card.wifi.title: navigation_title
   page.wifi.title: page_title
   page.wifi.description: body
   wifi.scan.title: page_title
@@ -139,7 +139,7 @@ roles:
   wifi.detail.selected: status
   wifi.detail.connected: status
   wifi.detail.ipv4: status
-  dashboard.card.sd_storage.title: card_title
+  dashboard.card.sd_storage.title: navigation_title
   page.sd_storage.title: page_title
   page.sd_storage.description: body
   sd_storage.action.inspect: control
@@ -161,7 +161,7 @@ roles:
   sd_storage.status.usb_io_failed: error
   sd_storage.status.usb_waiting: status
   sd_storage.status.usb_not_connected: error
-  dashboard.card.date_time.title: card_title
+  dashboard.card.date_time.title: navigation_title
   page.date_time.title: page_title
   page.date_time.description: body
   date_time.current.title: page_title
@@ -205,7 +205,7 @@ roles:
   date_time.apply.partial: error
   date_time.apply.invalid: error
   date_time.apply.system_error: error
-  dashboard.card.wav_sounds.title: card_title
+  dashboard.card.wav_sounds.title: navigation_title
   page.wav_sounds.title: page_title
   page.wav_sounds.description: body
   wav_sounds.list.title: page_title
@@ -237,7 +237,7 @@ roles:
   wav_sounds.sd.invalid: error
   wav_sounds.sd.unsupported: error
   wav_sounds.sd.io_failed: error
-  dashboard.card.wifi_ap_web.title: card_title
+  dashboard.card.wifi_ap_web.title: navigation_title
   page.wifi_ap_web.title: page_title
   page.wifi_ap_web.description: body
   wifi_ap.probe.note: body
@@ -281,7 +281,7 @@ roles:
   wifi_ap.error.start: error
   wifi_ap.error.timeout: error
   wifi_ap.error.restore: error
-  dashboard.card.interfaces_info.title: card_title
+  dashboard.card.interfaces_info.title: navigation_title
   page.interfaces_info.title: page_title
   page.interfaces_info.description: body
   interfaces.intro: body
@@ -349,7 +349,7 @@ roles:
   interfaces.camera.connection: body
   interfaces.camera.usage: body
 
-  dashboard.card.camera_gallery.title: card_title
+  dashboard.card.camera_gallery.title: navigation_title
   page.camera_gallery.title: page_title
   page.camera_gallery.description: body
   camera_gallery.gallery: card_title
@@ -376,7 +376,7 @@ roles:
   camera_gallery.delete_error: error
   camera_gallery.busy: status
 
-  dashboard.card.power_saving.title: card_title
+  dashboard.card.power_saving.title: navigation_title
   page.power_saving.title: page_title
   page.power_saving.description: body
   power_saving.state.title: field_label
@@ -421,7 +421,7 @@ roles:
   power_saving.mcu_sleep: field_label
   power_saving.mcu_wifi_notice: body
   power_saving.mcu_after: field_label
-  dashboard.card.mqtt_data.title: card_title
+  dashboard.card.mqtt_data.title: navigation_title
   page.mqtt_data.title: page_title
   page.mqtt_data.description: body
   mqtt_data.status.title: field_label

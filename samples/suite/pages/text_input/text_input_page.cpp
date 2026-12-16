@@ -144,7 +144,7 @@ bool TextInputPage::create_layout(lv_obj_t* parent) noexcept {
 
 bool TextInputPage::create_fields(lv_obj_t* parent) noexcept {
   for (std::size_t index = 0U; index < kFieldCount; ++index) {
-    auto *field = hmi::ui::create_panel(parent, *context_.theme, hmi::ui::PanelRole::card,
+    auto *field = hmi::ui::create_panel(parent, *context_.theme, hmi::ui::PanelRole::input,
                                        {LV_PCT(100), 92, 10, 5});
     if (!field) return false;
     lv_obj_add_flag(field, LV_OBJ_FLAG_CLICKABLE);
@@ -243,17 +243,27 @@ bool TextInputPage::create_review_dialog(lv_obj_t* parent) noexcept {
                          hmi::ui::TextRole::kTitle) == nullptr) {
     return false;
   }
+  hmi::ui::PanelLayout review_body_layout{LV_PCT(100), 0, 0, 8};
+  review_body_layout.grow = 1;
+  review_body_layout.scroll = true;
+  auto *review_body = hmi::ui::create_panel(dialog, *context_.theme, hmi::ui::PanelRole::plain,
+                                            review_body_layout);
+  if (!review_body) return false;
   for (std::size_t index = 0U; index < kFieldCount; ++index) {
     const hmi::ui::PanelLayout row_layout{LV_PCT(100), 68, 10, 12, LV_FLEX_FLOW_ROW,
                                           LV_FLEX_ALIGN_START, LV_FLEX_ALIGN_CENTER};
-    auto *row = hmi::ui::create_panel(dialog, *context_.theme, hmi::ui::PanelRole::card, row_layout);
+    auto *row = hmi::ui::create_panel(review_body, *context_.theme, hmi::ui::PanelRole::card, row_layout);
     if (!row) return false;
     auto *field_label = create_fixed_label(row, kFieldLabels[index], hmi::ui::TextRole::kMuted);
     hmi::ui::PanelLayout value_layout{0, 38};
     value_layout.grow = 1;
+    value_layout.scroll = true;
     value_layout.flex = false;
     auto *value_host = hmi::ui::create_panel(row, *context_.theme, hmi::ui::PanelRole::plain, value_layout);
     if (!field_label || !value_host) return false;
+    // 동적 글꼴의 조각이 가로로 길어져도 검토 값 끝까지 볼 수 있게 한다.
+    lv_obj_set_scroll_dir(value_host, LV_DIR_HOR);
+    lv_obj_set_scrollbar_mode(value_host, LV_SCROLLBAR_MODE_ACTIVE);
     lv_obj_set_width(field_label, 100);
 
     review_empty_labels_[index] = create_fixed_label(
@@ -311,14 +321,16 @@ bool TextInputPage::refresh_keyboard() noexcept {
 void TextInputPage::refresh_review() noexcept {
   for (std::size_t index = 0U; index < kFieldCount; ++index) {
     const auto value = models_[index].editor().text();
+    auto* value_widget = review_value_labels_[index].object();
     if (value.empty()) {
       lv_obj_clear_flag(review_empty_labels_[index], LV_OBJ_FLAG_HIDDEN);
-      lv_obj_add_flag(review_value_labels_[index].object(), LV_OBJ_FLAG_HIDDEN);
+      lv_obj_add_flag(value_widget, LV_OBJ_FLAG_HIDDEN);
     } else {
       (void)review_value_labels_[index].set_text(value);
       lv_obj_add_flag(review_empty_labels_[index], LV_OBJ_FLAG_HIDDEN);
-      lv_obj_clear_flag(review_value_labels_[index].object(), LV_OBJ_FLAG_HIDDEN);
+      lv_obj_clear_flag(value_widget, LV_OBJ_FLAG_HIDDEN);
     }
+    lv_obj_scroll_to_x(lv_obj_get_parent(value_widget), 0, LV_ANIM_OFF);
   }
 }
 
@@ -456,6 +468,9 @@ void TextInputPage::refresh_fields() noexcept {
 void TextInputPage::refresh_status() noexcept {
   if (status_label_ == nullptr) {
     return;
+  }
+  for (std::size_t index = 0; index < kFieldCount; ++index) {
+    hmi::ui::set_input_invalid(field_buttons_[index], has_error_ && index == active_index());
   }
   const auto& editor = active_model().editor();
   const std::array arguments = {

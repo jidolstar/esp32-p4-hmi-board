@@ -436,7 +436,7 @@ bool WifiSettingsPage::create_fields(lv_obj_t* parent) noexcept {
     PanelLayout field_layout{0, LV_PCT(100), 12};
     field_layout.grow = 1;
     field_layout.flex = false;
-    *fields[index] = create_panel(fields_row_, *context_.theme, PanelRole::card, field_layout);
+    *fields[index] = create_panel(fields_row_, *context_.theme, PanelRole::input, field_layout);
     if (!*fields[index]) return false;
     lv_obj_add_flag(*fields[index], LV_OBJ_FLAG_CLICKABLE);
     lv_obj_add_event_cb(*fields[index], &WifiSettingsPage::handle_event,
@@ -695,6 +695,10 @@ void WifiSettingsPage::refresh_status() noexcept {
     editor_id = TextId::wifi_status_password_optional;
   }
   suite_text::label(editor_status_label_, context_.locale, editor_id);
+  if (password_field_) {
+    hmi::ui::set_input_invalid(password_field_, connection_attempted_ &&
+        registration.error == hmi::connectivity::WifiRegistrationError::authentication_failed);
+  }
 
   const bool connecting = view_ == WifiPageView::editor && connection_in_progress();
   if (connecting) {

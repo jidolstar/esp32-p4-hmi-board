@@ -132,7 +132,14 @@ bool WavSoundsPage::mount(lv_obj_t *parent, const PageContext &context) {
   const auto clip_action = [&] {
     auto action = create_action(list, theme, {""}, ButtonVariant::kSecondary, on_click, this, LV_PCT(100));
     if (action) {
+      auto *mark = create_selection_mark(action.button, theme);
+      if (!mark) {
+        lv_obj_del(action.button);
+        return static_cast<lv_obj_t *>(nullptr);
+      }
       theme.apply_selection(action.button);
+      lv_obj_set_style_pad_hor(action.button, 36, 0);
+      lv_obj_align(mark, LV_ALIGN_RIGHT_MID, 22, 0);
       configure_multiline(action.caption, LV_PCT(100), LV_SIZE_CONTENT, 5, LV_TEXT_ALIGN_CENTER);
     }
     return action.button;
@@ -208,6 +215,7 @@ void WavSoundsPage::on_click(lv_event_t *event) {
     if (page.selected_ != kNoSelection) {
       auto *previous = page.selected_ == kSdIndex ? page.sd_button_ : page.clip_buttons_[page.selected_];
       lv_obj_clear_state(previous, LV_STATE_CHECKED);
+      hmi::ui::set_selection_mark(lv_obj_get_child(previous, 1), false);
     }
     if (page.selected_ == kSdIndex && button != page.sd_button_) {
       page.stop_selected();
@@ -215,6 +223,7 @@ void WavSoundsPage::on_click(lv_event_t *event) {
     page.selected_ = button == page.sd_button_
         ? kSdIndex : static_cast<std::size_t>(iter - page.clip_buttons_.begin());
     lv_obj_add_state(button, LV_STATE_CHECKED);
+    hmi::ui::set_selection_mark(lv_obj_get_child(button, 1), true);
     page.play_selected();
   }
   page.refresh();
