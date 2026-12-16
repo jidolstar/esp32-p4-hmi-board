@@ -25,7 +25,7 @@ constexpr lv_coord_t kFeedbackHeight = hmi::ui::kInputModalBodyHeight -
 bool MqttDataPage::create_broker_settings() noexcept {
   auto& theme = *context_.theme;
   broker_settings_ = hmi::ui::create_modal_scrim(root_, theme);
-  auto* panel = hmi::ui::create_input_modal_panel(broker_settings_, theme);
+  auto* panel = broker_form_ = hmi::ui::create_input_modal_panel(broker_settings_, theme);
   if (!panel) return false;
 
   const auto row = [&](lv_coord_t height) -> lv_obj_t* {
@@ -95,7 +95,29 @@ bool MqttDataPage::create_broker_settings() noexcept {
           generated::typography(TextId::text_input_keyboard_shift)),
           lv_obj_get_content_width(panel), keyboard_height)) return false;
   keyboard_.set_event_handler(&MqttDataPage::handle_broker_keyboard, this);
-  return render_broker_keyboard();
+  if (!render_broker_keyboard()) return false;
+
+  broker_progress_ = hmi::ui::create_progress_panel(broker_settings_, theme, 48);
+  if (broker_progress_.panel) {
+    auto* cancel = hmi::ui::create_button(broker_progress_.panel,
+        generated::text(context_.locale, TextId::mqtt_data_broker_cancel).data(), theme,
+        hmi::ui::ButtonVariant::kSecondary, [](lv_event_t* event) {
+          if (lv_event_get_code(event) == LV_EVENT_CLICKED) {
+            auto* page = static_cast<MqttDataPage*>(lv_event_get_user_data(event));
+            page->close_broker_settings();
+          }
+        }, this);
+    if (cancel) {
+      set_catalog_text(lv_obj_get_child(cancel, 0), TextId::mqtt_data_broker_cancel);
+      lv_obj_set_size(cancel, 140, hmi::ui::kInputModalHeaderHeight);
+      lv_obj_align(cancel, LV_ALIGN_BOTTOM_MID, 0, 0);
+      lv_obj_add_flag(broker_progress_.panel, LV_OBJ_FLAG_HIDDEN);
+    } else {
+      lv_obj_del(broker_progress_.panel);
+      broker_progress_ = {};
+    }
+  }
+  return true;
 }
 
 void MqttDataPage::open_broker_settings() noexcept {
@@ -219,12 +241,24 @@ void MqttDataPage::cancel_broker_attempt() noexcept {
 }
 
 void MqttDataPage::show_broker_feedback(TextId id) noexcept {
-  if (generated::text(context_.locale, id) != lv_label_get_text(broker_feedback_)) {
-    set_catalog_text(broker_feedback_, id);
+  auto* label = broker_attempt_ != BrokerAttempt::idle && broker_progress_.message
+      ? broker_progress_.message : broker_feedback_;
+  if (generated::text(context_.locale, id) != lv_label_get_text(label)) {
+    set_catalog_text(label, id);
   }
 }
 
 void MqttDataPage::set_broker_input_enabled(bool enabled) noexcept {
+  if (broker_progress_.panel) {
+    if (enabled) {
+      lv_obj_add_flag(broker_progress_.panel, LV_OBJ_FLAG_HIDDEN);
+      lv_obj_clear_flag(broker_form_, LV_OBJ_FLAG_HIDDEN);
+    } else {
+      lv_obj_add_flag(broker_form_, LV_OBJ_FLAG_HIDDEN);
+      lv_obj_clear_flag(broker_progress_.panel, LV_OBJ_FLAG_HIDDEN);
+    }
+    return;
+  }
   for (auto* widget : {broker_host_input_, broker_port_input_, subscribe_input_, publish_input_}) {
     if (enabled) lv_obj_clear_state(widget, LV_STATE_DISABLED);
     else lv_obj_add_state(widget, LV_STATE_DISABLED);

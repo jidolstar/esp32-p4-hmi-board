@@ -35,7 +35,13 @@ docker compose -f .\samples\mqtt-test-server\docker-compose.yml exec broker mosq
 docker compose -f .\samples\mqtt-test-server\docker-compose.yml exec broker mosquitto_pub -h broker -t 'hmi-test/device-01/command' -m 'sample-001'
 ```
 
-`MQTT_HOST_PORT`로 호스트 포트를, `MQTT_DEVICE_ID`로 토픽의 장비 ID를, `MQTT_TELEMETRY_INTERVAL`로 발행 주기(초)를 지정할 수 있다. 실기기에서 확인할 때는 테스트망에 연결된 PC의 LAN IPv4를 PowerShell 환경 변수 `MQTT_BIND_ADDRESS`에 지정한 뒤 서버를 기동한다. 이때 보드에는 같은 LAN IP와 호스트 포트를 설정한다. 기본 설정으로 돌아갈 때는 `MQTT_BIND_ADDRESS`를 해제하고 다시 기동한다.
+`MQTT_HOST_PORT`로 호스트 포트를, `MQTT_DEVICE_ID`로 토픽의 장비 ID를, `MQTT_TELEMETRY_INTERVAL`로 발행 주기(초)를 지정할 수 있다. 실기기에서 확인할 때는 [`.env.samples`](.env.samples)의 `MQTT_BIND_ADDRESS`에 브로커 PC의 Wi-Fi IPv4를 설정하고 저장소 루트에서 실행한다. 보드의 **MQTT Data → Broker settings**에 같은 주소와 `MQTT_HOST_PORT`를 입력한다.
+
+```powershell
+docker compose --env-file .\samples\mqtt-test-server\.env.samples -f .\samples\mqtt-test-server\docker-compose.yml up -d --wait broker device
+```
+
+PC에서만 사용하려면 `MQTT_BIND_ADDRESS` 환경 변수 설정을 해제하고 `--env-file` 없이 다시 기동한다. 기본 바인딩은 `127.0.0.1:18883`이다.
 
 ## Windows C++ 어댑터와 `mqtt-data`
 

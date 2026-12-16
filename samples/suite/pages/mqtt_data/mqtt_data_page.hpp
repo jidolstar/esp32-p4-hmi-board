@@ -8,6 +8,7 @@
 
 #include "generated/text_catalog.hpp"
 #include "hmi/mqtt/mqtt_monitor.hpp"
+#include "hmi/ui/components.hpp"
 #include "hmi/ui/font_repository.hpp"
 #include "hmi/ui/theme.hpp"
 #include "hmi/ui/virtual_keyboard.hpp"
@@ -105,6 +106,8 @@ class MqttDataPage final : public SamplePage {
   std::uint32_t rendered_elapsed_seconds_ = 0U;
   lv_obj_t* root_ = nullptr;
   lv_obj_t* broker_settings_ = nullptr;
+  lv_obj_t* broker_form_ = nullptr;
+  hmi::ui::ProgressPanelWidgets broker_progress_{};
   lv_obj_t* broker_host_input_ = nullptr;
   lv_obj_t* broker_port_input_ = nullptr;
   lv_obj_t* subscribe_input_ = nullptr;

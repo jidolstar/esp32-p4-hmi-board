@@ -108,6 +108,14 @@ lv_obj_t* visible(std::string_view value) {
   return label;
 }
 
+void verify_broker_progress(Locale locale, TextId status) {
+  auto* panel = lv_obj_get_parent(visible(text(locale, status)));
+  auto* spinner = lv_obj_get_child(panel, 0);
+  assert(spinner && lv_obj_check_type(spinner, &lv_spinner_class));
+  assert(!find_label(lv_scr_act(), text(locale, TextId::mqtt_data_broker_address)));
+  assert(find_label(panel, text(locale, TextId::mqtt_data_broker_cancel)));
+}
+
 void update() {
   lv_tick_inc(260);
   lv_timer_handler();
@@ -404,17 +412,23 @@ int main(int argc, char** argv) {
   client.deferred_host = "lan.example";
   enter_endpoint(app, ko, "lan.example", "18884", "other/+", "other/command");
   click(text(ko, TextId::mqtt_data_broker_connect));
-  visible(text(ko, TextId::mqtt_data_status_connecting));
+  verify_broker_progress(ko, TextId::mqtt_data_status_connecting);
+  if (screenshot) {
+    lv_refr_now(nullptr);
+    assert(display.save_screenshot((std::string(screenshot) + ".connecting.bmp").c_str()));
+  }
   assert(store.writes == 0 && std::strcmp(monitor.host(), "lan.example") == 0);
   client.status.state = MqttLinkState::subscribing;
   monitor.tick(lv_tick_get());
   update();
-  visible(text(ko, TextId::mqtt_data_status_subscribing));
+  verify_broker_progress(ko, TextId::mqtt_data_status_subscribing);
   assert(store.writes == 0);
   client.status.last_error = MqttLinkError::subscribe_rejected;
   monitor.tick(lv_tick_get());
   update();
   visible(text(ko, TextId::mqtt_data_error_subscribe_rejected));
+  auto* host_field = find_field(lv_obj_get_parent(visible(text(ko, TextId::mqtt_data_broker_address))));
+  assert(host_field && std::strcmp(lv_textarea_get_text(host_field), "lan.example") == 0);
   assert(store.writes == 0 && std::strcmp(monitor.host(), "remote.test") == 0);
 
   click(text(ko, TextId::mqtt_data_broker_connect));
@@ -437,8 +451,8 @@ int main(int argc, char** argv) {
   store.fail = false;
   client.expected_publish = "other/command";
   assert(app.handle_key(hmi::profiles::AppKey::enter));
-  auto* connect = find_label(lv_scr_act(), text(ko, TextId::mqtt_data_broker_connect));
-  assert(connect != nullptr && store.writes == 0);
+  verify_broker_progress(ko, TextId::mqtt_data_status_connecting);
+  assert(store.writes == 0);
   update();
   update();
   assert(find_label(lv_scr_act(), text(ko, TextId::mqtt_data_broker_connect)) == nullptr);

@@ -628,6 +628,9 @@ void MqttDataPage::set_locale(hmi::i18n::Locale locale) {
 }
 
 void MqttDataPage::theme_changed() {
+  if (broker_progress_.spinner) {
+    lv_obj_set_style_arc_color(broker_progress_.spinner, context_.theme->accent_color(), LV_PART_INDICATOR);
+  }
   for (std::size_t index = 0; index < entry_count_; ++index) {
     lv_obj_t* label = lv_obj_get_child(payload_list_, kFirstEntryChild + index);
     if (label != nullptr) lv_obj_set_style_border_color(label, lv_obj_get_style_text_color(label, 0), 0);
@@ -669,6 +672,8 @@ void MqttDataPage::destroy() noexcept {
   data_font_ = nullptr;
   root_ = nullptr;
   broker_settings_ = nullptr;
+  broker_form_ = nullptr;
+  broker_progress_ = {};
   broker_host_input_ = nullptr;
   broker_port_input_ = nullptr;
   subscribe_input_ = nullptr;

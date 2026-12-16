@@ -33,6 +33,16 @@ struct OverlayText {
 [[nodiscard]] lv_obj_t* create_modal_panel(lv_obj_t* scrim, UiTheme& theme,
                                           lv_coord_t maximum_width, lv_coord_t height) noexcept;
 
+struct ProgressPanelWidgets {
+  lv_obj_t* panel = nullptr;
+  lv_obj_t* spinner = nullptr;
+  lv_obj_t* message = nullptr;
+};
+
+/** 차단막 아래에 상태 패널을 만든다. 화면은 문구와 하단 동작 영역을 채운다. */
+[[nodiscard]] ProgressPanelWidgets create_progress_panel(lv_obj_t* scrim, UiTheme& theme,
+                                                         lv_coord_t footer_height = 0) noexcept;
+
 inline constexpr lv_coord_t kInputModalMaxHeight = 620;
 inline constexpr lv_coord_t kInputModalMargin = 40;
 inline constexpr lv_coord_t kInputModalRowGap = 8;

@@ -121,6 +121,25 @@ lv_obj_t* create_modal_panel(lv_obj_t* scrim, UiTheme& theme,
   return panel;
 }
 
+ProgressPanelWidgets create_progress_panel(lv_obj_t* scrim, UiTheme& theme,
+                                           lv_coord_t footer_height) noexcept {
+  auto* panel = create_modal_panel(scrim, theme, 420, 196 + footer_height);
+  if (!panel) return {};
+  lv_obj_set_style_pad_all(panel, 20, 0);
+  auto* spinner = lv_spinner_create(panel, 900, 75);
+  auto* message = create_label(panel, "", theme, TextRole::kBody);
+  if (!spinner || !message) {
+    lv_obj_del(panel);
+    return {};
+  }
+  lv_obj_set_size(spinner, 58, 58);
+  lv_obj_align(spinner, LV_ALIGN_TOP_MID, 0, 13);
+  lv_obj_set_style_arc_color(spinner, theme.accent_color(), LV_PART_INDICATOR);
+  configure_multiline(message, LV_PCT(100), 50, 5, LV_TEXT_ALIGN_CENTER);
+  lv_obj_align(message, LV_ALIGN_BOTTOM_MID, 0, -9 - footer_height);
+  return {panel, spinner, message};
+}
+
 lv_obj_t* create_input_modal_panel(lv_obj_t* scrim, UiTheme& theme) noexcept {
   if (!scrim) return nullptr;
   auto* display = lv_obj_get_disp(scrim);

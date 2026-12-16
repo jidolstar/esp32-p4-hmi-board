@@ -411,24 +411,10 @@ bool WifiSettingsPage::create_connection_overlay(lv_obj_t* layer) noexcept {
   if (connection_scrim_ == nullptr) {
     return false;
   }
-  lv_obj_t* dialog = hmi::ui::create_modal_panel(connection_scrim_, theme, 420, 196);
-  if (dialog == nullptr) {
-    return false;
-  }
-  lv_obj_set_style_pad_all(dialog, 20, 0);
-  connection_spinner_ = lv_spinner_create(dialog, 900, 75);
-  connection_message_label_ = hmi::ui::create_label(
-      dialog, "", theme, hmi::ui::TextRole::kBody);
-  if (connection_spinner_ == nullptr || connection_message_label_ == nullptr) {
-    return false;
-  }
-  lv_obj_set_size(connection_spinner_, 58, 58);
-  lv_obj_align(connection_spinner_, LV_ALIGN_TOP_MID, 0, 13);
-  lv_obj_set_style_arc_color(connection_spinner_, theme.accent_color(),
-                             LV_PART_INDICATOR);
-  hmi::ui::configure_multiline(connection_message_label_, LV_PCT(100), 50,
-                               5, LV_TEXT_ALIGN_CENTER);
-  lv_obj_align(connection_message_label_, LV_ALIGN_BOTTOM_MID, 0, -9);
+  const auto progress = hmi::ui::create_progress_panel(connection_scrim_, theme);
+  if (!progress.panel) return false;
+  connection_spinner_ = progress.spinner;
+  connection_message_label_ = progress.message;
   lv_obj_add_flag(connection_scrim_, LV_OBJ_FLAG_HIDDEN);
   return true;
 }
