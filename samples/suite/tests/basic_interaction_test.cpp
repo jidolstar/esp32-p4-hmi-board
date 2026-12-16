@@ -1,3 +1,4 @@
+#include <algorithm>
 #include <cstdio>
 #include <cstring>
 #include <filesystem>
@@ -139,18 +140,32 @@ bool click_with_stable_press(SdlLvglPort &port, lv_obj_t *screen, const char *ca
 
 bool verify_dashboard_layout(lv_obj_t *screen) {
   lv_obj_update_layout(screen);
-  const char *names[] = {"Basic", "UI Basics", "Text Input"};
-  lv_area_t cards[3]{};
-  for (unsigned index = 0; index < 3; ++index) {
-    auto *label = find_label(screen, names[index]);
-    if (label == nullptr) {
+  const char *rows[][3] = {
+      {"Basic", "UI Basics", "Text Input"},
+      {"Wi-Fi Settings", "Wi-Fi AP Web Control", "MQTT Data"},
+      {"Display & Audio", "WAV Sounds", "Power Saving"},
+      {"SD Storage", "Camera & Gallery", "Date & Time"},
+  };
+  lv_coord_t previous_bottom = 0;
+  for (const auto &row : rows) {
+    lv_area_t cards[3]{};
+    for (unsigned index = 0; index < 3; ++index) {
+      auto *label = find_label(screen, row[index]);
+      if (!label) return false;
+      lv_obj_get_coords(lv_obj_get_parent(label), &cards[index]);
+    }
+    if (cards[0].y1 <= previous_bottom || cards[0].y1 != cards[1].y1 ||
+        cards[1].y1 != cards[2].y1 || cards[0].x2 >= cards[1].x1 ||
+        cards[1].x2 >= cards[2].x1 || cards[2].x2 >= lv_disp_get_hor_res(nullptr)) {
       return false;
     }
-    lv_obj_get_coords(lv_obj_get_parent(label), &cards[index]);
+    previous_bottom = std::max({cards[0].y2, cards[1].y2, cards[2].y2});
   }
-  return cards[0].y1 == cards[1].y1 && cards[1].y1 == cards[2].y1 &&
-         cards[0].x2 < cards[1].x1 && cards[1].x2 < cards[2].x1 &&
-         cards[2].x2 < lv_disp_get_hor_res(nullptr);
+  auto *interfaces = find_label(screen, "Interface Information");
+  if (!interfaces) return false;
+  lv_area_t card{};
+  lv_obj_get_coords(lv_obj_get_parent(interfaces), &card);
+  return card.y1 > previous_bottom;
 }
 
 bool verify_basic(SdlLvglPort &port, lv_obj_t *screen) {
@@ -496,10 +511,19 @@ bool verify_wifi(SdlLvglPort &port, lv_obj_t *screen,
          click_label(port, "Back to Dashboard");
 }
 
+bool reveal_dashboard_card(lv_obj_t *screen, const char *title) {
+  auto *label = find_label(screen, title);
+  if (!label) {
+    return false;
+  }
+  lv_obj_scroll_to_view(lv_obj_get_parent(label), LV_ANIM_OFF);
+  return true;
+}
+
 bool verify_storage(SdlLvglPort &port, lv_obj_t *screen,
                     hmi::platform::windows::VirtualStorageAccess &card) {
   card.set_inserted(false);
-  if (!click_label(port, "SD Storage") ||
+  if (!reveal_dashboard_card(screen, "SD Storage") || !click_label(port, "SD Storage") ||
       !find_label(screen, "Could not mount the card. Insert a FAT-formatted card and check again.") ||
       find_label(screen, "Total: 32.0 GiB") || !capture_scene(port, "sd-storage-missing")) {
     return false;
@@ -573,7 +597,8 @@ bool verify_storage(SdlLvglPort &port, lv_obj_t *screen,
 bool verify_date_time(SdlLvglPort &port, lv_obj_t *screen,
                       hmi::platform::windows::time::VirtualTimeSyncPorts &time,
                       hmi::connectivity::WifiStaRegistration &wifi) {
-  if (!wifi.suspend_for_power() || !click_label(port, "Date & Time") ||
+  if (!wifi.suspend_for_power() || !reveal_dashboard_card(screen, "Date & Time") ||
+      !click_label(port, "Date & Time") ||
       !find_label(screen, "Wi-Fi is off") || !capture_scene(port, "date-time-wifi-off") ||
       !wifi.resume_after_power(lv_tick_get())) {
     return false;
@@ -617,15 +642,6 @@ bool verify_date_time(SdlLvglPort &port, lv_obj_t *screen,
   }
   return click_label(port, "Back to Dashboard") && click_label(port, "Date & Time") &&
          find_label(screen, "2028-02-29") && click_label(port, "Back to Dashboard");
-}
-
-bool reveal_dashboard_card(lv_obj_t *screen, const char *title) {
-  auto *label = find_label(screen, title);
-  if (!label) {
-    return false;
-  }
-  lv_obj_scroll_to_view(lv_obj_get_parent(label), LV_ANIM_OFF);
-  return true;
 }
 
 bool verify_wav_sounds(SdlLvglPort &port, lv_obj_t *screen, hmi::audio::ClipPlaybackPort audio) {
@@ -818,7 +834,7 @@ bool verify(lv_coord_t width, lv_coord_t height) {
     }
     auto *basic = find_label(screen, "Basic");
     if (basic) {
-      // 날짜 카드가 세 번째 행에 있으면 Dashboard가 마지막 스크롤 위치를 유지한다.
+      // Dashboard가 날짜 카드를 열었던 스크롤 위치를 유지한다.
       lv_obj_scroll_to_view(lv_obj_get_parent(basic), LV_ANIM_OFF);
     }
     if (!click_label(port, "Basic") || !find_label(screen, "Count: 0")) {

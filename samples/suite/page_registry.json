@@ -78,7 +78,7 @@
       "dashboard_title_key": "dashboard.card.display_audio.title",
       "title_key": "page.display_audio.title",
       "description_key": "page.display_audio.description",
-      "order": 40,
+      "order": 70,
       "entry": {
         "header": "pages/display_audio/display_audio_page.hpp",
         "type": "hmi::samples::suite::DisplayAudioPage"
@@ -103,7 +103,7 @@
       "dashboard_title_key": "dashboard.card.wifi.title",
       "title_key": "page.wifi.title",
       "description_key": "page.wifi.description",
-      "order": 50,
+      "order": 40,
       "entry": {
         "header": "pages/wifi/wifi_settings_page.hpp",
         "type": "hmi::samples::suite::WifiSettingsPage"
@@ -123,7 +123,7 @@
       "dashboard_title_key": "dashboard.card.wifi_ap_web.title",
       "title_key": "page.wifi_ap_web.title",
       "description_key": "page.wifi_ap_web.description",
-      "order": 85,
+      "order": 50,
       "entry": {
         "header": "pages/wifi_ap_web/wifi_ap_web_page.hpp",
         "type": "hmi::samples::suite::WifiApWebPage"
@@ -143,7 +143,7 @@
       "dashboard_title_key": "dashboard.card.sd_storage.title",
       "title_key": "page.sd_storage.title",
       "description_key": "page.sd_storage.description",
-      "order": 60,
+      "order": 100,
       "entry": {
         "header": "pages/sd_storage/sd_storage_page.hpp",
         "type": "hmi::samples::suite::SdStoragePage"
@@ -163,7 +163,7 @@
       "dashboard_title_key": "dashboard.card.date_time.title",
       "title_key": "page.date_time.title",
       "description_key": "page.date_time.description",
-      "order": 70,
+      "order": 120,
       "entry": {
         "header": "pages/date_time/date_time_page.hpp",
         "type": "hmi::samples::suite::DateTimePage"
@@ -203,7 +203,7 @@
       "dashboard_title_key": "dashboard.card.camera_gallery.title",
       "title_key": "page.camera_gallery.title",
       "description_key": "page.camera_gallery.description",
-      "order": 105,
+      "order": 110,
       "entry": {
         "header": "pages/camera_gallery/camera_gallery_page.hpp",
         "type": "hmi::samples::suite::CameraGalleryPage"
@@ -233,7 +233,7 @@
       "dashboard_title_key": "dashboard.card.interfaces_info.title",
       "title_key": "page.interfaces_info.title",
       "description_key": "page.interfaces_info.description",
-      "order": 110,
+      "order": 130,
       "entry": {
         "header": "pages/interfaces_info/interfaces_info_page.hpp",
         "type": "hmi::samples::suite::InterfacesInfoPage"
@@ -260,7 +260,7 @@
       "dashboard_title_key": "dashboard.card.mqtt_data.title",
       "title_key": "page.mqtt_data.title",
       "description_key": "page.mqtt_data.description",
-      "order": 130,
+      "order": 60,
       "entry": {
         "header": "pages/mqtt_data/mqtt_data_page.hpp",
         "type": "hmi::samples::suite::MqttDataPage"
@@ -281,7 +281,7 @@
       "dashboard_title_key": "dashboard.card.power_saving.title",
       "title_key": "page.power_saving.title",
       "description_key": "page.power_saving.description",
-      "order": 120,
+      "order": 90,
       "entry": {
         "header": "pages/power_saving/power_saving_page.hpp",
         "type": "hmi::samples::suite::PowerSavingPage"
