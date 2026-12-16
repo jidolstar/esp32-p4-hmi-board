@@ -12,3 +12,4 @@ __pycache__/
 .vscode/c_cpp_properties.json
 .vscode/launch.json
 .vscode/ipch
+/samples/suite/pages/mqtt_data/mqtt_data_settings.local.hpp

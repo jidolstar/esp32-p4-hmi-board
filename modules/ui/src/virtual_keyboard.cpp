@@ -273,7 +273,7 @@ bool VirtualKeyboard::render(hmi::text::KeyboardMode mode, bool shift,
                              const VirtualKeyboardCaptions& captions) noexcept {
   if (root_ == nullptr || fonts_ == nullptr || theme_ == nullptr ||
       captions.shift == nullptr || captions.symbol == nullptr ||
-      captions.language == nullptr || captions.space == nullptr ||
+      captions.space == nullptr ||
       captions.backspace == nullptr || captions.submit == nullptr) {
     return false;
   }
@@ -322,12 +322,13 @@ bool VirtualKeyboard::render(hmi::text::KeyboardMode mode, bool shift,
     }
   }
 
-  constexpr std::array<int, 6U> weights = {13, 13, 8, 36, 8, 18};
-  const lv_coord_t available = static_cast<lv_coord_t>(width_ - 5 * kGap);
+  const bool has_language = captions.language != nullptr;
+  const std::array<int, 6U> weights = {13, has_language ? 13 : 0, 8, 36, 8, 18};
+  const lv_coord_t available = static_cast<lv_coord_t>(width_ - (has_language ? 5 : 4) * kGap);
   std::array<lv_coord_t, weights.size()> widths{};
   lv_coord_t allocated = 0;
   for (std::size_t index = 0U; index + 1U < weights.size(); ++index) {
-    widths[index] = static_cast<lv_coord_t>(available * weights[index] / 96);
+    widths[index] = static_cast<lv_coord_t>(available * weights[index] / (has_language ? 96 : 83));
     allocated = static_cast<lv_coord_t>(allocated + widths[index]);
   }
   widths.back() = static_cast<lv_coord_t>(available - allocated);
@@ -336,8 +337,8 @@ bool VirtualKeyboard::render(hmi::text::KeyboardMode mode, bool shift,
                         captions.symbol,
                         symbol_active ? ButtonVariant::kPrimary
                                       : ButtonVariant::kGhost) &&
-         add_action_key(rows_[4], 4U, widths[1], VirtualKeyAction::language,
-                        captions.language, ButtonVariant::kGhost) &&
+         (!has_language || add_action_key(rows_[4], 4U, widths[1], VirtualKeyAction::language,
+                                          captions.language, ButtonVariant::kGhost)) &&
          add_dynamic_key(rows_[4], 4U, widths[2],
                          VirtualKeyAction::literal_character, ',', 0U,
                          ButtonVariant::kGhost) &&

@@ -49,6 +49,8 @@ bool SampleSuiteApp::begin(const profiles::AppContext &context) {
   ap_control_ = context.ap_control;
   camera_controller_ = context.camera_controller;
   screen_power_ = context.screen_power;
+  mqtt_monitor_ = context.mqtt_monitor;
+  mqtt_settings_store_ = context.mqtt_settings_store;
   board_id_ = context.board_id;
   root_ = lv_obj_create(lv_scr_act());
   lv_obj_remove_style_all(root_);
@@ -266,7 +268,8 @@ void SampleSuiteApp::open_page(const PageDescriptor &descriptor) {
   if (!page_->mount(page_shell_,
                     {locale_, &theme_, &levels_, wifi_registration_, wifi_input_trace_, storage_,
                      time_timer_ ? &time_runtime_ : nullptr, clip_playback_,
-                     ap_control_, request_dashboard, this, camera_controller_, screen_power_, board_id_})) {
+                     ap_control_, request_dashboard, this, camera_controller_, screen_power_, board_id_,
+                     mqtt_monitor_, mqtt_settings_store_})) {
     close_page();
     dashboard_.set_visible(true);
     return;

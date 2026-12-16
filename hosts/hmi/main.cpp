@@ -4,6 +4,12 @@
 #include "board_target.hpp"
 #include "level_settings_adapter.hpp"
 #include "selected_profile.hpp"
+#if HMI_PROFILE_HAS_MQTT
+#include <cstdio>
+#include "hmi/mqtt/mqtt_monitor.hpp"
+#include "mqtt/esp_mqtt_client.hpp"
+#include "mqtt/preferences_mqtt_settings_store.hpp"
+#endif
 #if HMI_PROFILE_HAS_POWER
 #include "hmi/ui/screen_wake_guard.hpp"
 #include "power/board_screen_power.hpp"
@@ -79,6 +85,21 @@ hmi::connectivity::WifiApWebSessionSource ap_session_source() {
 #if HMI_PROFILE_HAS_TIME
 hmi::platform::hmi_host::time::EspNetworkTime network_time;
 #endif
+#if HMI_PROFILE_HAS_MQTT
+hmi::mqtt::MqttMonitor& mqtt_monitor() {
+  static hmi::platform::hmi_host::mqtt::EspMqttClient client;
+  char suffix[13]{};
+  std::snprintf(suffix, sizeof(suffix), "%012llX", ESP.getEfuseMac() & 0xFFFFFFFFFFFFULL);
+  static hmi::mqtt::MqttMonitor monitor(client.port(), {nullptr, [](void*) noexcept {
+#if HMI_PROFILE_HAS_CONNECTIVITY
+    return wifi.snapshot().has_ip;
+#else
+    return false;
+#endif
+  }}, suffix);
+  return monitor;
+}
+#endif
 hmi::profiles::generated::SelectedProfileApp app;
 bool running = false;
 
@@ -131,6 +152,12 @@ void setup() {
   context.board_id = "jc8012p4a1";
 #endif
   context.clip_playback = settings.clip_playback_port();
+#if HMI_PROFILE_HAS_MQTT
+  context.mqtt_monitor = &mqtt_monitor();
+  static const auto mqtt_settings = hmi::platform::hmi_host::mqtt::preferences_mqtt_settings_store(
+      hmi::profiles::generated::kSelectedNvsNamespace);
+  context.mqtt_settings_store = &mqtt_settings;
+#endif
 #if HMI_PROFILE_HAS_TIME
   hmi::time::TimeSyncPorts time_ports;
 #if !HMI_BOARD_JC1060P470C
@@ -229,6 +256,9 @@ void setup() {
 
 void loop() {
   if (running) {
+#if HMI_PROFILE_HAS_MQTT
+    mqtt_monitor().tick(lv_tick_get());
+#endif
 #if HMI_SD_WIFI_PROBE
     poll_sd_probe();
 #endif

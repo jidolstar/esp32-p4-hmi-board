@@ -19,7 +19,9 @@ int main() {
   assert(latin.keys[0].codepoint == 'q');
   assert(latin_shift.keys[0].codepoint == 'Q');
   assert(numbers.size == 10U);
-  assert(symbols.size == 16U);
+  assert(symbols.size == 18U);
+  assert(symbols.keys[16].codepoint == '/');
+  assert(symbols.keys[17].codepoint == ':');
   assert(keyboard_layout(KeyboardMode::number, true).keys == numbers.keys);
 
   assert(hangul.row_count == 3U);
@@ -43,7 +45,7 @@ int main() {
   assert(symbols.rows[1].key_offset == 6U);
   assert(symbols.rows[1].key_count == 5U);
   assert(symbols.rows[2].key_offset == 11U);
-  assert(symbols.rows[2].key_count == 5U);
+  assert(symbols.rows[2].key_count == 7U);
 
   // 두벌식/QWERTY의 10/9/7 순서가 일반 키보드 행과 일치한다.
   assert(hangul.keys[9].codepoint == 0x3154U);   // ㅔ

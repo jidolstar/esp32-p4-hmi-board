@@ -22,28 +22,15 @@ std::size_t field_index(const WifiInputField field) noexcept {
 
 constexpr lv_coord_t kNetworkRowHeight = 78;
 constexpr lv_coord_t kNetworkRowGap = 8;
-constexpr lv_coord_t kEditorGap = 8;
-constexpr lv_coord_t kEditorHeaderHeight = 46;
+constexpr lv_coord_t kEditorGap = hmi::ui::kInputModalRowGap;
+constexpr lv_coord_t kEditorHeaderHeight = hmi::ui::kInputModalHeaderHeight;
 constexpr lv_coord_t kSelectionHeight = 48;
 constexpr lv_coord_t kFieldsHeight = 96;
 constexpr lv_coord_t kPasswordToggleWidth = 44;
 constexpr lv_coord_t kPasswordToggleGap = 8;
-constexpr lv_coord_t kEditorStatusHeight = 44;
-constexpr lv_coord_t kEditorWidth = 960;
-constexpr lv_coord_t kEditorHeight = 620;
+constexpr lv_coord_t kEditorStatusHeight = hmi::ui::kInputModalBodyHeight -
+    kSelectionHeight - kFieldsHeight - 2 * kEditorGap;
 constexpr lv_coord_t kOpenEditorHeight = 250;
-
-lv_obj_t* create_scrim(lv_obj_t* layer, hmi::ui::UiTheme& theme) noexcept {
-  lv_obj_t* scrim = lv_obj_create(layer);
-  if (scrim != nullptr) {
-    theme.apply_scrim(scrim);
-    lv_obj_set_size(scrim, LV_PCT(100), LV_PCT(100));
-    lv_obj_set_style_pad_all(scrim, 0, 0);
-    lv_obj_clear_flag(scrim, LV_OBJ_FLAG_SCROLLABLE);
-    lv_obj_add_flag(scrim, LV_OBJ_FLAG_CLICKABLE);
-  }
-  return scrim;
-}
 
 void set_hidden(lv_obj_t* object, bool hidden) noexcept {
   if (hidden) {
@@ -346,24 +333,14 @@ bool WifiSettingsPage::create_layout(lv_obj_t* parent) noexcept {
 
 bool WifiSettingsPage::create_editor(lv_obj_t* layer) noexcept {
   auto& theme = *context_.theme;
-  editor_scrim_ = create_scrim(layer, theme);
+  editor_scrim_ = hmi::ui::create_modal_scrim(layer, theme);
   if (editor_scrim_ == nullptr) {
     return false;
   }
-  editor_view_ = lv_obj_create(editor_scrim_);
+  editor_view_ = hmi::ui::create_input_modal_panel(editor_scrim_, theme);
   if (editor_view_ == nullptr) {
     return false;
   }
-  theme.apply_dialog(editor_view_);
-  lv_obj_update_layout(layer);
-  lv_obj_set_size(editor_view_,
-                  std::min<lv_coord_t>(kEditorWidth, lv_obj_get_width(layer) - 40),
-                  std::min<lv_coord_t>(kEditorHeight, lv_obj_get_height(layer) - 40));
-  lv_obj_center(editor_view_);
-  lv_obj_clear_flag(editor_view_, LV_OBJ_FLAG_SCROLLABLE);
-  lv_obj_set_style_pad_all(editor_view_, 18, 0);
-  lv_obj_set_style_pad_row(editor_view_, kEditorGap, 0);
-  lv_obj_set_flex_flow(editor_view_, LV_FLEX_FLOW_COLUMN);
 
   lv_obj_t* header = lv_obj_create(editor_view_);
   if (header == nullptr) {
@@ -430,18 +407,14 @@ bool WifiSettingsPage::create_editor(lv_obj_t* layer) noexcept {
 bool WifiSettingsPage::create_connection_overlay(lv_obj_t* layer) noexcept {
   auto& theme = *context_.theme;
   // top layer를 덮어 앱 머리줄의 탐색·언어·테마 버튼도 누를 수 없게 한다.
-  connection_scrim_ = create_scrim(layer, theme);
+  connection_scrim_ = hmi::ui::create_modal_scrim(layer, theme);
   if (connection_scrim_ == nullptr) {
     return false;
   }
-  lv_obj_t* dialog = lv_obj_create(connection_scrim_);
+  lv_obj_t* dialog = hmi::ui::create_modal_panel(connection_scrim_, theme, 420, 196);
   if (dialog == nullptr) {
     return false;
   }
-  theme.apply_dialog(dialog);
-  lv_obj_set_size(dialog, 420, 196);
-  lv_obj_center(dialog);
-  lv_obj_clear_flag(dialog, LV_OBJ_FLAG_SCROLLABLE);
   lv_obj_set_style_pad_all(dialog, 20, 0);
   connection_spinner_ = lv_spinner_create(dialog, 900, 75);
   connection_message_label_ = hmi::ui::create_label(
@@ -651,11 +624,8 @@ bool WifiSettingsPage::create_fields(lv_obj_t* parent) noexcept {
 }
 
 bool WifiSettingsPage::create_keyboard(lv_obj_t* parent) noexcept {
-  lv_obj_update_layout(parent);
+  const lv_coord_t height = hmi::ui::input_modal_keyboard_height(parent);
   const lv_coord_t width = lv_obj_get_content_width(parent);
-  const lv_coord_t height = static_cast<lv_coord_t>(
-      lv_obj_get_content_height(parent) - kEditorHeaderHeight -
-      kSelectionHeight - kFieldsHeight - kEditorStatusHeight - 4 * kEditorGap);
   if (!keyboard_.create(
           parent, fonts_, *context_.theme,
           generated::fixed_font(
@@ -743,12 +713,7 @@ void WifiSettingsPage::refresh_field_focus() noexcept {
   for (std::size_t index = 0U; index < fields.size(); ++index) {
     const bool active = editable && index == active_index();
     input_lines_[index].set_active(active);
-    lv_obj_set_style_border_width(fields[index], active ? 2 : 1, 0);
-    if (active) {
-      lv_obj_set_style_border_color(fields[index], context_.theme->accent_color(), 0);
-    } else {
-      lv_obj_remove_local_style_prop(fields[index], LV_STYLE_BORDER_COLOR, LV_PART_MAIN);
-    }
+    hmi::ui::style_input_focus(fields[index], *context_.theme, active);
   }
 }
 
@@ -871,8 +836,8 @@ void WifiSettingsPage::refresh_view() noexcept {
   lv_obj_clear_flag(editor_scrim_, LV_OBJ_FLAG_HIDDEN);
   const bool open = is_open_selection();
   lv_obj_set_height(editor_view_, open ? kOpenEditorHeight
-      : std::min<lv_coord_t>(kEditorHeight,
-                            lv_obj_get_height(lv_obj_get_parent(editor_scrim_)) - 40));
+      : std::min<lv_coord_t>(hmi::ui::kInputModalMaxHeight,
+                            lv_obj_get_height(lv_obj_get_parent(editor_scrim_)) - hmi::ui::kInputModalMargin));
   const TextId heading_id = has_selection_
                                 ? TextId::wifi_editor_selected_title
                                 : TextId::wifi_editor_manual_title;

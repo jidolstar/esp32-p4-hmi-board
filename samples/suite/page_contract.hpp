@@ -28,6 +28,8 @@ struct PageContext {
   hmi::camera::CameraGalleryController *camera_controller = nullptr;
   hmi::power::ScreenPowerController *screen_power = nullptr;
   const char *board_id = nullptr;
+  hmi::mqtt::MqttMonitor *mqtt_monitor = nullptr;
+  const hmi::mqtt::MqttSettingsStore *mqtt_settings_store = nullptr;
 };
 
 /**

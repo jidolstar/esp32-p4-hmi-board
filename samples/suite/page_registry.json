@@ -256,6 +256,27 @@
       "section": "settings"
     },
     {
+      "id": "mqtt-data",
+      "dashboard_title_key": "dashboard.card.mqtt_data.title",
+      "title_key": "page.mqtt_data.title",
+      "description_key": "page.mqtt_data.description",
+      "order": 130,
+      "entry": {
+        "header": "pages/mqtt_data/mqtt_data_page.hpp",
+        "type": "hmi::samples::suite::MqttDataPage"
+      },
+      "sources": {
+        "common": ["pages/mqtt_data/mqtt_data_page.cpp", "pages/mqtt_data/mqtt_data_view.cpp",
+                   "pages/mqtt_data/mqtt_data_broker_settings.cpp"],
+        "windows": [],
+        "hmi": []
+      },
+      "capabilities": ["connectivity", "i18n", "mqtt"],
+      "verification": ["hmi_mqtt_data_interaction", "hmi_mqtt_data_interaction_1024"],
+      "data_key": "mqtt_data",
+      "section": "monitor"
+    },
+    {
       "id": "power-saving",
       "dashboard_title_key": "dashboard.card.power_saving.title",
       "title_key": "page.power_saving.title",

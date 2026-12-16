@@ -19,6 +19,21 @@ function(add_suite_module_test name source)
   target_link_libraries(${name} PRIVATE hmi_selected_app)
 endfunction()
 
+foreach(test mqtt_monitor mqtt_message_history)
+  add_suite_module_test(hmi_${test} modules/mqtt/tests/${test}_test.cpp)
+endforeach()
+foreach(test mqtt_packet_codec winsock_mqtt_client)
+  add_suite_module_test(hmi_windows_${test} platform/windows/mqtt/tests/${test}_test.cpp)
+endforeach()
+add_executable(hmi_windows_mqtt_broker_test
+  "${PROJECT_SOURCE_DIR}/platform/windows/mqtt/tests/mqtt_broker_integration_test.cpp")
+target_link_libraries(hmi_windows_mqtt_broker_test PRIVATE hmi_selected_app)
+add_suite_module_test(hmi_mqtt_data_interaction samples/suite/pages/mqtt_data/tests/mqtt_data_interaction_test.cpp)
+target_link_libraries(hmi_mqtt_data_interaction PRIVATE hmi_windows_lvgl)
+add_test(NAME hmi_mqtt_data_interaction_1024 COMMAND hmi_mqtt_data_interaction --compact)
+set_tests_properties(hmi_mqtt_data_interaction hmi_mqtt_data_interaction_1024 PROPERTIES
+  ENVIRONMENT "SDL_VIDEODRIVER=dummy;SDL_AUDIODRIVER=dummy")
+
 foreach(test utf8 editor hangul_composer input_model keyboard_layout)
   add_suite_module_test(hmi_text_${test} modules/text/tests/${test}_test.cpp)
 endforeach()

@@ -1,5 +1,5 @@
 {
-  "content_hash": "89eaf9a6c1288dcd509556cf70a46025493c70bf9662f0269fbc6338ace0755e",
+  "content_hash": "723345fc00add67e931797059a44ce14afd4b1b390dd330706412d07ea6f7e2a",
   "cpp_namespace": "hmi::samples::suite::generated",
   "entries": [
     {
@@ -164,6 +164,11 @@
     },
     {
       "key": "dashboard.card.interfaces_info.title",
+      "placeholders": [],
+      "role": "card_title"
+    },
+    {
+      "key": "dashboard.card.mqtt_data.title",
       "placeholders": [],
       "role": "card_title"
     },
@@ -838,6 +843,270 @@
       "role": "field_label"
     },
     {
+      "key": "mqtt_data.broker.address",
+      "placeholders": [],
+      "role": "field_label"
+    },
+    {
+      "key": "mqtt_data.broker.cancel",
+      "placeholders": [],
+      "role": "control"
+    },
+    {
+      "key": "mqtt_data.broker.connect",
+      "placeholders": [],
+      "role": "key_action"
+    },
+    {
+      "key": "mqtt_data.broker.dialog_title",
+      "placeholders": [],
+      "role": "page_title"
+    },
+    {
+      "key": "mqtt_data.broker.invalid",
+      "placeholders": [],
+      "role": "error"
+    },
+    {
+      "key": "mqtt_data.broker.port",
+      "placeholders": [],
+      "role": "field_label"
+    },
+    {
+      "key": "mqtt_data.broker.save_failed",
+      "placeholders": [],
+      "role": "error"
+    },
+    {
+      "key": "mqtt_data.broker.settings",
+      "placeholders": [],
+      "role": "control"
+    },
+    {
+      "key": "mqtt_data.broker.subscribe",
+      "placeholders": [],
+      "role": "field_label"
+    },
+    {
+      "key": "mqtt_data.broker.timeout",
+      "placeholders": [],
+      "role": "error"
+    },
+    {
+      "key": "mqtt_data.broker.title",
+      "placeholders": [],
+      "role": "field_label"
+    },
+    {
+      "key": "mqtt_data.count.title",
+      "placeholders": [],
+      "role": "field_label"
+    },
+    {
+      "key": "mqtt_data.error.auth_rejected",
+      "placeholders": [],
+      "role": "error"
+    },
+    {
+      "key": "mqtt_data.error.connect_failed",
+      "placeholders": [],
+      "role": "error"
+    },
+    {
+      "key": "mqtt_data.error.connect_rejected",
+      "placeholders": [],
+      "role": "error"
+    },
+    {
+      "key": "mqtt_data.error.connection_lost",
+      "placeholders": [],
+      "role": "error"
+    },
+    {
+      "key": "mqtt_data.error.protocol_error",
+      "placeholders": [],
+      "role": "error"
+    },
+    {
+      "key": "mqtt_data.error.recent",
+      "placeholders": [
+        {
+          "name": "reason",
+          "type": "string"
+        }
+      ],
+      "role": "error"
+    },
+    {
+      "key": "mqtt_data.error.resolve_failed",
+      "placeholders": [],
+      "role": "error"
+    },
+    {
+      "key": "mqtt_data.error.start_failed",
+      "placeholders": [],
+      "role": "error"
+    },
+    {
+      "key": "mqtt_data.error.subscribe_rejected",
+      "placeholders": [],
+      "role": "error"
+    },
+    {
+      "key": "mqtt_data.footer",
+      "placeholders": [],
+      "role": "body"
+    },
+    {
+      "key": "mqtt_data.last.none",
+      "placeholders": [],
+      "role": "status"
+    },
+    {
+      "key": "mqtt_data.last.seconds",
+      "placeholders": [
+        {
+          "name": "seconds",
+          "type": "u32"
+        }
+      ],
+      "role": "status"
+    },
+    {
+      "key": "mqtt_data.last.title",
+      "placeholders": [],
+      "role": "field_label"
+    },
+    {
+      "key": "mqtt_data.payload.empty",
+      "placeholders": [],
+      "role": "body"
+    },
+    {
+      "key": "mqtt_data.payload.font_unavailable",
+      "placeholders": [],
+      "role": "error"
+    },
+    {
+      "key": "mqtt_data.payload.history",
+      "placeholders": [
+        {
+          "name": "count",
+          "type": "u32"
+        }
+      ],
+      "role": "status"
+    },
+    {
+      "key": "mqtt_data.payload.not_configured",
+      "placeholders": [],
+      "role": "body"
+    },
+    {
+      "key": "mqtt_data.payload.title",
+      "placeholders": [],
+      "role": "card_title"
+    },
+    {
+      "key": "mqtt_data.payload.truncated",
+      "placeholders": [
+        {
+          "name": "shown",
+          "type": "u32"
+        },
+        {
+          "name": "total",
+          "type": "u32"
+        }
+      ],
+      "role": "status"
+    },
+    {
+      "key": "mqtt_data.publish.failed",
+      "placeholders": [],
+      "role": "status"
+    },
+    {
+      "key": "mqtt_data.publish.full",
+      "placeholders": [],
+      "role": "status"
+    },
+    {
+      "key": "mqtt_data.publish.queued",
+      "placeholders": [],
+      "role": "status"
+    },
+    {
+      "key": "mqtt_data.publish.send",
+      "placeholders": [],
+      "role": "control"
+    },
+    {
+      "key": "mqtt_data.publish.topic",
+      "placeholders": [],
+      "role": "field_label"
+    },
+    {
+      "key": "mqtt_data.status.connecting",
+      "placeholders": [],
+      "role": "status"
+    },
+    {
+      "key": "mqtt_data.status.invalid_settings",
+      "placeholders": [],
+      "role": "status"
+    },
+    {
+      "key": "mqtt_data.status.not_configured",
+      "placeholders": [],
+      "role": "status"
+    },
+    {
+      "key": "mqtt_data.status.receiving",
+      "placeholders": [],
+      "role": "status"
+    },
+    {
+      "key": "mqtt_data.status.reconnecting",
+      "placeholders": [],
+      "role": "status"
+    },
+    {
+      "key": "mqtt_data.status.start_failed",
+      "placeholders": [],
+      "role": "status"
+    },
+    {
+      "key": "mqtt_data.status.subscribing",
+      "placeholders": [],
+      "role": "status"
+    },
+    {
+      "key": "mqtt_data.status.title",
+      "placeholders": [],
+      "role": "field_label"
+    },
+    {
+      "key": "mqtt_data.status.unavailable",
+      "placeholders": [],
+      "role": "status"
+    },
+    {
+      "key": "mqtt_data.status.waiting_message",
+      "placeholders": [],
+      "role": "status"
+    },
+    {
+      "key": "mqtt_data.status.waiting_network",
+      "placeholders": [],
+      "role": "status"
+    },
+    {
+      "key": "mqtt_data.topic.title",
+      "placeholders": [],
+      "role": "field_label"
+    },
+    {
       "key": "page.basic.description",
       "placeholders": [],
       "role": "body"
@@ -884,6 +1153,16 @@
     },
     {
       "key": "page.interfaces_info.title",
+      "placeholders": [],
+      "role": "page_title"
+    },
+    {
+      "key": "page.mqtt_data.description",
+      "placeholders": [],
+      "role": "body"
+    },
+    {
+      "key": "page.mqtt_data.title",
       "placeholders": [],
       "role": "page_title"
     },
@@ -2200,10 +2479,10 @@
   "schema_version": 1,
   "sources": {
     "i18n/catalog.json": "e6b7aec4af6fb6f1a603a8858ee77742031952718c9aa6a0f7b3eaa6b0972ae3",
-    "i18n/en.yaml": "c2b2134886e3069dba91227d8c3392ab7853afb92225efb261f0a18596b9bc0f",
-    "i18n/ko.yaml": "3d0f94dad4ac451ae0ddbfd3fc7d3b752efd47360b28fd8201357c3ebeac0392",
-    "i18n/typography.yaml": "c39a6b8f02cafd2a5173c2a038df35193a7565d313ea67de7f339f128fa8d44e"
+    "i18n/en.yaml": "d1fa73864e5ca781c891b8d1cbf5241056b9fed6394a4fc0d639d0b9fa4acc87",
+    "i18n/ko.yaml": "5c4172ff21a3ca0407118a973730aebdb2902e5996fb0129f726d85c677b3dbc",
+    "i18n/typography.yaml": "6621f0551e69cb6f2ea6a918c5968276ef088cf27737369dc873415df181bdd4"
   },
   "symbol_prefix": "hmi_sample_suite",
-  "text_count": 414
+  "text_count": 465
 }

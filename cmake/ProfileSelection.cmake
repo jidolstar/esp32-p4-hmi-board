@@ -52,7 +52,10 @@ function(hmi_add_selected_profile_app)
   target_link_libraries(hmi_selected_app PUBLIC lvgl::lvgl)
   # Windows MQTT adapter는 Winsock을 사용한다. MQTT가 없는 profile은 링크하지 않는다.
   if(WIN32 AND HMI_PROFILE_HAS_MQTT)
-    target_link_libraries(hmi_selected_app PUBLIC ws2_32)
+    set(mqtt_sources ${HMI_HOST_SOURCES})
+    list(FILTER mqtt_sources INCLUDE REGEX "/platform/windows/mqtt/")
+    target_sources(hmi_selected_app PRIVATE ${mqtt_sources})
+    target_link_libraries(hmi_selected_app PUBLIC ws2_32 advapi32)
   endif()
   # Windows HTTPS adapter는 WinHTTP를 사용한다. GO API가 없는 profile은 링크하지 않는다.
   if(WIN32 AND HMI_PROFILE_HAS_GOAPI)

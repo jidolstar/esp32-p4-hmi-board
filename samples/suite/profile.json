@@ -25,7 +25,7 @@
   "include_dirs": [
     "."
   ],
-  "modules": ["camera", "connectivity", "i18n", "power", "settings", "storage", "text", "time", "ui"],
+  "modules": ["camera", "connectivity", "i18n", "mqtt", "power", "settings", "storage", "text", "time", "ui"],
   "hosts": {
     "windows": {
       "enabled": true
@@ -39,6 +39,7 @@
   "assets": [],
   "config": [
     "page_registry.json",
+    "pages/mqtt_data/mqtt_data_settings.example.hpp",
     "pages/wifi_ap_web/web_bundle.json",
     "pages/wifi_ap_web/web/index.html",
     "pages/wifi_ap_web/web/app.css",
@@ -70,6 +71,12 @@
   },
   "verification": {
     "tests": [
+      "hmi_mqtt_monitor",
+      "hmi_mqtt_message_history",
+      "hmi_windows_mqtt_packet_codec",
+      "hmi_windows_winsock_mqtt_client",
+      "hmi_mqtt_data_interaction",
+      "hmi_mqtt_data_interaction_1024",
       "hmi_sample_suite_windows_smoke",
       "hmi_sample_suite_windows_smoke_jc1060p470c",
       "hmi_sample_suite_basic_interaction",

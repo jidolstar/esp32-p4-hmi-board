@@ -310,26 +310,16 @@ bool TextInputPage::create_keyboard(lv_obj_t* parent) noexcept {
 }
 
 bool TextInputPage::create_review_dialog(lv_obj_t* parent) noexcept {
-  review_scrim_ = lv_obj_create(parent);
+  review_scrim_ = hmi::ui::create_modal_scrim(parent, *context_.theme);
   if (review_scrim_ == nullptr) {
     return false;
   }
-  context_.theme->apply_scrim(review_scrim_);
-  lv_obj_set_style_bg_opa(review_scrim_, LV_OPA_50, 0);
-  lv_obj_set_size(review_scrim_, LV_PCT(100), LV_PCT(100));
-  lv_obj_set_pos(review_scrim_, 0, 0);
-  lv_obj_clear_flag(review_scrim_, LV_OBJ_FLAG_SCROLLABLE);
-  lv_obj_add_flag(review_scrim_, LV_OBJ_FLAG_FLOATING | LV_OBJ_FLAG_CLICKABLE |
-                                     LV_OBJ_FLAG_HIDDEN);
+  lv_obj_add_flag(review_scrim_, LV_OBJ_FLAG_HIDDEN);
 
-  lv_obj_t* dialog = lv_obj_create(review_scrim_);
+  lv_obj_t* dialog = hmi::ui::create_modal_panel(review_scrim_, *context_.theme, 620, 410);
   if (dialog == nullptr) {
     return false;
   }
-  context_.theme->apply_dialog(dialog);
-  lv_obj_set_size(dialog, 620, 410);
-  lv_obj_center(dialog);
-  lv_obj_clear_flag(dialog, LV_OBJ_FLAG_SCROLLABLE);
   lv_obj_set_style_pad_all(dialog, 24, 0);
   lv_obj_set_style_pad_row(dialog, 12, 0);
   lv_obj_set_flex_flow(dialog, LV_FLEX_FLOW_COLUMN);
@@ -949,7 +939,7 @@ std::string_view TextInputPage::field_text(TextFieldId field) const noexcept {
 }
 
 void TextInputPage::destroy() noexcept {
-  // review_scrim_은 전체 화면 정렬을 위해 root_의 형제이므로 별도로 해제한다.
+  // 공통 모달은 화면 소유 위젯이므로 페이지보다 먼저 정리한다.
   if (review_scrim_ != nullptr) {
     lv_obj_del(review_scrim_);
   }

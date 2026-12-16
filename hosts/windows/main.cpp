@@ -4,6 +4,12 @@
 #include "level_settings_adapter.hpp"
 #include "sdl_lvgl_port.hpp"
 #include "selected_profile.hpp"
+#if HMI_PROFILE_HAS_MQTT
+#include <random>
+#include "hmi/mqtt/mqtt_monitor.hpp"
+#include "mqtt/winsock_mqtt_client.hpp"
+#include "mqtt/registry_mqtt_settings_store.hpp"
+#endif
 #if HMI_PROFILE_HAS_POWER
 #include "hmi/ui/screen_wake_guard.hpp"
 #include "power/memory_screen_power_settings.hpp"
@@ -74,6 +80,17 @@ int main(int argc, char **argv) {
   hmi::profiles::AppContext context{hmi::profiles::generated::kSelectedHostId, settings.port()};
   context.board_id = board_id;
   context.clip_playback = settings.clip_playback_port();
+#if HMI_PROFILE_HAS_MQTT
+  hmi::platform::windows::mqtt::WinsockMqttClient mqtt_client;
+  char mqtt_id[9]{};
+  std::snprintf(mqtt_id, sizeof(mqtt_id), "%08X", static_cast<unsigned>(std::random_device{}()));
+  hmi::mqtt::MqttMonitor mqtt_monitor(mqtt_client.port(),
+      {nullptr, [](void*) noexcept { return true; }}, mqtt_id);
+  context.mqtt_monitor = &mqtt_monitor;
+  const auto mqtt_settings = hmi::platform::windows::mqtt::registry_mqtt_settings_store(
+      hmi::profiles::generated::kSelectedProfileId);
+  context.mqtt_settings_store = &mqtt_settings;
+#endif
 #if HMI_PROFILE_HAS_STORAGE
   hmi::platform::windows::VirtualStorageAccess storage;
   hmi::storage::StorageAccessController storage_access(storage);
@@ -177,6 +194,9 @@ int main(int argc, char **argv) {
       [](void *context, hmi::profiles::AppKey key) { static_cast<App *>(context)->handle_key(key); },
   });
   while (port.process_events()) {
+#if HMI_PROFILE_HAS_MQTT
+    mqtt_monitor.tick(lv_tick_get());
+#endif
 #if HMI_PROFILE_HAS_CAMERA
     camera.advance();
 #if HMI_PROFILE_HAS_STORAGE

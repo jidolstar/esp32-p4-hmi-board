@@ -15,7 +15,7 @@ constexpr std::array<KeyboardKey, 26U> kLatinUpper = {{{"Q", 'Q'}, {"W", 'W'}, {
 
 constexpr std::array<KeyboardKey, 10U> kNumbers = {{{"1", '1'}, {"2", '2'}, {"3", '3'}, {"4", '4'}, {"5", '5'}, {"6", '6'}, {"7", '7'}, {"8", '8'}, {"9", '9'}, {"0", '0'}}};
 
-constexpr std::array<KeyboardKey, 16U> kSymbols = {{{"!", '!'}, {"@", '@'}, {"#", '#'}, {"$", '$'}, {"%", '%'}, {"&", '&'}, {"*", '*'}, {"(", '('}, {")", ')'}, {"-", '-'}, {"_", '_'}, {"+", '+'}, {"=", '='}, {"?", '?'}, {".", '.'}, {",", ','}}};
+constexpr std::array<KeyboardKey, 18U> kSymbols = {{{"!", '!'}, {"@", '@'}, {"#", '#'}, {"$", '$'}, {"%", '%'}, {"&", '&'}, {"*", '*'}, {"(", '('}, {")", ')'}, {"-", '-'}, {"_", '_'}, {"+", '+'}, {"=", '='}, {"?", '?'}, {".", '.'}, {",", ','}, {"/", '/'}, {":", ':'}}};
 
 constexpr std::array<KeyboardRowDescriptor, 3U> kLetterRows = {{
     {0U, 10U, 0U, 2U},
@@ -28,7 +28,7 @@ constexpr std::array<KeyboardRowDescriptor, 1U> kNumberRows = {{{0U, 10U, 0U, 2U
 constexpr std::array<KeyboardRowDescriptor, 3U> kSymbolRows = {{
     {0U, 6U, 0U, 2U},
     {6U, 5U, 1U, 2U},
-    {11U, 5U, 1U, 2U},
+    {11U, 7U, 1U, 2U},
 }};
 
 template <std::size_t KeyCount, std::size_t RowCount>

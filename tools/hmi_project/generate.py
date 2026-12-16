@@ -11,7 +11,7 @@ from pathlib import Path
 from .manifest import Profile, ProfileRegistry, SUPPORTED_HOSTS
 from .pages import check_page_source_isolation, load_page_registry
 
-GENERATOR_VERSION = 42
+GENERATOR_VERSION = 43
 
 # ESP32-P4의 슬롯 0(TF)과 슬롯 1(Hosted)이 쓰는 공통 SDK 경계.
 JC8012P4A1_SDMMC_WRAPPERS = (
@@ -32,6 +32,7 @@ MODULE_INPUTS = {
             "wifi_scan_service", "wifi_sta_registration", "wifi_station_settings",
         ),
         "i18n": ("locale", "format"),
+        "mqtt": ("mqtt_broker_settings", "mqtt_message_history", "mqtt_monitor"),
         "power": ("screen_power_controller",),
         "settings": ("level_settings",),
         "storage": ("storage_access_controller", "wav_reader", "wav_stream"),
@@ -42,6 +43,7 @@ MODULE_INPUTS = {
     }.items()
 }
 MODULE_HMI_SOURCES = {
+    "mqtt": ("platform/hmi/mqtt/esp_mqtt_client.cpp", "platform/hmi/mqtt/preferences_mqtt_settings_store.cpp"),
     "power": ("platform/hmi/power/board_screen_power.cpp",),
     "camera": ("platform/hmi/camera/board_camera_preview.cpp",),
     "connectivity": (
@@ -53,6 +55,8 @@ MODULE_HMI_SOURCES = {
     "time": ("platform/hmi/time/esp_network_time.cpp",),
 }
 MODULE_WINDOWS_SOURCES = {
+    "mqtt": ("platform/windows/mqtt/mqtt_packet_codec.cpp",
+             "platform/windows/mqtt/winsock_mqtt_client.cpp", "platform/windows/mqtt/registry_mqtt_settings_store.cpp"),
     "power": ("platform/windows/power/memory_screen_power_settings.cpp",),
     "camera": ("platform/windows/camera/virtual_camera_port.cpp",),
     "connectivity": (

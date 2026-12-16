@@ -1,0 +1,36 @@
+name: hmi-mqtt-test
+
+x-python: &python
+  image: hmi-mqtt-test-python:local
+  build: .
+  environment:
+    MQTT_HOST: broker
+    MQTT_PORT: "1883"
+    MQTT_DEVICE_ID: ${MQTT_DEVICE_ID:-device-01}
+    MQTT_TELEMETRY_INTERVAL: ${MQTT_TELEMETRY_INTERVAL:-1}
+  depends_on:
+    broker:
+      condition: service_healthy
+
+services:
+  broker:
+    image: eclipse-mosquitto:2.0.22
+    user: "1883:1883"
+    ports:
+      - "${MQTT_BIND_ADDRESS:-127.0.0.1}:${MQTT_HOST_PORT:-18883}:1883"
+    volumes:
+      - ./mosquitto.conf:/mosquitto/config/mosquitto.conf:ro
+    healthcheck:
+      test: [CMD, mosquitto_pub, -V, mqttv311, -h, 127.0.0.1, -t, hmi-test/health, -n]
+      interval: 2s
+      timeout: 3s
+      retries: 15
+
+  device:
+    <<: *python
+    command: [python, device.py]
+
+  test:
+    <<: *python
+    profiles: [test]
+    command: [python, integration_test.py]

@@ -26,6 +26,29 @@ struct OverlayText {
   const lv_font_t* font = nullptr;
 };
 
+/** anchor가 속한 화면 전체를 덮는 입력 차단막이다. 호출자가 삭제 시점을 관리한다. */
+[[nodiscard]] lv_obj_t* create_modal_scrim(lv_obj_t* anchor, UiTheme& theme) noexcept;
+
+/** 전체 화면 차단막 가운데에 공통 테마 패널을 놓는다. 차단막이 패널을 소유한다. */
+[[nodiscard]] lv_obj_t* create_modal_panel(lv_obj_t* scrim, UiTheme& theme,
+                                          lv_coord_t maximum_width, lv_coord_t height) noexcept;
+
+inline constexpr lv_coord_t kInputModalMaxHeight = 620;
+inline constexpr lv_coord_t kInputModalMargin = 40;
+inline constexpr lv_coord_t kInputModalRowGap = 8;
+inline constexpr lv_coord_t kInputModalHeaderHeight = 46;
+// 제목과 키보드 사이에 둘 입력란 및 안내 영역의 전체 높이다.
+inline constexpr lv_coord_t kInputModalBodyHeight = 204;
+
+/** 전체 키보드를 사용하는 설정 화면의 공통 크기와 여백을 적용한다. */
+[[nodiscard]] lv_obj_t* create_input_modal_panel(lv_obj_t* scrim, UiTheme& theme) noexcept;
+
+/** 입력 패널의 현재 크기에 맞춰 공통 키보드 영역의 높이를 반환한다. */
+[[nodiscard]] lv_coord_t input_modal_keyboard_height(lv_obj_t* panel) noexcept;
+
+/** 입력 폼에서 편집 중인 필드의 공통 테두리를 적용한다. */
+void style_input_focus(lv_obj_t* field, const UiTheme& theme, bool active) noexcept;
+
 struct ConfirmationSpec {
   OverlayText title;
   OverlayText body;

@@ -8,6 +8,7 @@
 namespace hmi::connectivity { class WifiStaRegistration; class WifiApWebController; }
 namespace hmi::camera { class CameraGalleryController; }
 namespace hmi::power { class ScreenPowerController; }
+namespace hmi::mqtt { class MqttMonitor; struct MqttSettingsStore; }
 namespace hmi::storage { class StorageAccessPort; }
 namespace hmi::time { struct TimeSyncPorts; }
 
@@ -36,6 +37,9 @@ struct AppContext {
   hmi::power::ScreenPowerController *screen_power = nullptr;
   // 실제 또는 모의 보드의 정적 식별자다. 장치 안내 데이터를 선택할 때 사용한다.
   const char *board_id = nullptr;
+  // 호스트가 소유하며 앱과 페이지보다 오래 유지한다.
+  hmi::mqtt::MqttMonitor *mqtt_monitor = nullptr;
+  const hmi::mqtt::MqttSettingsStore *mqtt_settings_store = nullptr;
 };
 
 }  // namespace hmi::profiles

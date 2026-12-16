@@ -25,3 +25,5 @@
 - [JC1060P470C 7인치 실기기용 sample-suite 통합](2026-12/20261215_003_Jc1060p470cSampleSuiteIntegration.md)
 - [JC1060P470C USB·SD 복구와 터치 응답 보강](2026-12/20261215_004_Jc1060p470cReliabilityFollowup.md)
 - [공통 포트 동작 계약 정리](2026-12/20261215_005_SharedPortContracts.md)
+- [공통 MQTT 레이어 구축과 `mqtt-data` 검증](2026-12/20261216_001_MqttDataPort.md)
+- [샘플 공통 모달·키보드 사용 기준](2026-12/20261216_002_SharedModalKeyboard.md)

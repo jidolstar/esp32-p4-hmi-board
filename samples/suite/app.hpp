@@ -46,6 +46,8 @@ class SampleSuiteApp {
   hmi::camera::CameraGalleryController *camera_controller_ = nullptr;
   hmi::power::ScreenPowerController *screen_power_ = nullptr;
   const char *board_id_ = nullptr;
+  hmi::mqtt::MqttMonitor *mqtt_monitor_ = nullptr;
+  const hmi::mqtt::MqttSettingsStore *mqtt_settings_store_ = nullptr;
   hmi::audio::ClipPlaybackPort clip_playback_{};
   profiles::WifiInputTrace wifi_input_trace_ = nullptr;
   DashboardPage dashboard_;

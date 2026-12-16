@@ -32,6 +32,7 @@ struct VirtualKeyEvent {
 struct VirtualKeyboardCaptions {
   const char* shift = nullptr;
   const char* symbol = nullptr;
+  // 고정 문자 모드를 쓰는 입력에서 비우면 언어 전환 버튼을 생략한다.
   const char* language = nullptr;
   const char* space = nullptr;
   const char* backspace = nullptr;

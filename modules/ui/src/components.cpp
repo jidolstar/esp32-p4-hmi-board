@@ -91,36 +91,78 @@ void ConfirmationWidgets::close() noexcept {
   if (layer) lv_obj_del(layer);
 }
 
+lv_obj_t* create_modal_scrim(lv_obj_t* anchor, UiTheme& theme) noexcept {
+  if (!anchor) return nullptr;
+  auto* screen = lv_obj_get_screen(anchor);
+  auto* scrim = lv_obj_create(screen);
+  if (!scrim) return nullptr;
+  // 화면에 직접 붙여 page의 padding과 flex가 입력 차단 영역에 영향을 주지 않게 한다.
+  lv_obj_remove_style_all(scrim);
+  theme.apply_scrim(scrim);
+  lv_obj_add_flag(scrim, LV_OBJ_FLAG_FLOATING | LV_OBJ_FLAG_CLICKABLE);
+  lv_obj_clear_flag(scrim, LV_OBJ_FLAG_SCROLLABLE | LV_OBJ_FLAG_GESTURE_BUBBLE);
+  lv_obj_set_size(scrim, lv_disp_get_hor_res(lv_obj_get_disp(screen)),
+                  lv_disp_get_ver_res(lv_obj_get_disp(screen)));
+  lv_obj_center(scrim);
+  return scrim;
+}
+
+lv_obj_t* create_modal_panel(lv_obj_t* scrim, UiTheme& theme,
+                            lv_coord_t maximum_width, lv_coord_t height) noexcept {
+  if (!scrim) return nullptr;
+  const auto width = std::min<lv_coord_t>(maximum_width, lv_disp_get_hor_res(lv_obj_get_disp(scrim)) - 32);
+  if (width <= 0) return nullptr;
+  auto* panel = lv_obj_create(scrim);
+  if (!panel) return nullptr;
+  theme.apply_dialog(panel);
+  lv_obj_set_size(panel, width, height);
+  lv_obj_clear_flag(panel, LV_OBJ_FLAG_SCROLLABLE);
+  lv_obj_center(panel);
+  return panel;
+}
+
+lv_obj_t* create_input_modal_panel(lv_obj_t* scrim, UiTheme& theme) noexcept {
+  if (!scrim) return nullptr;
+  auto* display = lv_obj_get_disp(scrim);
+  const auto width = std::min<lv_coord_t>(960, lv_disp_get_hor_res(display) - kInputModalMargin);
+  const auto height = std::min<lv_coord_t>(kInputModalMaxHeight, lv_disp_get_ver_res(display) - kInputModalMargin);
+  auto* panel = create_modal_panel(scrim, theme, width, height);
+  if (panel) {
+    lv_obj_set_style_pad_all(panel, 18, 0);
+    lv_obj_set_style_pad_row(panel, kInputModalRowGap, 0);
+    lv_obj_set_flex_flow(panel, LV_FLEX_FLOW_COLUMN);
+  }
+  return panel;
+}
+
+lv_coord_t input_modal_keyboard_height(lv_obj_t* panel) noexcept {
+  lv_obj_update_layout(panel);
+  return lv_obj_get_content_height(panel) - kInputModalHeaderHeight -
+      kInputModalBodyHeight - 2 * kInputModalRowGap;
+}
+
+void style_input_focus(lv_obj_t* field, const UiTheme& theme, bool active) noexcept {
+  lv_obj_set_style_border_width(field, active ? 2 : 1, 0);
+  if (active) lv_obj_set_style_border_color(field, theme.accent_color(), 0);
+  else lv_obj_remove_local_style_prop(field, LV_STYLE_BORDER_COLOR, LV_PART_MAIN);
+}
+
 ConfirmationWidgets show_confirmation(lv_obj_t* anchor, UiTheme& theme,
                                        const ConfirmationSpec& spec) noexcept {
   if (!anchor || !spec.title.text || !spec.confirm.text || !spec.on_confirm ||
       (spec.cancel.text && !spec.on_cancel)) return {};
-  auto* screen = lv_obj_get_screen(anchor);
-  if (panel_width(screen) <= 0) return {};
   ConfirmationWidgets widgets;
-  widgets.scrim = lv_obj_create(screen);
+  widgets.scrim = create_modal_scrim(anchor, theme);
   if (!widgets.scrim) return {};
-  // 화면에 직접 붙여 page의 padding과 flex가 입력 차단 영역에 영향을 주지 않게 한다.
-  lv_obj_remove_style_all(widgets.scrim);
-  theme.apply_scrim(widgets.scrim);
-  lv_obj_add_flag(widgets.scrim, LV_OBJ_FLAG_FLOATING | LV_OBJ_FLAG_CLICKABLE);
-  lv_obj_clear_flag(widgets.scrim, LV_OBJ_FLAG_SCROLLABLE | LV_OBJ_FLAG_GESTURE_BUBBLE);
-  lv_obj_set_size(widgets.scrim, lv_disp_get_hor_res(lv_obj_get_disp(screen)),
-                  lv_disp_get_ver_res(lv_obj_get_disp(screen)));
-  lv_obj_center(widgets.scrim);
 
-  auto* panel = lv_obj_create(widgets.scrim);
+  auto* panel = create_modal_panel(widgets.scrim, theme, 520, LV_SIZE_CONTENT);
   if (!panel) {
     widgets.close();
     return {};
   }
-  theme.apply_dialog(panel);
-  lv_obj_set_size(panel, panel_width(screen), LV_SIZE_CONTENT);
   lv_obj_set_style_pad_all(panel, 28, 0);
   lv_obj_set_style_pad_row(panel, 18, 0);
-  lv_obj_clear_flag(panel, LV_OBJ_FLAG_SCROLLABLE);
   lv_obj_set_flex_flow(panel, LV_FLEX_FLOW_COLUMN);
-  lv_obj_center(panel);
   if (!overlay_label(panel, spec.title, theme, TextRole::kTitle) ||
       (spec.body.text && !overlay_label(panel, spec.body, theme, TextRole::kMuted))) {
     widgets.close();
