@@ -18,7 +18,7 @@
 #include "page_registry.hpp"
 #include "sdl_lvgl_port.hpp"
 #include "tests/window_test_mode.hpp"
-#include "ui/polylink_ci.hpp"
+#include "hmi/brand/polylink_ci.hpp"
 #include "storage/virtual_storage_access.hpp"
 #include "time/virtual_time_sync_ports.hpp"
 
@@ -410,7 +410,7 @@ bool verify_text_input(SdlLvglPort &port, lv_obj_t *screen) {
 }
 
 bool verify_dashboard_theme(SdlLvglPort &port, lv_obj_t *screen) {
-  const auto themes = hmi::samples::suite::polylink_themes();
+  const auto themes = hmi::brand::polylink_themes();
   const auto &light = themes.find(hmi::ui::kLightTheme)->palette;
   const auto &dark = themes.find(hmi::ui::kDarkTheme)->palette;
   auto *card_title = find_label(screen, "Basic");
@@ -452,7 +452,7 @@ double contrast(std::uint32_t first, std::uint32_t second) {
 
 bool verify_theme_definitions(lv_obj_t *screen) {
   using namespace hmi::ui;
-  const auto built_in = hmi::samples::suite::polylink_themes();
+  const auto built_in = hmi::brand::polylink_themes();
   const auto light = *built_in.find(kLightTheme);
   const auto dark = *built_in.find(kDarkTheme);
   for (const auto *preset : {&light, &dark}) {

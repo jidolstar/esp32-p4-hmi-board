@@ -58,6 +58,9 @@ ROLE_ORDER = (
     # 생성 enum 순서를 바꾸지 않는다.
     "display",
     "navigation_title",
+    "section_title",
+    "clock_date",
+    "clock_time",
 )
 KEY_PATTERN = re.compile(r"^[a-z][a-z0-9_]*(?:\.[a-z][a-z0-9_]*)+$")
 PLACEHOLDER_PATTERN = re.compile(r"\{([a-z][a-z0-9_]*):(u32|string)\}")

@@ -26,6 +26,11 @@ struct OverlayText {
   const lv_font_t* font = nullptr;
 };
 
+enum class StatusTone : std::uint8_t { neutral, success, attention, error };
+
+/** 상태 문구의 배경과 전경을 테마 및 의미에 맞춰 함께 갱신한다. */
+void style_status_badge(lv_obj_t *label, const UiTheme &theme, StatusTone tone) noexcept;
+
 [[nodiscard]] lv_obj_t *create_label(lv_obj_t *parent, UiTheme &theme,
                                      OverlayText text, TextRole role) noexcept;
 
@@ -38,11 +43,20 @@ struct ActionButton {
   [[nodiscard]] explicit operator bool() const noexcept { return button != nullptr; }
 };
 
+/** 포인터가 조작 영역을 벗어나면 그 터치의 클릭을 취소한다. 드래그 입력에는 적용하지 않는다. */
+void require_pointer_release_inside(lv_obj_t *object) noexcept;
+
 /** 버튼의 가시 영역과 클릭 영역을 최소 48×48로 만들고 지정 이벤트만 전달한다. */
 [[nodiscard]] ActionButton create_action(lv_obj_t *parent, UiTheme &theme, OverlayText text,
     ButtonVariant variant, lv_event_cb_t callback, void *context,
     lv_coord_t width = LV_SIZE_CONTENT, lv_coord_t height = kTouchTarget,
     lv_event_code_t event = LV_EVENT_CLICKED) noexcept;
+
+/** 같은 화면의 단일 선택을 표시하는 가로 그룹이다. 넘치는 항목은 가로로 스크롤한다. */
+[[nodiscard]] lv_obj_t *create_segmented_group(lv_obj_t *parent, UiTheme &theme) noexcept;
+/** 선택 상태의 원본은 호출자가 관리하고, 각 항목은 클릭 이벤트만 전달한다. */
+[[nodiscard]] ActionButton create_segment(lv_obj_t *group, UiTheme &theme, OverlayText text,
+    bool selected, lv_event_cb_t on_select, void *context) noexcept;
 
 /** 12px 레일의 유효 입력 높이를 48px로 넓힌다. 행에는 양옆 18px 이상의 간격을 둔다. */
 [[nodiscard]] lv_obj_t *create_slider(lv_obj_t *parent, UiTheme &theme,

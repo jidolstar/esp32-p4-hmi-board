@@ -8,7 +8,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[3]
 SOURCE = ROOT / "samples/suite/assets/sounds/volume_preview.wav"
-OUTPUT = ROOT / "samples/suite/generated/volume_preview.inc"
+OUTPUT = ROOT / "modules/settings/include/hmi/settings/volume_preview.inc"
 TARGET_RATE = 16000
 
 

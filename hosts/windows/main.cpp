@@ -4,6 +4,12 @@
 #include "level_settings_adapter.hpp"
 #include "sdl_lvgl_port.hpp"
 #include "selected_profile.hpp"
+#include "settings/registry_settings.hpp"
+#if HMI_PROFILE_HAS_GOAPI
+#include "hmi/goapi/go_data_service.hpp"
+#include "http/winhttp_client.hpp"
+#include "http/windows_api_key_store.hpp"
+#endif
 #if HMI_PROFILE_HAS_MQTT
 #include <random>
 #include "hmi/mqtt/mqtt_monitor.hpp"
@@ -12,11 +18,14 @@
 #endif
 #if HMI_PROFILE_HAS_POWER
 #include "hmi/ui/screen_wake_guard.hpp"
-#include "power/memory_screen_power_settings.hpp"
+#include "power/registry_screen_power_settings.hpp"
 #endif
 #if HMI_PROFILE_HAS_CAMERA
 #include "camera/virtual_camera_port.hpp"
 #include "hmi/camera/camera_gallery_controller.hpp"
+#endif
+#if HMI_PROFILE_HAS_QR
+#include "qr/scan_worker.hpp"
 #endif
 #if HMI_PROFILE_HAS_STORAGE
 #include "hmi/storage/storage_access_controller.hpp"
@@ -32,6 +41,7 @@
 #if HMI_PROFILE_HAS_CONNECTIVITY
 #include "connectivity/virtual_wifi_ap.hpp"
 #include "connectivity/virtual_wifi_sta.hpp"
+#include "connectivity/windows_wifi_station_settings_store.hpp"
 #include "hmi/connectivity/wifi_ap_web_controller.hpp"
 #include "hmi/connectivity/wifi_sta_registration.hpp"
 #endif
@@ -76,10 +86,20 @@ int main(int argc, char **argv) {
   if (!port.begin(title, !smoke, width, height)) {
     return 1;
   }
-  hmi::platform::windows::LevelSettingsAdapter settings(port);
+  hmi::platform::windows::RegistrySettings registry_settings(hmi::profiles::generated::kSelectedProfileId);
+  hmi::platform::windows::LevelSettingsAdapter settings(port, &registry_settings);
   hmi::profiles::AppContext context{hmi::profiles::generated::kSelectedHostId, settings.port()};
   context.board_id = board_id;
   context.clip_playback = settings.clip_playback_port();
+#if HMI_PROFILE_HAS_GOAPI
+  hmi::platform::windows::http::WinHttpClient https;
+  hmi::goapi::GoDataService go_data(https.port(), {nullptr, [](void *) noexcept { return true; }});
+  if (go_data.begin()) context.go_data = &go_data;
+  const auto go_key_store = hmi::platform::windows::http::windows_api_key_store(
+      hmi::profiles::generated::kSelectedProfileId);
+  context.go_api_key_store = &go_key_store;
+  context.text_settings = registry_settings.text_port();
+#endif
 #if HMI_PROFILE_HAS_MQTT
   hmi::platform::windows::mqtt::WinsockMqttClient mqtt_client;
   char mqtt_id[9]{};
@@ -98,6 +118,11 @@ int main(int argc, char **argv) {
 #endif
 #if HMI_PROFILE_HAS_CAMERA
   hmi::platform::windows::camera::VirtualCameraPort camera;
+#if HMI_PROFILE_HAS_QR
+  hmi::platform::QrScanWorker qr_worker;
+  context.camera_preview = &camera;
+  context.qr_scanner = &qr_worker.scanner();
+#endif
 #if HMI_PROFILE_HAS_STORAGE
   hmi::platform::windows::camera::VirtualGalleryStorage gallery(&storage);
   hmi::camera::CameraGalleryController camera_controller(camera, gallery);
@@ -110,7 +135,8 @@ int main(int argc, char **argv) {
 #endif
 #if HMI_PROFILE_HAS_CONNECTIVITY
   hmi::platform::connectivity::VirtualWifiSta wifi_port;
-  hmi::platform::connectivity::MemoryWifiStationSettingsStore wifi_store;
+  hmi::platform::connectivity::WindowsWifiStationSettingsStore wifi_store(
+      hmi::profiles::generated::kSelectedProfileId);
   hmi::connectivity::WifiStaRegistration wifi(wifi_port, wifi_store);
   context.wifi_registration = &wifi;
   hmi::platform::connectivity::VirtualWifiAp ap_port;
@@ -139,7 +165,6 @@ int main(int argc, char **argv) {
 #endif
 #if HMI_PROFILE_HAS_POWER
   using namespace hmi::power;
-  hmi::platform::windows::power::MemoryScreenPowerSettings power_store;
   ScreenPowerController power;
   hmi::ui::ScreenWakeGuard wake_guard;
   struct SleepContext {
@@ -151,7 +176,7 @@ int main(int argc, char **argv) {
     const int level = mode == BacklightMode::off ? 0 : mode == BacklightMode::dimmed ? 1 : -1;
     return static_cast<hmi::platform::windows::SdlLvglPort *>(display)->set_backlight_override(level);
   }};
-  power_ports.store = power_store.store();
+  power_ports.store = hmi::platform::windows::power::registry_screen_power_settings(registry_settings);
 #if HMI_PROFILE_HAS_CONNECTIVITY
   power_ports.radio = {&access_point, [](void *ap, bool suspend) noexcept {
     return static_cast<hmi::connectivity::WifiApRuntime *>(ap)->set_station_power_suspended(suspend, lv_tick_get());
@@ -194,6 +219,9 @@ int main(int argc, char **argv) {
       [](void *context, hmi::profiles::AppKey key) { static_cast<App *>(context)->handle_key(key); },
   });
   while (port.process_events()) {
+#if HMI_PROFILE_HAS_GOAPI
+    go_data.tick(lv_tick_get());
+#endif
 #if HMI_PROFILE_HAS_MQTT
     mqtt_monitor.tick(lv_tick_get());
 #endif

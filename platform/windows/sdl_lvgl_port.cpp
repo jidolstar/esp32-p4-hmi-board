@@ -143,7 +143,20 @@ bool SdlLvglPort::process_events() {
       if (event.type == SDL_KEYDOWN && backlight_override_ >= 0) wake_key_ = event.key.keysym.scancode;
       if (backlight_override_ >= 0 || wake_key_ != SDL_SCANCODE_UNKNOWN) continue;
     }
-    // SDL_TEXTINPUT의 확정된 UTF-8만 공통 편집기에 전달한다. IME의 조합 중 문자열은 SDL이 관리한다.
+    // 붙여넣기는 SDL_TEXTINPUT의 이벤트 크기 제한을 피하도록 UTF-8 전체를 한 번에 전달한다.
+    if (event.type == SDL_KEYDOWN && text_input_.text &&
+        event.key.keysym.sym == SDLK_v && (event.key.keysym.mod & KMOD_CTRL) &&
+        !(event.key.keysym.mod & KMOD_ALT)) {
+      if (!event.key.repeat) {
+        // https://wiki.libsdl.org/SDL2/SDL_GetClipboardText
+        const std::unique_ptr<char, decltype(&SDL_free)> clipboard(SDL_GetClipboardText(), &SDL_free);
+        if (clipboard && clipboard.get()[0] != '\0') {
+          text_input_.text(text_input_.context, clipboard.get());
+        }
+      }
+      continue;
+    }
+    // IME의 조합 중 문자열은 SDL이 관리하고 확정된 문자열만 공통 편집기에 전달한다.
     // https://wiki.libsdl.org/SDL2/SDL_TextInputEvent
     if (event.type == SDL_TEXTINPUT && text_input_.text) {
       text_input_.text(text_input_.context, event.text.text);

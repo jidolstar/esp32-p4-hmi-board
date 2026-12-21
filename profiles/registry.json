@@ -2,6 +2,7 @@
   "schema_version": 1,
   "default_profile": "sample-suite",
   "profiles": [
-    "../samples/suite/profile.json"
+    "../samples/suite/profile.json",
+    "../apps/go/profile.json"
   ]
 }

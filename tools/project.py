@@ -20,7 +20,7 @@ from hmi_project.commands import (
 )
 from hmi_project.generate import GenerationError
 from hmi_project.manifest import ManifestError, load_registry
-from hmi_project.samples_launcher import configure_samples, launch_samples
+from hmi_project.samples_launcher import configure_launcher, launch_profile
 from hmi_project.windows_tools import WindowsToolError
 
 
@@ -32,7 +32,9 @@ def make_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(description="Validate and inspect HMI build profiles.")
     subparsers = parser.add_subparsers(dest="command", required=True)
     subparsers.add_parser("list", help="validate and list registered profiles")
-    configure_samples(subparsers.add_parser("samples", help="open the sample-suite launch menus"))
+    configure_launcher(subparsers.add_parser("samples", help="open the sample-suite launch menus"),
+                       "sample-suite", "Sample-suite")
+    configure_launcher(subparsers.add_parser("go", help="open the GO launch menus"), "go", "GO")
 
     doctor_parser = subparsers.add_parser(
         "doctor", help="run read-only manifest and host tool checks"
@@ -71,14 +73,14 @@ def make_parser() -> argparse.ArgumentParser:
 def main(argv: list[str] | None = None) -> int:
     args = make_parser().parse_args(argv)
     try:
-        if args.command == "samples":
+        if hasattr(args, "launcher_profile"):
             if args.action == "fonts":
                 root = repository_root()
-                command = [str(root / "samples_generate_fonts.bat")]
+                command = [str(root / f"{args.command}_generate_fonts.bat")]
                 if args.check:
                     command.append("--check")
                 return subprocess.run(command, cwd=root, check=False).returncode
-            return launch_samples(args, main)
+            return launch_profile(args, main)
         root = repository_root()
         registry = load_registry(root)
         if args.command in ("prepare", "build") and args.host == "windows" and args.board is not None:

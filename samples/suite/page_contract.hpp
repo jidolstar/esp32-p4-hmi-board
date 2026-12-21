@@ -4,6 +4,7 @@
 
 #include "hmi/i18n/locale.hpp"
 #include "profiles/runtime/app_contract.hpp"
+#include "profiles/runtime/page_descriptor.hpp"
 
 namespace hmi::ui { class UiTheme; }
 namespace hmi::settings { class LevelSettings; }
@@ -51,18 +52,7 @@ class SamplePage {
   virtual bool handle_key(profiles::AppKey) noexcept { return false; }
 };
 
-enum class PageSection { kMonitor, kSettings };
-
-struct PageDescriptor {
-  const char *id;
-  const char *dashboard_title_key;
-  const char *title_key;
-  const char *description_key;
-  int order;
-  const char *data_key;
-  SamplePage *(*create)() noexcept;
-  PageSection section = PageSection::kMonitor;
-  const char *dashboard_symbol = LV_SYMBOL_FILE;
-};
+using profiles::PageSection;
+using PageDescriptor = profiles::PageDescriptor<SamplePage>;
 
 }  // namespace hmi::samples::suite

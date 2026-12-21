@@ -6,10 +6,14 @@ target_compile_definitions(hmi_profile_windows PRIVATE
   HMI_PROFILE_HAS_CONNECTIVITY=${HMI_PROFILE_HAS_CONNECTIVITY}
   HMI_PROFILE_HAS_TIME=${HMI_PROFILE_HAS_TIME}
   HMI_PROFILE_HAS_CAMERA=${HMI_PROFILE_HAS_CAMERA}
+  HMI_PROFILE_HAS_QR=${HMI_PROFILE_HAS_QR}
   HMI_PROFILE_HAS_STORAGE=${HMI_PROFILE_HAS_STORAGE})
 target_link_libraries(hmi_profile_windows PRIVATE
   hmi_selected_app
   hmi_windows_lvgl)
+if(HMI_PROFILE_HAS_GOAPI)
+  target_link_libraries(hmi_profile_windows PRIVATE advapi32)
+endif()
 
 string(REPLACE "-" "_" HMI_PROFILE_TARGET_SUFFIX "${HMI_PROFILE_ID}")
 set_target_properties(hmi_profile_windows PROPERTIES

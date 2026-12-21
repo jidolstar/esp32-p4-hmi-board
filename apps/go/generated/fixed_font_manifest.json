@@ -1,0 +1,194 @@
+{
+  "content_hash": "455f7fe5d08b569918d58f6c43ae2fd184d461ee3a414eb4eb2387a765dd8282",
+  "generator": "tools/assets/typography/generate.py",
+  "header": {
+    "bytes": 1840,
+    "path": "fixed_fonts.hpp",
+    "sha256": "bd55f765568715ccad160e3ccb7d061ce3aa8662ec395ecd4607d0d429b7fbfe"
+  },
+  "schema_version": 1,
+  "styles": [
+    {
+      "bpp": 4,
+      "bytes": 72580,
+      "glyph_count": 35,
+      "id": "title_42_bold",
+      "output": "fonts/fixed/title_42_bold.c",
+      "roles": [
+        "page_title"
+      ],
+      "sha256": "807e3856f50ef5b84b9a6916c6be04048cec4e17781d956ea96e8a6d0ab5c512",
+      "size": 42,
+      "source": "tools/assets/typography/source/pyeojin-gothic/PyeojinGothic-Bold.ttf",
+      "weight": "bold"
+    },
+    {
+      "bpp": 4,
+      "bytes": 86836,
+      "glyph_count": 73,
+      "id": "card_title_24_bold",
+      "output": "fonts/fixed/card_title_24_bold.c",
+      "roles": [
+        "card_title"
+      ],
+      "sha256": "cc5a70a482ddb1d2c72470d05ea43ff6b09b6299e98f88519af43ac69f2976fe",
+      "size": 24,
+      "source": "tools/assets/typography/source/pyeojin-gothic/PyeojinGothic-Bold.ttf",
+      "weight": "bold"
+    },
+    {
+      "bpp": 4,
+      "bytes": 89419,
+      "glyph_count": 107,
+      "id": "settings_heading_20_bold",
+      "output": "fonts/fixed/settings_heading_20_bold.c",
+      "roles": [
+        "section_title"
+      ],
+      "sha256": "3b3d8f296470a29a0e10cd8cbac9a1d4b4c6452f75f2d7c3923d15e8310d1d4f",
+      "size": 20,
+      "source": "tools/assets/typography/source/pyeojin-gothic/PyeojinGothic-Bold.ttf",
+      "weight": "bold"
+    },
+    {
+      "bpp": 4,
+      "bytes": 198452,
+      "glyph_count": 258,
+      "id": "body_18_regular",
+      "output": "fonts/fixed/body_18_regular.c",
+      "roles": [
+        "body"
+      ],
+      "sha256": "cf6ffaaba9242343bbbd4b36df2d6ef7566672cf300b0fa075eb7dc27cb03bf0",
+      "size": 18,
+      "source": "tools/assets/typography/source/pyeojin-gothic/PyeojinGothic-Regular.ttf",
+      "weight": "regular"
+    },
+    {
+      "bpp": 4,
+      "bytes": 156724,
+      "glyph_count": 216,
+      "id": "control_18_bold",
+      "output": "fonts/fixed/control_18_bold.c",
+      "roles": [
+        "control"
+      ],
+      "sha256": "57bfaa7af5bbe60b61809b3834563341508b51ed73fa0785bb82e2487dcb9d65",
+      "size": 18,
+      "source": "tools/assets/typography/source/pyeojin-gothic/PyeojinGothic-Bold.ttf",
+      "weight": "bold"
+    },
+    {
+      "bpp": 4,
+      "bytes": 67429,
+      "glyph_count": 136,
+      "id": "monitor_14_regular",
+      "output": "fonts/fixed/monitor_14_regular.c",
+      "roles": [
+        "status"
+      ],
+      "sha256": "22356237d42252d257b574db8ee13fa97daf8e7830c609bdaa1bccc99a9fb5f3",
+      "size": 14,
+      "source": "tools/assets/typography/source/pyeojin-gothic/PyeojinGothic-Regular.ttf",
+      "weight": "regular"
+    },
+    {
+      "bpp": 4,
+      "bytes": 35577,
+      "glyph_count": 67,
+      "id": "monitor_14_bold",
+      "output": "fonts/fixed/monitor_14_bold.c",
+      "roles": [
+        "field_label"
+      ],
+      "sha256": "16e8208c4a911a328b5fb01bc31c6f46e24328a9c969115549a294eb041cf778",
+      "size": 14,
+      "source": "tools/assets/typography/source/pyeojin-gothic/PyeojinGothic-Bold.ttf",
+      "weight": "bold"
+    },
+    {
+      "bpp": 4,
+      "bytes": 19710,
+      "glyph_count": 17,
+      "id": "reading_30_bold",
+      "output": "fonts/fixed/reading_30_bold.c",
+      "roles": [
+        "display"
+      ],
+      "sha256": "7e360b2d34f94a7869788696087a1ab39191e60f0ba997d2bf836ec3448c7bbb",
+      "size": 30,
+      "source": "tools/assets/typography/source/pyeojin-gothic/PyeojinGothic-Bold.ttf",
+      "weight": "bold"
+    },
+    {
+      "bpp": 4,
+      "bytes": 133247,
+      "glyph_count": 80,
+      "id": "settings_title_32_bold",
+      "output": "fonts/fixed/settings_title_32_bold.c",
+      "roles": [
+        "navigation_title"
+      ],
+      "sha256": "36f174d190631ceb2a8c6ed4f5c6d3f881eb77ec07f22dc1e0f7613bde1c9a90",
+      "size": 32,
+      "source": "tools/assets/typography/source/pyeojin-gothic/PyeojinGothic-Bold.ttf",
+      "weight": "bold"
+    },
+    {
+      "bpp": 4,
+      "bytes": 60847,
+      "glyph_count": 32,
+      "id": "clock_date_40_bold",
+      "output": "fonts/fixed/clock_date_40_bold.c",
+      "roles": [
+        "clock_date"
+      ],
+      "sha256": "e5f15eb1482341e483cab318c4a3458d681f15ef832bbc9114bc79536085c8b0",
+      "size": 40,
+      "source": "tools/assets/typography/source/pyeojin-gothic/PyeojinGothic-Bold.ttf",
+      "weight": "bold"
+    },
+    {
+      "bpp": 4,
+      "bytes": 93077,
+      "glyph_count": 35,
+      "id": "clock_time_48_bold",
+      "output": "fonts/fixed/clock_time_48_bold.c",
+      "roles": [
+        "clock_time"
+      ],
+      "sha256": "c2c13b5444b420fb531d7cdfae75843740e55d321bba376dafbed27b5738cdfa",
+      "size": 48,
+      "source": "tools/assets/typography/source/pyeojin-gothic/PyeojinGothic-Bold.ttf",
+      "weight": "bold"
+    },
+    {
+      "bpp": 4,
+      "bytes": 171232,
+      "glyph_count": 279,
+      "id": "settings_status_16_regular",
+      "output": "fonts/fixed/settings_status_16_regular.c",
+      "roles": [
+        "placeholder"
+      ],
+      "sha256": "d711b8c927757ad367d72875f0cf1f27ff81ef908e1fcfb4e8205c379e653cd0",
+      "size": 16,
+      "source": "tools/assets/typography/source/pyeojin-gothic/PyeojinGothic-Regular.ttf",
+      "weight": "regular"
+    },
+    {
+      "bpp": 4,
+      "bytes": 138902,
+      "glyph_count": 207,
+      "id": "settings_error_16_bold",
+      "output": "fonts/fixed/settings_error_16_bold.c",
+      "roles": [
+        "error"
+      ],
+      "sha256": "a32ea0427f8271b78f55506aa1e3df07bb88e8581739e2fb776d76553cea50e0",
+      "size": 16,
+      "source": "tools/assets/typography/source/pyeojin-gothic/PyeojinGothic-Bold.ttf",
+      "weight": "bold"
+    }
+  ]
+}

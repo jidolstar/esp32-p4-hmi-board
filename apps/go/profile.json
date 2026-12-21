@@ -1,0 +1,99 @@
+{
+  "schema_version": 1,
+  "id": "go",
+  "kind": "application",
+  "description": "GO monitoring application for both PolyLink HMI boards.",
+  "entry": {
+    "header": "app.hpp",
+    "type": "hmi::apps::go::GoApp"
+  },
+  "sources": {
+    "common": [
+      "app.cpp",
+      "pages/settings_hub.cpp",
+      "pages/appearance/appearance_page.cpp",
+      "generated/fonts/embedded_user_fonts.c",
+      "generated/fonts/fixed/title_42_bold.c",
+      "generated/fonts/fixed/card_title_24_bold.c",
+      "generated/fonts/fixed/settings_heading_20_bold.c",
+      "generated/fonts/fixed/body_18_regular.c",
+      "generated/fonts/fixed/monitor_14_regular.c",
+      "generated/fonts/fixed/monitor_14_bold.c",
+      "generated/fonts/fixed/reading_30_bold.c",
+      "generated/fonts/fixed/control_18_bold.c",
+      "pages/storage_access_lock.cpp",
+      "monitor/point_category.cpp",
+      "generated/fonts/fixed/settings_title_32_bold.c",
+      "generated/fonts/fixed/clock_date_40_bold.c",
+      "generated/fonts/fixed/clock_time_48_bold.c",
+      "generated/fonts/fixed/settings_status_16_regular.c",
+      "generated/fonts/fixed/settings_error_16_bold.c"
+    ],
+    "windows": [],
+    "hmi": []
+  },
+  "include_dirs": [
+    "."
+  ],
+  "modules": [
+    "camera",
+    "connectivity",
+    "goapi",
+    "http",
+    "i18n",
+    "json",
+    "polylink-ci",
+    "power",
+    "qr",
+    "settings",
+    "storage",
+    "text",
+    "time",
+    "ui"
+  ],
+  "hosts": {
+    "windows": {
+      "enabled": true
+    },
+    "hmi": {
+      "enabled": true,
+      "boards": [
+        "jc1060p470c",
+        "jc8012p4a1"
+      ],
+      "default_board": "jc8012p4a1"
+    }
+  },
+  "assets": [],
+  "config": [
+    "page_registry.json",
+    "go_api_credentials.example.hpp",
+    "i18n/catalog.json",
+    "i18n/en.yaml",
+    "i18n/ko.yaml",
+    "i18n/typography.yaml",
+    "i18n/fonts.json",
+    "generated/catalog_manifest.json",
+    "generated/fixed_font_manifest.json",
+    "generated/user_font_manifest.json"
+  ],
+  "data": {
+    "windows_root": "go",
+    "hmi_sd_root": "hmi/go",
+    "nvs_namespace": "hmi_main"
+  },
+  "verification": {
+    "tests": [
+      "hmi_go_windows_smoke",
+      "hmi_go_windows_smoke_jc1060p470c",
+      "hmi_go_interaction",
+      "hmi_go_interaction_1024",
+      "hmi_go_json",
+      "hmi_go_api_parser",
+      "hmi_go_api_history",
+      "hmi_go_data_service",
+      "hmi_go_windows_http",
+      "hmi_go_qr_scanner"
+    ]
+  }
+}

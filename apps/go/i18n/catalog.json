@@ -1,0 +1,15 @@
+{
+  "schema_version": 1,
+  "owner_id": "go",
+  "cpp_namespace": "hmi::apps::go::generated",
+  "symbol_prefix": "hmi_go",
+  "paths": {
+    "owner_root": "..",
+    "catalogs": {"ko-KR": "ko.yaml", "en-US": "en.yaml"},
+    "typography": "typography.yaml",
+    "fonts": "fonts.json",
+    "generated_output": "../generated",
+    "user_output": "../assets/fonts",
+    "user_asset_prefix": "assets/fonts"
+  }
+}

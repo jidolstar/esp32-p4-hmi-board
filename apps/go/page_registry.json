@@ -1,0 +1,226 @@
+{
+  "schema_version": 3,
+  "pages": [
+    {
+      "id": "monitoring",
+      "dashboard_title_key": "nav.monitor",
+      "title_key": "monitor.title",
+      "description_key": "monitor.empty_body",
+      "order": 100,
+      "section": "monitor",
+      "entry": {
+        "header": "pages/monitoring/monitoring_page.hpp",
+        "type": "hmi::apps::go::MonitoringPage"
+      },
+      "sources": {
+        "common": [
+          "pages/monitoring/monitoring_page.cpp",
+          "pages/monitoring/point_detail.cpp"
+        ],
+        "windows": [],
+        "hmi": []
+      },
+      "capabilities": [
+        "i18n"
+      ],
+      "verification": [
+        "hmi_go_interaction",
+        "hmi_go_interaction_1024"
+      ],
+      "data_key": "monitoring"
+    },
+    {
+      "id": "device-wifi",
+      "dashboard_title_key": "settings.wifi",
+      "title_key": "page.wifi.title",
+      "description_key": "settings.wifi_summary",
+      "order": 180,
+      "section": "settings",
+      "dashboard_symbol": "WIFI",
+      "entry": {
+        "header": "pages/device_wifi/wifi_page.hpp",
+        "type": "hmi::apps::go::WifiSettingsPage"
+      },
+      "sources": {
+        "common": ["pages/device_wifi/wifi_page.cpp"],
+        "windows": [],
+        "hmi": []
+      },
+      "capabilities": [
+        "i18n"
+      ],
+      "verification": [
+        "hmi_go_interaction",
+        "hmi_go_interaction_1024"
+      ],
+      "data_key": "wifi"
+    },
+    {
+      "id": "go-account",
+      "dashboard_title_key": "settings.account",
+      "title_key": "page.account.title",
+      "description_key": "settings.account_summary",
+      "order": 190,
+      "section": "settings",
+      "dashboard_symbol": "LIST",
+      "entry": {
+        "header": "pages/go_account/account_page.hpp",
+        "type": "hmi::apps::go::AccountSettingsPage"
+      },
+      "sources": {
+        "common": ["pages/go_account/account_page.cpp"],
+        "windows": [],
+        "hmi": []
+      },
+      "capabilities": [
+        "i18n"
+      ],
+      "verification": [
+        "hmi_go_interaction",
+        "hmi_go_interaction_1024"
+      ],
+      "data_key": "go_account"
+    },
+    {
+      "id": "display-data",
+      "dashboard_title_key": "dashboard.card.display_data.title",
+      "title_key": "page.display_data.title",
+      "description_key": "page.display_data.description",
+      "order": 200,
+      "section": "settings",
+      "entry": {
+        "header": "pages/display_data/display_data_page.hpp",
+        "type": "hmi::apps::go::DisplayDataPage"
+      },
+      "sources": {
+        "common": [
+          "pages/display_data/display_data_page.cpp"
+        ],
+        "windows": [],
+        "hmi": []
+      },
+      "capabilities": [
+        "i18n"
+      ],
+      "verification": [
+        "hmi_go_interaction",
+        "hmi_go_interaction_1024"
+      ],
+      "data_key": "display_data",
+      "dashboard_symbol": "LIST"
+    },
+    {
+      "id": "display-audio",
+      "dashboard_title_key": "dashboard.card.display_audio.title",
+      "title_key": "page.display_audio.title",
+      "description_key": "page.display_audio.description",
+      "order": 210,
+      "section": "settings",
+      "entry": {
+        "header": "pages/display_audio/display_audio_page.hpp",
+        "type": "hmi::apps::go::DisplayAudioPage"
+      },
+      "sources": {
+        "common": [
+          "pages/display_audio/display_audio_page.cpp"
+        ],
+        "windows": [],
+        "hmi": []
+      },
+      "capabilities": [
+        "i18n"
+      ],
+      "verification": [
+        "hmi_go_interaction",
+        "hmi_go_interaction_1024"
+      ],
+      "data_key": "display_audio",
+      "dashboard_symbol": "VIDEO"
+    },
+    {
+      "id": "power-saving",
+      "dashboard_title_key": "dashboard.card.power_saving.title",
+      "title_key": "page.power_saving.title",
+      "description_key": "page.power_saving.description",
+      "order": 230,
+      "section": "settings",
+      "entry": {
+        "header": "pages/power_saving/power_saving_page.hpp",
+        "type": "hmi::apps::go::PowerSavingPage"
+      },
+      "sources": {
+        "common": [
+          "pages/power_saving/power_saving_view.cpp",
+          "pages/power_saving/power_saving_page.cpp"
+        ],
+        "windows": [],
+        "hmi": []
+      },
+      "capabilities": [
+        "i18n"
+      ],
+      "verification": [
+        "hmi_go_interaction",
+        "hmi_go_interaction_1024"
+      ],
+      "data_key": "power_saving",
+      "dashboard_symbol": "POWER"
+    },
+    {
+      "id": "date-time",
+      "dashboard_title_key": "dashboard.card.date_time.title",
+      "title_key": "page.date_time.title",
+      "description_key": "page.date_time.description",
+      "order": 240,
+      "section": "settings",
+      "entry": {
+        "header": "pages/date_time/date_time_page.hpp",
+        "type": "hmi::apps::go::DateTimePage"
+      },
+      "sources": {
+        "common": [
+          "pages/date_time/date_time_page.cpp"
+        ],
+        "windows": [],
+        "hmi": []
+      },
+      "capabilities": [
+        "i18n"
+      ],
+      "verification": [
+        "hmi_go_interaction",
+        "hmi_go_interaction_1024"
+      ],
+      "data_key": "date_time",
+      "dashboard_symbol": "BELL"
+    },
+    {
+      "id": "sd-storage",
+      "dashboard_title_key": "dashboard.card.sd_storage.title",
+      "title_key": "page.sd_storage.title",
+      "description_key": "page.sd_storage.description",
+      "order": 250,
+      "section": "settings",
+      "entry": {
+        "header": "pages/sd_storage/sd_storage_page.hpp",
+        "type": "hmi::apps::go::SdStoragePage"
+      },
+      "sources": {
+        "common": [
+          "pages/sd_storage/sd_storage_page.cpp"
+        ],
+        "windows": [],
+        "hmi": []
+      },
+      "capabilities": [
+        "i18n"
+      ],
+      "verification": [
+        "hmi_go_interaction",
+        "hmi_go_interaction_1024"
+      ],
+      "data_key": "sd_storage",
+      "dashboard_symbol": "SD_CARD"
+    }
+  ]
+}

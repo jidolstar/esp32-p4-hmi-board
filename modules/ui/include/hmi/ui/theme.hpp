@@ -154,6 +154,10 @@ class UiTheme {
   void apply_toast(lv_obj_t *object) noexcept;
   void apply_scrim(lv_obj_t *object) noexcept;
   void apply_dialog(lv_obj_t *object) noexcept;
+  void apply_input_dialog(lv_obj_t *object) noexcept;
+  void apply_keyboard_surface(lv_obj_t *object) noexcept;
+  void apply_keyboard_key(lv_obj_t *key, lv_obj_t *caption, bool function, bool selected) noexcept;
+  void apply_keyboard_matrix(lv_obj_t *object) noexcept;
   void apply_transparent(lv_obj_t *object) noexcept;
 
  private:
@@ -203,6 +207,13 @@ class UiTheme {
     kToast,
     kScrim,
     kDialog,
+    kInputDialog,
+    kKeyboardSurface,
+    kKeyboardKey,
+    kKeyboardFunction,
+    kKeyboardSelected,
+    kKeyboardSelectedCaption,
+    kKeyboardPressed,
     kTransparent,
     kCount,
   };

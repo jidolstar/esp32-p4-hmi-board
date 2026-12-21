@@ -4,6 +4,12 @@
 #include "board_target.hpp"
 #include "level_settings_adapter.hpp"
 #include "selected_profile.hpp"
+#if HMI_PROFILE_HAS_GOAPI
+#include "hmi/goapi/go_data_service.hpp"
+#include "http/esp_https_client.hpp"
+#include "http/preferences_api_key_store.hpp"
+#include "settings/preferences_text_settings.hpp"
+#endif
 #if HMI_PROFILE_HAS_MQTT
 #include <cstdio>
 #include "hmi/mqtt/mqtt_monitor.hpp"
@@ -20,6 +26,12 @@
 #if HMI_PROFILE_HAS_STORAGE
 #include "camera/board_gallery_storage.hpp"
 #include "hmi/camera/gallery_media_sync.hpp"
+#endif
+#endif
+#if HMI_PROFILE_HAS_QR
+#include "qr/scan_worker.hpp"
+#if HMI_QR_CAMERA_PROBE
+#include "qr/camera_probe.hpp"
 #endif
 #endif
 #if HMI_PROFILE_HAS_STORAGE
@@ -102,6 +114,9 @@ hmi::mqtt::MqttMonitor& mqtt_monitor() {
 #endif
 hmi::profiles::generated::SelectedProfileApp app;
 bool running = false;
+#if HMI_PROFILE_HAS_QR && HMI_QR_CAMERA_PROBE
+hmi::platform::QrCameraProbe qr_probe;
+#endif
 
 #if HMI_SD_WIFI_PROBE
 #if !HMI_PROFILE_HAS_STORAGE || !HMI_PROFILE_HAS_CONNECTIVITY || defined(HMI_WIFI_BRINGUP_PROBE) || defined(HMI_WIFI_SERIAL_CREDENTIALS)
@@ -137,8 +152,25 @@ void poll_sd_probe() {
 }  // namespace
 
 
+#if HMI_PROFILE_HAS_GOAPI
+static hmi::goapi::GoDataService &go_data_service() {
+  static hmi::platform::hmi_host::http::EspHttpsClient https;
+  static hmi::goapi::GoDataService service(https.port(), {nullptr, [](void *) noexcept {
+#if HMI_PROFILE_HAS_CONNECTIVITY
+    return wifi.snapshot().has_ip;
+#else
+    return false;
+#endif
+  }});
+  return service;
+}
+#endif
+
 void setup() {
   Serial.begin(115200);
+#if HMI_PROFILE_HAS_GOAPI
+  hmi::platform::hmi_host::http::EspHttpsClient::reserve_dma_memory();
+#endif
 #if HMI_BOARD_JC1060P470C
   Serial.printf("[hmi] %s starting (JC1060P470C)\n",
 #else
@@ -216,6 +248,11 @@ void setup() {
 #endif
     static hmi::platform::embedded::BoardCameraPreview preview(*camera);
     if (preview.begin()) {
+#if HMI_PROFILE_HAS_QR
+      static hmi::platform::QrScanWorker qr_worker;
+      context.camera_preview = &preview;
+      context.qr_scanner = &qr_worker.scanner();
+#endif
 #if HMI_PROFILE_HAS_STORAGE
       if (storage_ready) {
         static hmi::platform::embedded::BoardGalleryStorage gallery(
@@ -249,13 +286,33 @@ void setup() {
     hmi::camera::sync_gallery_media(*gallery_controller, storage_access.snapshot());
   }
 #endif
+#if HMI_PROFILE_HAS_GOAPI
+  if (board_ready && go_data_service().begin()) context.go_data = &go_data_service();
+  static const auto go_key_store = hmi::platform::hmi_host::http::preferences_api_key_store(
+      hmi::profiles::generated::kSelectedNvsNamespace);
+  context.go_api_key_store = &go_key_store;
+  static hmi::platform::settings::PreferencesTextSettings text_settings(
+      hmi::profiles::generated::kSelectedNvsNamespace);
+  context.text_settings = text_settings.port();
+#endif
+#if HMI_PROFILE_HAS_QR && HMI_QR_CAMERA_PROBE
+  running = board_ready && qr_probe.attach(context.camera_preview, context.qr_scanner);
+#else
   running = board_ready && app.begin(context);
+#endif
   Serial.printf("[hmi] %s %s\n", hmi::profiles::generated::kSelectedProfileId,
                 running ? "ready" : "startup failed");
 }
 
 void loop() {
   if (running) {
+#if HMI_PROFILE_HAS_QR && HMI_QR_CAMERA_PROBE
+    qr_probe.poll();
+    board.tick();
+#else
+#if HMI_PROFILE_HAS_GOAPI
+    go_data_service().tick(lv_tick_get());
+#endif
 #if HMI_PROFILE_HAS_MQTT
     mqtt_monitor().tick(lv_tick_get());
 #endif
@@ -278,6 +335,7 @@ void loop() {
       power_controller.tick(lv_disp_get_inactive_time(nullptr));
       wake_guard.set_active(power_controller.snapshot().state != hmi::power::ScreenPowerState::awake);
     }
+#endif
 #endif
   }
   delay(5);

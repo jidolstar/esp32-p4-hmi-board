@@ -31,16 +31,19 @@ struct VirtualKeyEvent {
 
 struct VirtualKeyboardCaptions {
   const char* shift = nullptr;
+  // 비우면 영문·숫자용 4행 배치를 쓴다. Shift와 글자삭제는 마지막 문자행에 놓는다.
   const char* symbol = nullptr;
   // 고정 문자 모드를 쓰는 입력에서 비우면 언어 전환 버튼을 생략한다.
   const char* language = nullptr;
+  // 공백이 허용되지 않는 입력에서는 비워 공백 키를 생략한다.
   const char* space = nullptr;
   const char* backspace = nullptr;
+  // 저장 버튼을 모달에 따로 배치하는 화면에서는 제출 키를 생략한다.
   const char* submit = nullptr;
 };
 
 /**
- * 숫자행·문자 3행·기능행을 고정 배치하고 semantic key event만 방출한다.
+ * 숫자행·문자 3행과 선택적 기능행을 배치하고 semantic key event만 방출한다.
  *
  * editor, field 순서와 modal 정책은 소유하지 않는다. 동적 문자 font와 theme는 이
  * 객체보다 오래 살아야 하며 caption 문자열은 render 호출 중에만 유효하면 된다.
@@ -68,7 +71,7 @@ class VirtualKeyboard {
 
   [[nodiscard]] lv_obj_t* object() const noexcept { return root_; }
   [[nodiscard]] std::size_t key_count() const noexcept { return key_count_; }
-  [[nodiscard]] std::size_t row_count() const noexcept { return kRowCount; }
+  [[nodiscard]] std::size_t row_count() const noexcept { return row_count_; }
   [[nodiscard]] lv_coord_t row_height() const noexcept { return row_height_; }
   [[nodiscard]] VirtualKeyEvent key_event(std::size_t index) const noexcept;
   [[nodiscard]] std::uint8_t key_row(std::size_t index) const noexcept;
@@ -95,7 +98,7 @@ class VirtualKeyboard {
                       ButtonVariant variant) noexcept;
   bool add_layout_row(std::uint8_t visual_row, const hmi::text::KeyboardLayoutView& layout,
                       std::size_t descriptor_index, bool include_shift,
-                      bool include_submit, const VirtualKeyboardCaptions& captions,
+                      bool include_trailing, const VirtualKeyboardCaptions& captions,
                       bool shift_active) noexcept;
 
   lv_obj_t* root_ = nullptr;
@@ -107,6 +110,7 @@ class VirtualKeyboard {
   EventHandler handler_ = nullptr;
   void* handler_context_ = nullptr;
   std::size_t key_count_ = 0U;
+  std::size_t row_count_ = kRowCount;
   lv_coord_t width_ = 0;
   lv_coord_t height_ = 0;
   lv_coord_t row_height_ = 0;

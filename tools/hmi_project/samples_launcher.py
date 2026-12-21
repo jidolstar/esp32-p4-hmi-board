@@ -1,4 +1,4 @@
-"""Windows batch entry points for the sample-suite profile."""
+"""Shared Windows batch menus for selectable profiles."""
 
 from __future__ import annotations
 
@@ -13,7 +13,6 @@ BOARD_10 = "jc8012p4a1"
 BOARDS = (("7-inch JC1060P470C", BOARD_7), ("10.1-inch JC8012P4A1", BOARD_10))
 WINDOWS_DISPLAYS = (("7-inch JC1060P470C (1024x600)", BOARD_7),
                     ("10.1-inch JC8012P4A1 (1280x800)", BOARD_10))
-PROFILE = ["--profile", "sample-suite"]
 
 
 def com_port(value: str) -> str:
@@ -22,7 +21,8 @@ def com_port(value: str) -> str:
     return value.upper()
 
 
-def configure_samples(parser: argparse.ArgumentParser) -> None:
+def configure_launcher(parser: argparse.ArgumentParser, profile: str, label: str) -> None:
+    parser.set_defaults(launcher_profile=profile, launcher_label=label)
     actions = parser.add_subparsers(dest="action", required=True)
     for action in ("build", "prepare"):
         entry = actions.add_parser(action, help=f"{action} Windows and HMI targets")
@@ -33,7 +33,7 @@ def configure_samples(parser: argparse.ArgumentParser) -> None:
     run.add_argument("--host", choices=("windows", "hmi"), required=True)
     run.add_argument("--board", choices=(BOARD_7, BOARD_10))
     run.add_argument("--port", type=com_port, help="serial port connected to the HMI")
-    fonts = actions.add_parser("fonts", help="generate the sample-suite fonts")
+    fonts = actions.add_parser("fonts", help=f"generate the {label} fonts")
     fonts.add_argument("--check", action="store_true", help="verify the generated fonts")
 
 
@@ -100,12 +100,13 @@ def print_example(filename: str, options: list[str], project_commands: Sequence[
 
 def build_or_prepare(args: argparse.Namespace, project: Callable[[list[str]], int]) -> int:
     host, board = args.host, args.board
+    profile = ["--profile", args.launcher_profile]
     if board and host and host != "hmi":
         print("error: --board is only accepted with --host hmi", file=sys.stderr)
         return 2
     interactive = not board and host in (None, "hmi")
     if not host and not board:
-        target = choose(f"Sample-suite {args.action}", (
+        target = choose(f"{args.launcher_label} {args.action}", (
             ("Windows", "windows"), *BOARDS, ("Windows and both HMI boards", "all"),
         ))
         if target is None:
@@ -115,7 +116,7 @@ def build_or_prepare(args: argparse.Namespace, project: Callable[[list[str]], in
         else:
             host, board = "hmi", target
     elif host == "hmi" and not board:
-        board = choose(f"Sample-suite HMI {args.action}", (*BOARDS, ("Both HMI boards", "all")))
+        board = choose(f"{args.launcher_label} HMI {args.action}", (*BOARDS, ("Both HMI boards", "all")))
         if board is None:
             return 0
     host = host or "hmi"
@@ -124,23 +125,23 @@ def build_or_prepare(args: argparse.Namespace, project: Callable[[list[str]], in
         options += ["--board", board]
     commands = []
     if host in ("windows", "all"):
-        commands.append([args.action, "--host", "windows", *PROFILE])
+        commands.append([args.action, "--host", "windows", *profile])
     if host in ("hmi", "all"):
         boards = (BOARD_7, BOARD_10) if host == "all" or board == "all" else (board,)
-        commands.extend([args.action, "--host", "hmi", *PROFILE, "--board", item] for item in boards)
+        commands.extend([args.action, "--host", "hmi", *profile, "--board", item] for item in boards)
     if interactive:
-        print_example(f"samples_{args.action}.bat", options, commands)
+        print_example(f"{args.command}_{args.action}.bat", options, commands)
 
     for command in commands:
         result = project(command)
         if result:
             return result
         if args.action == "build" and command[2] == "hmi":
-            print(f"Firmware: .pio/build/hmi/hmi-{command[-1]}-sample-suite/firmware.bin")
+            print(f"Firmware: .pio/build/hmi/hmi-{command[-1]}-{args.launcher_profile}/firmware.bin")
     return 0
 
 
-def launch_samples(args: argparse.Namespace, project: Callable[[list[str]], int]) -> int:
+def launch_profile(args: argparse.Namespace, project: Callable[[list[str]], int]) -> int:
     if args.action in ("build", "prepare"):
         return build_or_prepare(args, project)
     if args.host == "windows" and args.port:
@@ -148,7 +149,7 @@ def launch_samples(args: argparse.Namespace, project: Callable[[list[str]], int]
         return 2
 
     targets = WINDOWS_DISPLAYS if args.host == "windows" else BOARDS
-    board = args.board or choose(f"Sample-suite run on {args.host}", targets)
+    board = args.board or choose(f"{args.launcher_label} run on {args.host}", targets)
     if board is None:
         return 0
     options = ["--board", board]
@@ -158,7 +159,11 @@ def launch_samples(args: argparse.Namespace, project: Callable[[list[str]], int]
         if port is None:
             return 0
         options += ["--port", port]
-    project_command = ["run", "--host", args.host, *PROFILE, *options]
+    project_command = ["run", "--host", args.host, "--profile", args.launcher_profile, *options]
     if not args.board or (args.host == "hmi" and not args.port):
-        print_example(f"samples_run_{args.host}.bat", options, [project_command])
+        print_example(f"{args.command}_run_{args.host}.bat", options, [project_command])
     return project(project_command)
+
+
+# Keep the entry point used by the existing Samples launcher diagnostics.
+launch_samples = launch_profile

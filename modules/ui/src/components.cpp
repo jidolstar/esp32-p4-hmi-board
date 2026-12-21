@@ -6,11 +6,53 @@
 #include <utility>
 
 namespace hmi::ui {
+
+void style_status_badge(lv_obj_t *label, const UiTheme &theme, StatusTone tone) noexcept {
+  const auto &palette = theme.palette();
+  const bool dark = theme.mode() == ThemeMode::kDark;
+  auto ink = palette.muted;
+  switch (tone) {
+    case StatusTone::neutral: break;
+    case StatusTone::success: ink = dark ? 0x9CE4C4 : 0x17604A; break;
+    case StatusTone::attention: ink = dark ? 0xFFD695 : 0x7A4B11; break;
+    case StatusTone::error: ink = dark ? palette.error : 0xA22830; break;
+  }
+  const auto fg = lv_color_hex(ink);
+  const auto bg = lv_color_mix(fg, lv_color_hex(palette.elevated), LV_OPA_10);
+  if (lv_obj_get_style_text_color(label, 0).full != fg.full)
+    lv_obj_set_style_text_color(label, fg, 0);
+  if (lv_obj_get_style_bg_color(label, 0).full != bg.full)
+    lv_obj_set_style_bg_color(label, bg, 0);
+}
 namespace {
 
 constexpr lv_coord_t kGridGap = 16;
 constexpr lv_coord_t kMinimumCardWidth = 312;
 constexpr lv_coord_t kNavigationDragThreshold = 10;
+constexpr lv_state_t kPointerClickCancelled = LV_STATE_USER_3;
+
+void guard_pointer_release(lv_event_t *event) noexcept {
+  const auto code = lv_event_get_code(event);
+  const bool click = code == LV_EVENT_CLICKED || code == LV_EVENT_SHORT_CLICKED;
+  if (!click && code != LV_EVENT_PRESSED && code != LV_EVENT_PRESSING && code != LV_EVENT_RELEASED) return;
+  auto *input = lv_indev_get_act();
+  if (!input || lv_event_get_indev(event) != input || lv_indev_get_type(input) != LV_INDEV_TYPE_POINTER) return;
+  auto *object = lv_event_get_current_target(event);
+  if (object != lv_event_get_target(event)) return;
+  if (code == LV_EVENT_PRESSED) {
+    lv_obj_clear_state(object, kPointerClickCancelled);
+    return;
+  }
+  lv_point_t position{};
+  lv_indev_get_point(input, &position);
+  if (!lv_obj_hit_test(object, &position)) {
+    lv_obj_add_state(object, kPointerClickCancelled);
+    lv_obj_clear_state(object, LV_STATE_PRESSED);
+  }
+  // 스위치처럼 전환 가능한 위젯은 클릭 이벤트 전에 RELEASED에서 상태가 바뀐다.
+  const bool toggles = code == LV_EVENT_RELEASED && lv_obj_has_flag(object, LV_OBJ_FLAG_CHECKABLE);
+  if ((click || toggles) && lv_obj_has_state(object, kPointerClickCancelled)) lv_event_stop_processing(event);
+}
 
 struct NavigationPress {
   lv_point_t origin{};
@@ -78,6 +120,13 @@ lv_coord_t panel_width(lv_obj_t* screen) noexcept {
 }
 
 }  // namespace
+
+void require_pointer_release_inside(lv_obj_t *object) noexcept {
+  // 손가락이 다른 버튼에 들어가도 같은 터치가 그 버튼의 새 클릭이 되지 않게 한다.
+  lv_obj_add_flag(object, LV_OBJ_FLAG_PRESS_LOCK);
+  lv_obj_add_event_cb(object, guard_pointer_release,
+      static_cast<lv_event_code_t>(LV_EVENT_ALL | LV_EVENT_PREPROCESS), nullptr);
+}
 
 lv_obj_t *create_panel(lv_obj_t *parent, UiTheme &theme, PanelRole role,
                        const PanelLayout &layout) noexcept {
@@ -153,6 +202,7 @@ lv_obj_t *make_button(lv_obj_t *parent, const char *text, UiTheme &theme,
   }
   lv_obj_remove_style_all(button);
   theme.apply_button(button, variant);
+  require_pointer_release_inside(button);
   lv_obj_add_event_cb(button, callback, event, user_data);
   TextRole role = TextRole::kBody;
   switch (variant) {
@@ -199,6 +249,33 @@ ActionButton create_action(lv_obj_t *parent, UiTheme &theme, OverlayText text,
   lv_obj_set_style_min_height(button, kTouchTarget, 0);
   if (text.font) lv_obj_set_style_text_font(caption, text.font, 0);
   return {button, caption};
+}
+
+lv_obj_t *create_segmented_group(lv_obj_t *parent, UiTheme &theme) noexcept {
+  if (!parent) return nullptr;
+  auto *group = lv_obj_create(parent);
+  if (!group) return nullptr;
+  lv_obj_remove_style_all(group);
+  theme.apply_card(group);
+  lv_obj_set_size(group, LV_SIZE_CONTENT, kTouchTarget + 6);
+  lv_obj_set_style_max_width(group, LV_PCT(100), 0);
+  lv_obj_set_style_pad_all(group, 2, 0);
+  lv_obj_set_style_pad_column(group, 2, 0);
+  lv_obj_set_flex_flow(group, LV_FLEX_FLOW_ROW);
+  lv_obj_set_flex_align(group, LV_FLEX_ALIGN_START, LV_FLEX_ALIGN_CENTER, LV_FLEX_ALIGN_CENTER);
+  lv_obj_clear_flag(group, LV_OBJ_FLAG_CLICKABLE);
+  lv_obj_add_flag(group, LV_OBJ_FLAG_SCROLLABLE);
+  lv_obj_set_scroll_dir(group, LV_DIR_HOR);
+  lv_obj_set_scrollbar_mode(group, LV_SCROLLBAR_MODE_OFF);
+  return group;
+}
+
+ActionButton create_segment(lv_obj_t *group, UiTheme &theme, OverlayText text,
+    bool selected, lv_event_cb_t on_select, void *context) noexcept {
+  const auto action = create_action(group, theme, text, selected ? ButtonVariant::kTonal : ButtonVariant::kText,
+                                    on_select, context);
+  if (action && selected) lv_obj_add_state(action.button, LV_STATE_CHECKED);
+  return action;
 }
 
 lv_obj_t *create_slider(lv_obj_t *parent, UiTheme &theme, std::int32_t minimum,
@@ -293,6 +370,7 @@ lv_obj_t *create_navigation_card(lv_obj_t *grid, UiTheme &theme,
   lv_obj_set_style_pad_all(card, 20, 0);
   lv_obj_set_style_pad_row(card, 12, 0);
   lv_obj_add_flag(card, LV_OBJ_FLAG_SCROLL_ON_FOCUS);
+  require_pointer_release_inside(card);
   lv_obj_add_event_cb(card, on_select, LV_EVENT_CLICKED, context);
 
   auto *title = create_label(card, "", theme, TextRole::kTitle);
@@ -373,6 +451,7 @@ lv_obj_t *create_navigation_row(lv_obj_t *parent, UiTheme &theme, const char *sy
     return nullptr;
   }
   auto *press = new (storage) NavigationPress{};
+  require_pointer_release_inside(row);
   lv_obj_add_event_cb(row, guard_navigation_click, LV_EVENT_ALL, press);
   lv_obj_add_event_cb(row, on_select, LV_EVENT_CLICKED, context);
   return row;
@@ -478,6 +557,7 @@ lv_obj_t* create_input_modal_panel(lv_obj_t* scrim, UiTheme& theme) noexcept {
   const auto height = std::min<lv_coord_t>(kInputModalMaxHeight, lv_disp_get_ver_res(display) - kInputModalMargin);
   auto* panel = create_modal_panel(scrim, theme, width, height);
   if (panel) {
+    theme.apply_input_dialog(panel);
     lv_obj_set_style_pad_all(panel, 18, 0);
     lv_obj_set_style_pad_row(panel, kInputModalRowGap, 0);
     lv_obj_set_flex_flow(panel, LV_FLEX_FLOW_COLUMN);

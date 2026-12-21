@@ -23,7 +23,7 @@ config 안의 filesystem 경로는 config 파일 기준 상대 경로이며 `own
 `fonts.json`에서 저장소 루트 기준으로 선언하고 SHA-256을 함께 고정한다.
 
 현재 owner config는 sample용 `samples/suite/i18n/catalog.json`과 제품 앱용
-`apps/main/i18n/catalog.json`이다. 다른 app도 `apps/<app>/i18n/catalog.json`을 만들고 같은
+`apps/go/i18n/catalog.json`이다. 다른 app도 `apps/<app>/i18n/catalog.json`을 만들고 같은
 명령을 사용한다.
 
 ## Fixed catalog and fonts
@@ -46,7 +46,8 @@ python tools/assets/typography/generate.py --config samples/suite/i18n/catalog.j
 ## Dynamic user fonts
 
 키보드 문자와 사용자가 입력한 동적 문자열은 fixed catalog에 넣지 않는다. owner가 선언한
-glyph range를 분할 binary font로 생성한다.
+glyph range를 분할 binary font로 생성한다. `fonts.json`의 `user.weight`는 사용할 `sources`
+항목을 선택한다. 생략하면 `regular`다.
 
 ```powershell
 python tools/assets/typography/generate_user.py --config samples/suite/i18n/catalog.json --dry-run

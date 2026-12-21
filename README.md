@@ -4,6 +4,33 @@
 
 [하드웨어 참고자료](_doc/README.md) · [첫 샘플 이식 계획](_plan/2026-12/20261208_001_Jc8012p4a1SampleBootstrap.md) · [7인치·10.1인치 통합 계획](_plan/2026-12/20261215_002_DualBoardBuild.md)
 
+## GO 앱 실행과 빌드
+
+루트의 `go_*.bat`는 `go` 프로필을 선택합니다. 대상 선택 메뉴에서 보드나 호스트를 고르면 다음에 바로 실행할 BAT 명령과 같은 작업을 하는 `tools/project.bat` 명령이 표시됩니다.
+
+| BAT | 작업 |
+| --- | --- |
+| `go_run_windows.bat` | 7인치(1024×600) 또는 10.1인치(1280×800) 시뮬레이터 실행 |
+| `go_prepare.bat` | Windows와 보드별 PlatformIO 빌드 입력 생성 |
+| `go_build.bat` | Windows, 보드 하나 또는 두 보드, 전체 빌드 |
+| `go_run_hmi.bat` | 선택한 보드와 COM 포트로 펌웨어 빌드 및 업로드 |
+| `go_generate_fonts.bat` | GO 카탈로그와 고정 글꼴, 사이트·포인트 이름용 글꼴 생성. `--check`로 생성 결과 검사 |
+
+```powershell
+.\go_run_windows.bat --board jc1060p470c
+.\go_prepare.bat --host all
+.\go_build.bat --host hmi --board all
+.\go_generate_fonts.bat --check
+```
+
+HMI 빌드 결과는 `.pio/build/hmi/hmi-jc1060p470c-go/firmware.bin`과 `.pio/build/hmi/hmi-jc8012p4a1-go/firmware.bin`에 생성됩니다. 실기기 실행 메뉴에서는 연결한 보드의 실제 COM 포트를 선택합니다.
+
+HMI에서 **설정 → Wi-Fi**를 열고 네트워크를 검색해 접속합니다. 숨겨진 네트워크의 SSID는 **직접 입력**에서 입력합니다. **설정 → GO 계정 → API 키 등록·변경**에서 발급받은 GO API 키를 입력하고 **저장 및 조회**를 누릅니다. 조회 결과는 GO 계정 화면에서 확인할 수 있습니다.
+
+HMI는 저장한 Wi-Fi와 API 키를 재시작 시 복원합니다. Windows의 Wi-Fi는 가상 네트워크이며 GO 조회는 PC 네트워크를 사용합니다. Windows `check`의 화면 테스트는 운영 키 없이 테스트 응답으로 검증합니다.
+
+이미 빌드한 상태에서 로컬 키 헤더를 처음 만들거나 제거할 때는 `(Get-Item .\apps\go\app.cpp).LastWriteTime = Get-Date`로 소스 수정 시각을 갱신한 다음 빌드합니다. 이전 컴파일에서 존재하지 않던 헤더는 증분 빌드의 의존성 목록에 없을 수 있습니다.
+
 ## Windows에서 실행
 
 루트의 `samples_run_windows.bat`를 더블클릭한 다음 `1`로 7인치(1024×600), `2`로 10.1인치(1280×800)를 선택하고 Enter를 누릅니다. `Q`를 입력하면 종료합니다. `samples_*.bat`는 `sample-suite` 전용입니다. 첫 실행에서는 `uv`가 프로젝트의 `.local/python/`에 Python 3.12를 준비하고 `.venv/`를 만듭니다. 이후 Windows 실행과 HMI 빌드는 모두 `.venv/Scripts/python.exe`로 프로젝트 명령을 실행합니다. 가상환경 활성화는 배치 실행에 필요하지 않습니다.

@@ -307,6 +307,41 @@ void UiTheme::configure() noexcept {
   lv_style_set_shadow_width(&dialog, 30);
   lv_style_set_shadow_opa(&dialog, LV_OPA_50);
 
+  // 어두운 입력창은 표면과 키의 밝기로 경계를 만든다. 모드 키에는 보조색을 쓴다.
+  for (const auto id : {StyleId::kInputDialog, StyleId::kKeyboardSurface, StyleId::kKeyboardKey,
+                       StyleId::kKeyboardFunction, StyleId::kKeyboardSelected,
+                       StyleId::kKeyboardSelectedCaption, StyleId::kKeyboardPressed}) {
+    lv_style_reset(&style(id));
+  }
+  if (mode_ == ThemeMode::kDark) {
+    lv_style_set_bg_color(&style(StyleId::kInputDialog), color(palette.surface));
+    auto &deck = style(StyleId::kKeyboardSurface);
+    lv_style_set_bg_color(&deck, color(palette.background));
+    lv_style_set_bg_opa(&deck, LV_OPA_COVER);
+    lv_style_set_radius(&deck, shape.button_radius + 2);
+
+    const auto fill_key = [&](StyleId id, lv_color_t fill) {
+      auto &key = style(id);
+      lv_style_set_bg_color(&key, fill);
+      lv_style_set_bg_opa(&key, LV_OPA_COVER);
+      lv_style_set_radius(&key, shape.button_radius + 2);
+      lv_style_set_border_width(&key, 0);
+    };
+    const auto ink = color(palette.text);
+    const auto tonal_ink = color(palette.on_tonal_container);
+    fill_key(StyleId::kKeyboardKey, lv_color_mix(ink, color(palette.elevated), LV_OPA_10));
+    fill_key(StyleId::kKeyboardFunction,
+             lv_color_mix(tonal_ink, color(palette.tonal_container), LV_OPA_20));
+    fill_key(StyleId::kKeyboardSelected, color(palette.tonal_container));
+    auto &selected = style(StyleId::kKeyboardSelected);
+    lv_style_set_border_color(&selected, color(palette.accent));
+    lv_style_set_border_width(&selected, 1);
+    lv_style_set_text_color(&style(StyleId::kKeyboardSelectedCaption), tonal_ink);
+    lv_style_set_bg_color(&style(StyleId::kKeyboardPressed),
+                          lv_color_mix(ink, color(palette.elevated), LV_OPA_30));
+    lv_style_set_bg_opa(&style(StyleId::kKeyboardPressed), LV_OPA_COVER);
+  }
+
   lv_style_t &transparent = style(StyleId::kTransparent);
   lv_style_set_bg_opa(&transparent, LV_OPA_TRANSP);
   lv_style_set_border_width(&transparent, 0);
@@ -455,6 +490,33 @@ void UiTheme::apply_scrim(lv_obj_t *object) noexcept {
 
 void UiTheme::apply_dialog(lv_obj_t *object) noexcept {
   lv_obj_add_style(object, &style(StyleId::kDialog), 0);
+}
+
+void UiTheme::apply_input_dialog(lv_obj_t *object) noexcept {
+  lv_obj_add_style(object, &style(StyleId::kInputDialog), 0);
+}
+
+void UiTheme::apply_keyboard_surface(lv_obj_t *object) noexcept {
+  lv_obj_add_style(object, &style(StyleId::kKeyboardSurface), 0);
+}
+
+void UiTheme::apply_keyboard_key(lv_obj_t *key, lv_obj_t *caption, bool function, bool selected) noexcept {
+  const auto id = selected ? StyleId::kKeyboardSelected :
+      function ? StyleId::kKeyboardFunction : StyleId::kKeyboardKey;
+  lv_obj_add_style(key, &style(id), 0);
+  lv_obj_add_style(key, &style(StyleId::kKeyboardPressed), LV_STATE_PRESSED);
+  if (selected) lv_obj_add_style(caption, &style(StyleId::kKeyboardSelectedCaption), 0);
+}
+
+void UiTheme::apply_keyboard_matrix(lv_obj_t *object) noexcept {
+  apply_keyboard_surface(object);
+  lv_obj_add_style(object, &style(StyleId::kTextBody), LV_PART_ITEMS);
+  lv_obj_add_style(object, &style(StyleId::kKeyboardKey), LV_PART_ITEMS);
+  const auto items = static_cast<lv_style_selector_t>(LV_PART_ITEMS);
+  // LVGL 키보드는 선택 상태 외에도 일반 기능 키 구분에 CHECKED를 쓴다.
+  lv_obj_add_style(object, &style(StyleId::kKeyboardFunction), items | LV_STATE_CHECKED);
+  lv_obj_add_style(object, &style(StyleId::kKeyboardSelectedCaption), items | LV_STATE_CHECKED);
+  lv_obj_add_style(object, &style(StyleId::kKeyboardPressed), items | LV_STATE_PRESSED);
 }
 
 void UiTheme::apply_transparent(lv_obj_t *object) noexcept {

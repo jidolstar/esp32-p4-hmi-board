@@ -4,6 +4,7 @@
 #include <array>
 
 #include "sdl_lvgl_port.hpp"
+#include "settings/registry_settings.hpp"
 
 namespace hmi::platform::windows {
 
@@ -23,18 +24,29 @@ hmi::settings::LevelSettingsPort LevelSettingsAdapter::port() noexcept {
       this,
       [](void *context, std::uint8_t &brightness, std::uint8_t &volume,
          bool &has_brightness, bool &has_volume) {
-        const auto &self = *static_cast<LevelSettingsAdapter *>(context);
+        auto &self = *static_cast<LevelSettingsAdapter *>(context);
+        if (self.store_) {
+          std::uint8_t saved = 0;
+          if (self.store_->load_binary("brightness", &saved, sizeof(saved)) && saved >= 1 && saved <= 10)
+            self.brightness_ = saved;
+          if (self.store_->load_binary("volume", &saved, sizeof(saved)) && saved <= 10)
+            self.volume_ = saved;
+        }
         brightness = self.brightness_;
         volume = self.volume_;
         has_brightness = has_volume = true;
         return true;
       },
       [](void *context, std::uint8_t value) {
-        static_cast<LevelSettingsAdapter *>(context)->brightness_ = value;
+        auto &self = *static_cast<LevelSettingsAdapter *>(context);
+        if (self.store_ && !self.store_->save_binary("brightness", &value, sizeof(value))) return false;
+        self.brightness_ = value;
         return true;
       },
       [](void *context, std::uint8_t value) {
-        static_cast<LevelSettingsAdapter *>(context)->volume_ = value;
+        auto &self = *static_cast<LevelSettingsAdapter *>(context);
+        if (self.store_ && !self.store_->save_binary("volume", &value, sizeof(value))) return false;
+        self.volume_ = value;
         return true;
       },
       [](void *context, std::uint8_t value) {

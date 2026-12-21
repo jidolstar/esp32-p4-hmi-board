@@ -1,0 +1,2086 @@
+{
+  "content_hash": "84bfa347d7ec1e5f1d7989f03a478d5c7f62b71a8640bb403df65bdf0580dfc7",
+  "cpp_namespace": "hmi::apps::go::generated",
+  "entries": [
+    {
+      "key": "common.back",
+      "placeholders": [],
+      "role": "control"
+    },
+    {
+      "key": "dashboard.card.date_time.title",
+      "placeholders": [],
+      "role": "section_title"
+    },
+    {
+      "key": "dashboard.card.display_audio.title",
+      "placeholders": [],
+      "role": "section_title"
+    },
+    {
+      "key": "dashboard.card.display_data.title",
+      "placeholders": [],
+      "role": "section_title"
+    },
+    {
+      "key": "dashboard.card.power_saving.title",
+      "placeholders": [],
+      "role": "section_title"
+    },
+    {
+      "key": "dashboard.card.sd_storage.title",
+      "placeholders": [],
+      "role": "section_title"
+    },
+    {
+      "key": "date_time.current.title",
+      "placeholders": [],
+      "role": "section_title"
+    },
+    {
+      "key": "date_time.date.format",
+      "placeholders": [
+        {
+          "name": "day",
+          "type": "string"
+        },
+        {
+          "name": "month",
+          "type": "string"
+        },
+        {
+          "name": "year",
+          "type": "string"
+        }
+      ],
+      "role": "clock_date"
+    },
+    {
+      "key": "date_time.date.unset",
+      "placeholders": [],
+      "role": "clock_date"
+    },
+    {
+      "key": "date_time.network.idle",
+      "placeholders": [],
+      "role": "placeholder"
+    },
+    {
+      "key": "date_time.network.retry",
+      "placeholders": [],
+      "role": "error"
+    },
+    {
+      "key": "date_time.network.synced",
+      "placeholders": [],
+      "role": "placeholder"
+    },
+    {
+      "key": "date_time.network.syncing",
+      "placeholders": [],
+      "role": "placeholder"
+    },
+    {
+      "key": "date_time.network.title",
+      "placeholders": [],
+      "role": "section_title"
+    },
+    {
+      "key": "date_time.network.waiting",
+      "placeholders": [],
+      "role": "placeholder"
+    },
+    {
+      "key": "date_time.rtc.invalid",
+      "placeholders": [],
+      "role": "error"
+    },
+    {
+      "key": "date_time.rtc.read_error",
+      "placeholders": [],
+      "role": "error"
+    },
+    {
+      "key": "date_time.rtc.ready",
+      "placeholders": [],
+      "role": "placeholder"
+    },
+    {
+      "key": "date_time.rtc.title",
+      "placeholders": [],
+      "role": "section_title"
+    },
+    {
+      "key": "date_time.rtc.unsupported",
+      "placeholders": [],
+      "role": "placeholder"
+    },
+    {
+      "key": "date_time.rtc.write_error",
+      "placeholders": [],
+      "role": "error"
+    },
+    {
+      "key": "date_time.source.manual",
+      "placeholders": [],
+      "role": "placeholder"
+    },
+    {
+      "key": "date_time.source.network",
+      "placeholders": [],
+      "role": "placeholder"
+    },
+    {
+      "key": "date_time.source.rtc",
+      "placeholders": [],
+      "role": "placeholder"
+    },
+    {
+      "key": "date_time.source.title",
+      "placeholders": [],
+      "role": "control"
+    },
+    {
+      "key": "date_time.source.unset",
+      "placeholders": [],
+      "role": "placeholder"
+    },
+    {
+      "key": "date_time.time.am",
+      "placeholders": [],
+      "role": "clock_time"
+    },
+    {
+      "key": "date_time.time.format",
+      "placeholders": [
+        {
+          "name": "hour",
+          "type": "string"
+        },
+        {
+          "name": "minute",
+          "type": "string"
+        },
+        {
+          "name": "period",
+          "type": "string"
+        },
+        {
+          "name": "second",
+          "type": "string"
+        }
+      ],
+      "role": "clock_time"
+    },
+    {
+      "key": "date_time.time.pm",
+      "placeholders": [],
+      "role": "clock_time"
+    },
+    {
+      "key": "date_time.time.unset",
+      "placeholders": [],
+      "role": "clock_time"
+    },
+    {
+      "key": "display_audio.action.decrease",
+      "placeholders": [],
+      "role": "control"
+    },
+    {
+      "key": "display_audio.action.increase",
+      "placeholders": [],
+      "role": "control"
+    },
+    {
+      "key": "display_audio.action.play",
+      "placeholders": [],
+      "role": "control"
+    },
+    {
+      "key": "display_audio.brightness.description",
+      "placeholders": [],
+      "role": "body"
+    },
+    {
+      "key": "display_audio.brightness.title",
+      "placeholders": [],
+      "role": "section_title"
+    },
+    {
+      "key": "display_audio.brightness.value",
+      "placeholders": [
+        {
+          "name": "level",
+          "type": "u32"
+        }
+      ],
+      "role": "navigation_title"
+    },
+    {
+      "key": "display_audio.status.apply_failed",
+      "placeholders": [],
+      "role": "error"
+    },
+    {
+      "key": "display_audio.status.preview_playing",
+      "placeholders": [],
+      "role": "placeholder"
+    },
+    {
+      "key": "display_audio.status.preview_unavailable",
+      "placeholders": [],
+      "role": "error"
+    },
+    {
+      "key": "display_audio.status.ready",
+      "placeholders": [],
+      "role": "placeholder"
+    },
+    {
+      "key": "display_audio.status.save_failed",
+      "placeholders": [],
+      "role": "error"
+    },
+    {
+      "key": "display_audio.status.saved",
+      "placeholders": [],
+      "role": "placeholder"
+    },
+    {
+      "key": "display_audio.status.unavailable",
+      "placeholders": [],
+      "role": "error"
+    },
+    {
+      "key": "display_audio.volume.description",
+      "placeholders": [],
+      "role": "body"
+    },
+    {
+      "key": "display_audio.volume.title",
+      "placeholders": [],
+      "role": "section_title"
+    },
+    {
+      "key": "display_audio.volume.value",
+      "placeholders": [
+        {
+          "name": "level",
+          "type": "u32"
+        }
+      ],
+      "role": "navigation_title"
+    },
+    {
+      "key": "display_data.empty",
+      "placeholders": [],
+      "role": "placeholder"
+    },
+    {
+      "key": "display_data.failed",
+      "placeholders": [],
+      "role": "error"
+    },
+    {
+      "key": "display_data.hide_all",
+      "placeholders": [],
+      "role": "control"
+    },
+    {
+      "key": "display_data.hint",
+      "placeholders": [],
+      "role": "placeholder"
+    },
+    {
+      "key": "display_data.loading",
+      "placeholders": [],
+      "role": "placeholder"
+    },
+    {
+      "key": "display_data.next",
+      "placeholders": [],
+      "role": "control"
+    },
+    {
+      "key": "display_data.not_configured",
+      "placeholders": [],
+      "role": "placeholder"
+    },
+    {
+      "key": "display_data.page",
+      "placeholders": [
+        {
+          "name": "page",
+          "type": "u32"
+        },
+        {
+          "name": "pages",
+          "type": "u32"
+        }
+      ],
+      "role": "placeholder"
+    },
+    {
+      "key": "display_data.prev",
+      "placeholders": [],
+      "role": "control"
+    },
+    {
+      "key": "display_data.save_failed",
+      "placeholders": [],
+      "role": "error"
+    },
+    {
+      "key": "display_data.saved",
+      "placeholders": [],
+      "role": "placeholder"
+    },
+    {
+      "key": "display_data.show_all",
+      "placeholders": [],
+      "role": "control"
+    },
+    {
+      "key": "display_data.site_hidden",
+      "placeholders": [],
+      "role": "placeholder"
+    },
+    {
+      "key": "display_data.site_meta",
+      "placeholders": [
+        {
+          "name": "shown",
+          "type": "u32"
+        },
+        {
+          "name": "total",
+          "type": "u32"
+        }
+      ],
+      "role": "placeholder"
+    },
+    {
+      "key": "display_data.sites_title",
+      "placeholders": [],
+      "role": "section_title"
+    },
+    {
+      "key": "display_data.summary",
+      "placeholders": [
+        {
+          "name": "shown",
+          "type": "u32"
+        },
+        {
+          "name": "total",
+          "type": "u32"
+        }
+      ],
+      "role": "placeholder"
+    },
+    {
+      "key": "display_data.unavailable",
+      "placeholders": [],
+      "role": "placeholder"
+    },
+    {
+      "key": "home.access",
+      "placeholders": [],
+      "role": "card_title"
+    },
+    {
+      "key": "home.account",
+      "placeholders": [],
+      "role": "body"
+    },
+    {
+      "key": "home.attention",
+      "placeholders": [],
+      "role": "body"
+    },
+    {
+      "key": "home.clock",
+      "placeholders": [],
+      "role": "body"
+    },
+    {
+      "key": "home.connected",
+      "placeholders": [],
+      "role": "placeholder"
+    },
+    {
+      "key": "home.description",
+      "placeholders": [],
+      "role": "body"
+    },
+    {
+      "key": "home.disconnected",
+      "placeholders": [],
+      "role": "placeholder"
+    },
+    {
+      "key": "home.normal",
+      "placeholders": [],
+      "role": "body"
+    },
+    {
+      "key": "home.recovery_account",
+      "placeholders": [],
+      "role": "control"
+    },
+    {
+      "key": "home.recovery_retry",
+      "placeholders": [],
+      "role": "control"
+    },
+    {
+      "key": "home.recovery_wifi",
+      "placeholders": [],
+      "role": "control"
+    },
+    {
+      "key": "home.setup_account",
+      "placeholders": [],
+      "role": "body"
+    },
+    {
+      "key": "home.setup_auth",
+      "placeholders": [],
+      "role": "body"
+    },
+    {
+      "key": "home.setup_later",
+      "placeholders": [],
+      "role": "control"
+    },
+    {
+      "key": "home.setup_open_account",
+      "placeholders": [],
+      "role": "control"
+    },
+    {
+      "key": "home.setup_open_wifi",
+      "placeholders": [],
+      "role": "control"
+    },
+    {
+      "key": "home.setup_required",
+      "placeholders": [],
+      "role": "card_title"
+    },
+    {
+      "key": "home.setup_wifi",
+      "placeholders": [],
+      "role": "body"
+    },
+    {
+      "key": "home.sites",
+      "placeholders": [],
+      "role": "body"
+    },
+    {
+      "key": "home.start",
+      "placeholders": [],
+      "role": "control"
+    },
+    {
+      "key": "home.title",
+      "placeholders": [],
+      "role": "page_title"
+    },
+    {
+      "key": "home.wifi",
+      "placeholders": [],
+      "role": "body"
+    },
+    {
+      "key": "home.wifi_connecting",
+      "placeholders": [],
+      "role": "placeholder"
+    },
+    {
+      "key": "monitor.aggregate_missing",
+      "placeholders": [],
+      "role": "field_label"
+    },
+    {
+      "key": "monitor.all",
+      "placeholders": [],
+      "role": "control"
+    },
+    {
+      "key": "monitor.ammonia",
+      "placeholders": [],
+      "role": "control"
+    },
+    {
+      "key": "monitor.category.ammonia",
+      "placeholders": [],
+      "role": "control"
+    },
+    {
+      "key": "monitor.category.current",
+      "placeholders": [],
+      "role": "control"
+    },
+    {
+      "key": "monitor.category.flow",
+      "placeholders": [],
+      "role": "control"
+    },
+    {
+      "key": "monitor.category.flow_rate",
+      "placeholders": [],
+      "role": "control"
+    },
+    {
+      "key": "monitor.category.flow_ton",
+      "placeholders": [],
+      "role": "control"
+    },
+    {
+      "key": "monitor.category.humidity",
+      "placeholders": [],
+      "role": "control"
+    },
+    {
+      "key": "monitor.category.level",
+      "placeholders": [],
+      "role": "control"
+    },
+    {
+      "key": "monitor.category.switch",
+      "placeholders": [],
+      "role": "control"
+    },
+    {
+      "key": "monitor.category.temperature",
+      "placeholders": [],
+      "role": "control"
+    },
+    {
+      "key": "monitor.connection_body",
+      "placeholders": [],
+      "role": "body"
+    },
+    {
+      "key": "monitor.connection_title",
+      "placeholders": [],
+      "role": "card_title"
+    },
+    {
+      "key": "monitor.counts",
+      "placeholders": [
+        {
+          "name": "points",
+          "type": "u32"
+        },
+        {
+          "name": "sites",
+          "type": "u32"
+        }
+      ],
+      "role": "placeholder"
+    },
+    {
+      "key": "monitor.current",
+      "placeholders": [],
+      "role": "control"
+    },
+    {
+      "key": "monitor.data_loading",
+      "placeholders": [],
+      "role": "placeholder"
+    },
+    {
+      "key": "monitor.days",
+      "placeholders": [
+        {
+          "name": "count",
+          "type": "u32"
+        }
+      ],
+      "role": "placeholder"
+    },
+    {
+      "key": "monitor.delayed",
+      "placeholders": [],
+      "role": "field_label"
+    },
+    {
+      "key": "monitor.detail.average",
+      "placeholders": [],
+      "role": "placeholder"
+    },
+    {
+      "key": "monitor.detail.band",
+      "placeholders": [],
+      "role": "placeholder"
+    },
+    {
+      "key": "monitor.detail.bounds",
+      "placeholders": [
+        {
+          "name": "max",
+          "type": "string"
+        },
+        {
+          "name": "min",
+          "type": "string"
+        },
+        {
+          "name": "time",
+          "type": "string"
+        }
+      ],
+      "role": "placeholder"
+    },
+    {
+      "key": "monitor.detail.daily_meta",
+      "placeholders": [
+        {
+          "name": "count",
+          "type": "u32"
+        }
+      ],
+      "role": "placeholder"
+    },
+    {
+      "key": "monitor.detail.day",
+      "placeholders": [],
+      "role": "control"
+    },
+    {
+      "key": "monitor.detail.empty",
+      "placeholders": [],
+      "role": "placeholder"
+    },
+    {
+      "key": "monitor.detail.fetching",
+      "placeholders": [],
+      "role": "placeholder"
+    },
+    {
+      "key": "monitor.detail.hour",
+      "placeholders": [],
+      "role": "control"
+    },
+    {
+      "key": "monitor.detail.list",
+      "placeholders": [],
+      "role": "control"
+    },
+    {
+      "key": "monitor.detail.max",
+      "placeholders": [],
+      "role": "placeholder"
+    },
+    {
+      "key": "monitor.detail.meta",
+      "placeholders": [
+        {
+          "name": "count",
+          "type": "u32"
+        },
+        {
+          "name": "minutes",
+          "type": "u32"
+        }
+      ],
+      "role": "placeholder"
+    },
+    {
+      "key": "monitor.detail.meta_seconds",
+      "placeholders": [
+        {
+          "name": "count",
+          "type": "u32"
+        },
+        {
+          "name": "seconds",
+          "type": "u32"
+        }
+      ],
+      "role": "placeholder"
+    },
+    {
+      "key": "monitor.detail.min",
+      "placeholders": [],
+      "role": "placeholder"
+    },
+    {
+      "key": "monitor.detail.month",
+      "placeholders": [],
+      "role": "control"
+    },
+    {
+      "key": "monitor.detail.previous",
+      "placeholders": [
+        {
+          "name": "value",
+          "type": "string"
+        }
+      ],
+      "role": "placeholder"
+    },
+    {
+      "key": "monitor.detail.received",
+      "placeholders": [
+        {
+          "name": "time",
+          "type": "string"
+        }
+      ],
+      "role": "placeholder"
+    },
+    {
+      "key": "monitor.detail.six_hours",
+      "placeholders": [],
+      "role": "control"
+    },
+    {
+      "key": "monitor.detail.today",
+      "placeholders": [],
+      "role": "placeholder"
+    },
+    {
+      "key": "monitor.detail.truncated",
+      "placeholders": [],
+      "role": "placeholder"
+    },
+    {
+      "key": "monitor.detail.updated",
+      "placeholders": [
+        {
+          "name": "time",
+          "type": "string"
+        }
+      ],
+      "role": "placeholder"
+    },
+    {
+      "key": "monitor.detail.usage",
+      "placeholders": [],
+      "role": "placeholder"
+    },
+    {
+      "key": "monitor.detail.week",
+      "placeholders": [],
+      "role": "control"
+    },
+    {
+      "key": "monitor.empty_body",
+      "placeholders": [],
+      "role": "body"
+    },
+    {
+      "key": "monitor.empty_title",
+      "placeholders": [],
+      "role": "card_title"
+    },
+    {
+      "key": "monitor.flow",
+      "placeholders": [],
+      "role": "control"
+    },
+    {
+      "key": "monitor.hours",
+      "placeholders": [
+        {
+          "name": "count",
+          "type": "u32"
+        }
+      ],
+      "role": "placeholder"
+    },
+    {
+      "key": "monitor.humidity",
+      "placeholders": [],
+      "role": "control"
+    },
+    {
+      "key": "monitor.level",
+      "placeholders": [],
+      "role": "control"
+    },
+    {
+      "key": "monitor.minutes",
+      "placeholders": [
+        {
+          "name": "count",
+          "type": "u32"
+        }
+      ],
+      "role": "placeholder"
+    },
+    {
+      "key": "monitor.missing",
+      "placeholders": [],
+      "role": "field_label"
+    },
+    {
+      "key": "monitor.next",
+      "placeholders": [],
+      "role": "placeholder"
+    },
+    {
+      "key": "monitor.no_time",
+      "placeholders": [],
+      "role": "placeholder"
+    },
+    {
+      "key": "monitor.normal",
+      "placeholders": [],
+      "role": "field_label"
+    },
+    {
+      "key": "monitor.other",
+      "placeholders": [],
+      "role": "control"
+    },
+    {
+      "key": "monitor.previous",
+      "placeholders": [],
+      "role": "placeholder"
+    },
+    {
+      "key": "monitor.reading_failed",
+      "placeholders": [],
+      "role": "field_label"
+    },
+    {
+      "key": "monitor.reading_loading",
+      "placeholders": [],
+      "role": "field_label"
+    },
+    {
+      "key": "monitor.refresh",
+      "placeholders": [],
+      "role": "placeholder"
+    },
+    {
+      "key": "monitor.refreshing",
+      "placeholders": [],
+      "role": "placeholder"
+    },
+    {
+      "key": "monitor.seconds",
+      "placeholders": [
+        {
+          "name": "count",
+          "type": "u32"
+        }
+      ],
+      "role": "placeholder"
+    },
+    {
+      "key": "monitor.site_attention",
+      "placeholders": [],
+      "role": "field_label"
+    },
+    {
+      "key": "monitor.site_count",
+      "placeholders": [
+        {
+          "name": "count",
+          "type": "u32"
+        }
+      ],
+      "role": "body"
+    },
+    {
+      "key": "monitor.sites",
+      "placeholders": [],
+      "role": "section_title"
+    },
+    {
+      "key": "monitor.sites_back",
+      "placeholders": [],
+      "role": "control"
+    },
+    {
+      "key": "monitor.stale",
+      "placeholders": [],
+      "role": "placeholder"
+    },
+    {
+      "key": "monitor.state",
+      "placeholders": [],
+      "role": "control"
+    },
+    {
+      "key": "monitor.status_auth",
+      "placeholders": [],
+      "role": "placeholder"
+    },
+    {
+      "key": "monitor.status_error",
+      "placeholders": [],
+      "role": "placeholder"
+    },
+    {
+      "key": "monitor.status_forbidden",
+      "placeholders": [],
+      "role": "placeholder"
+    },
+    {
+      "key": "monitor.status_loading",
+      "placeholders": [],
+      "role": "placeholder"
+    },
+    {
+      "key": "monitor.status_offline",
+      "placeholders": [],
+      "role": "placeholder"
+    },
+    {
+      "key": "monitor.status_ready",
+      "placeholders": [],
+      "role": "placeholder"
+    },
+    {
+      "key": "monitor.status_server",
+      "placeholders": [],
+      "role": "placeholder"
+    },
+    {
+      "key": "monitor.status_setup",
+      "placeholders": [],
+      "role": "placeholder"
+    },
+    {
+      "key": "monitor.status_timeout",
+      "placeholders": [],
+      "role": "placeholder"
+    },
+    {
+      "key": "monitor.status_tls",
+      "placeholders": [],
+      "role": "placeholder"
+    },
+    {
+      "key": "monitor.status_unreachable",
+      "placeholders": [],
+      "role": "placeholder"
+    },
+    {
+      "key": "monitor.temperature",
+      "placeholders": [],
+      "role": "control"
+    },
+    {
+      "key": "monitor.title",
+      "placeholders": [],
+      "role": "card_title"
+    },
+    {
+      "key": "monitor.today",
+      "placeholders": [],
+      "role": "status"
+    },
+    {
+      "key": "monitor.updated",
+      "placeholders": [],
+      "role": "body"
+    },
+    {
+      "key": "monitor.value_unavailable",
+      "placeholders": [],
+      "role": "display"
+    },
+    {
+      "key": "monitor.yesterday",
+      "placeholders": [],
+      "role": "status"
+    },
+    {
+      "key": "nav.home",
+      "placeholders": [],
+      "role": "control"
+    },
+    {
+      "key": "nav.monitor",
+      "placeholders": [],
+      "role": "control"
+    },
+    {
+      "key": "nav.settings",
+      "placeholders": [],
+      "role": "control"
+    },
+    {
+      "key": "page.account.title",
+      "placeholders": [],
+      "role": "card_title"
+    },
+    {
+      "key": "page.date_time.description",
+      "placeholders": [],
+      "role": "body"
+    },
+    {
+      "key": "page.date_time.title",
+      "placeholders": [],
+      "role": "card_title"
+    },
+    {
+      "key": "page.display_audio.description",
+      "placeholders": [],
+      "role": "body"
+    },
+    {
+      "key": "page.display_audio.title",
+      "placeholders": [],
+      "role": "card_title"
+    },
+    {
+      "key": "page.display_data.description",
+      "placeholders": [],
+      "role": "body"
+    },
+    {
+      "key": "page.display_data.title",
+      "placeholders": [],
+      "role": "card_title"
+    },
+    {
+      "key": "page.power_saving.description",
+      "placeholders": [],
+      "role": "body"
+    },
+    {
+      "key": "page.power_saving.title",
+      "placeholders": [],
+      "role": "card_title"
+    },
+    {
+      "key": "page.sd_storage.description",
+      "placeholders": [],
+      "role": "body"
+    },
+    {
+      "key": "page.sd_storage.title",
+      "placeholders": [],
+      "role": "card_title"
+    },
+    {
+      "key": "page.wifi.title",
+      "placeholders": [],
+      "role": "card_title"
+    },
+    {
+      "key": "power_saving.action.decrease",
+      "placeholders": [],
+      "role": "control"
+    },
+    {
+      "key": "power_saving.action.increase",
+      "placeholders": [],
+      "role": "control"
+    },
+    {
+      "key": "power_saving.action.sleep_now",
+      "placeholders": [],
+      "role": "control"
+    },
+    {
+      "key": "power_saving.dim_after",
+      "placeholders": [],
+      "role": "control"
+    },
+    {
+      "key": "power_saving.duration.minutes",
+      "placeholders": [
+        {
+          "name": "count",
+          "type": "u32"
+        }
+      ],
+      "role": "control"
+    },
+    {
+      "key": "power_saving.duration.seconds",
+      "placeholders": [
+        {
+          "name": "count",
+          "type": "u32"
+        }
+      ],
+      "role": "control"
+    },
+    {
+      "key": "power_saving.enabled",
+      "placeholders": [],
+      "role": "control"
+    },
+    {
+      "key": "power_saving.enabled.off",
+      "placeholders": [],
+      "role": "control"
+    },
+    {
+      "key": "power_saving.enabled.on",
+      "placeholders": [],
+      "role": "control"
+    },
+    {
+      "key": "power_saving.footer",
+      "placeholders": [],
+      "role": "body"
+    },
+    {
+      "key": "power_saving.mcu.state.after_screen_off",
+      "placeholders": [
+        {
+          "name": "count",
+          "type": "u32"
+        }
+      ],
+      "role": "placeholder"
+    },
+    {
+      "key": "power_saving.mcu.state.blocked",
+      "placeholders": [],
+      "role": "placeholder"
+    },
+    {
+      "key": "power_saving.mcu.state.disabled",
+      "placeholders": [],
+      "role": "placeholder"
+    },
+    {
+      "key": "power_saving.mcu.state.failed",
+      "placeholders": [],
+      "role": "error"
+    },
+    {
+      "key": "power_saving.mcu.state.remaining",
+      "placeholders": [
+        {
+          "name": "count",
+          "type": "u32"
+        },
+        {
+          "name": "seconds",
+          "type": "u32"
+        }
+      ],
+      "role": "placeholder"
+    },
+    {
+      "key": "power_saving.mcu.state.unavailable",
+      "placeholders": [],
+      "role": "error"
+    },
+    {
+      "key": "power_saving.mcu.title",
+      "placeholders": [],
+      "role": "control"
+    },
+    {
+      "key": "power_saving.mcu_after",
+      "placeholders": [],
+      "role": "control"
+    },
+    {
+      "key": "power_saving.mcu_sleep",
+      "placeholders": [],
+      "role": "control"
+    },
+    {
+      "key": "power_saving.off_after",
+      "placeholders": [],
+      "role": "control"
+    },
+    {
+      "key": "power_saving.remaining",
+      "placeholders": [
+        {
+          "name": "seconds",
+          "type": "u32"
+        }
+      ],
+      "role": "placeholder"
+    },
+    {
+      "key": "power_saving.remaining.disabled",
+      "placeholders": [],
+      "role": "placeholder"
+    },
+    {
+      "key": "power_saving.remaining.reached",
+      "placeholders": [],
+      "role": "placeholder"
+    },
+    {
+      "key": "power_saving.result.backlight_error",
+      "placeholders": [],
+      "role": "error"
+    },
+    {
+      "key": "power_saving.result.ready",
+      "placeholders": [],
+      "role": "placeholder"
+    },
+    {
+      "key": "power_saving.result.save_failed",
+      "placeholders": [],
+      "role": "error"
+    },
+    {
+      "key": "power_saving.result.saved",
+      "placeholders": [],
+      "role": "placeholder"
+    },
+    {
+      "key": "power_saving.settings.title",
+      "placeholders": [],
+      "role": "section_title"
+    },
+    {
+      "key": "power_saving.state.awake",
+      "placeholders": [],
+      "role": "placeholder"
+    },
+    {
+      "key": "power_saving.state.dimmed",
+      "placeholders": [],
+      "role": "placeholder"
+    },
+    {
+      "key": "power_saving.state.off",
+      "placeholders": [],
+      "role": "placeholder"
+    },
+    {
+      "key": "power_saving.state.title",
+      "placeholders": [],
+      "role": "control"
+    },
+    {
+      "key": "power_saving.state.unavailable",
+      "placeholders": [],
+      "role": "error"
+    },
+    {
+      "key": "power_saving.until_dim.title",
+      "placeholders": [],
+      "role": "control"
+    },
+    {
+      "key": "power_saving.until_off.title",
+      "placeholders": [],
+      "role": "control"
+    },
+    {
+      "key": "power_saving.wifi.state.on",
+      "placeholders": [],
+      "role": "placeholder"
+    },
+    {
+      "key": "power_saving.wifi.state.on_until_off",
+      "placeholders": [],
+      "role": "placeholder"
+    },
+    {
+      "key": "power_saving.wifi.state.suspended",
+      "placeholders": [],
+      "role": "placeholder"
+    },
+    {
+      "key": "power_saving.wifi.state.unavailable",
+      "placeholders": [],
+      "role": "error"
+    },
+    {
+      "key": "power_saving.wifi.title",
+      "placeholders": [],
+      "role": "control"
+    },
+    {
+      "key": "power_saving.wifi_off",
+      "placeholders": [],
+      "role": "control"
+    },
+    {
+      "key": "settings.account",
+      "placeholders": [],
+      "role": "section_title"
+    },
+    {
+      "key": "settings.account_summary",
+      "placeholders": [],
+      "role": "body"
+    },
+    {
+      "key": "settings.appearance",
+      "placeholders": [],
+      "role": "section_title"
+    },
+    {
+      "key": "settings.dark",
+      "placeholders": [],
+      "role": "control"
+    },
+    {
+      "key": "settings.description",
+      "placeholders": [],
+      "role": "body"
+    },
+    {
+      "key": "settings.device_status",
+      "placeholders": [],
+      "role": "section_title"
+    },
+    {
+      "key": "settings.device_unconfigured",
+      "placeholders": [],
+      "role": "placeholder"
+    },
+    {
+      "key": "settings.english",
+      "placeholders": [],
+      "role": "control"
+    },
+    {
+      "key": "settings.korean",
+      "placeholders": [],
+      "role": "control"
+    },
+    {
+      "key": "settings.language",
+      "placeholders": [],
+      "role": "field_label"
+    },
+    {
+      "key": "settings.light",
+      "placeholders": [],
+      "role": "control"
+    },
+    {
+      "key": "settings.theme",
+      "placeholders": [],
+      "role": "field_label"
+    },
+    {
+      "key": "settings.title",
+      "placeholders": [],
+      "role": "card_title"
+    },
+    {
+      "key": "settings.wifi",
+      "placeholders": [],
+      "role": "section_title"
+    },
+    {
+      "key": "settings.wifi_summary",
+      "placeholders": [],
+      "role": "body"
+    },
+    {
+      "key": "setup.cancel",
+      "placeholders": [],
+      "role": "control"
+    },
+    {
+      "key": "setup.connection",
+      "placeholders": [],
+      "role": "section_title"
+    },
+    {
+      "key": "setup.key",
+      "placeholders": [],
+      "role": "body"
+    },
+    {
+      "key": "setup.key_edit",
+      "placeholders": [],
+      "role": "control"
+    },
+    {
+      "key": "setup.key_help",
+      "placeholders": [],
+      "role": "body"
+    },
+    {
+      "key": "setup.key_invalid",
+      "placeholders": [],
+      "role": "error"
+    },
+    {
+      "key": "setup.key_placeholder",
+      "placeholders": [],
+      "role": "placeholder"
+    },
+    {
+      "key": "setup.key_retry",
+      "placeholders": [],
+      "role": "control"
+    },
+    {
+      "key": "setup.key_save",
+      "placeholders": [],
+      "role": "control"
+    },
+    {
+      "key": "setup.key_store_failed",
+      "placeholders": [],
+      "role": "body"
+    },
+    {
+      "key": "setup.key_title",
+      "placeholders": [],
+      "role": "section_title"
+    },
+    {
+      "key": "setup.key_too_long",
+      "placeholders": [],
+      "role": "error"
+    },
+    {
+      "key": "setup.key_unavailable",
+      "placeholders": [],
+      "role": "body"
+    },
+    {
+      "key": "setup.qr_complete",
+      "placeholders": [],
+      "role": "body"
+    },
+    {
+      "key": "setup.qr_hint",
+      "placeholders": [],
+      "role": "body"
+    },
+    {
+      "key": "setup.qr_invalid",
+      "placeholders": [],
+      "role": "body"
+    },
+    {
+      "key": "setup.qr_manual",
+      "placeholders": [],
+      "role": "control"
+    },
+    {
+      "key": "setup.qr_multiple",
+      "placeholders": [],
+      "role": "body"
+    },
+    {
+      "key": "setup.qr_start",
+      "placeholders": [],
+      "role": "control"
+    },
+    {
+      "key": "setup.qr_starting",
+      "placeholders": [],
+      "role": "body"
+    },
+    {
+      "key": "setup.qr_timeout",
+      "placeholders": [],
+      "role": "error"
+    },
+    {
+      "key": "setup.qr_title",
+      "placeholders": [],
+      "role": "section_title"
+    },
+    {
+      "key": "setup.qr_unavailable",
+      "placeholders": [],
+      "role": "error"
+    },
+    {
+      "key": "setup.qr_unreadable",
+      "placeholders": [],
+      "role": "body"
+    },
+    {
+      "key": "setup.qr_waiting",
+      "placeholders": [],
+      "role": "body"
+    },
+    {
+      "key": "setup.wifi_required",
+      "placeholders": [],
+      "role": "body"
+    },
+    {
+      "key": "setup.wifi_unavailable",
+      "placeholders": [],
+      "role": "placeholder"
+    },
+    {
+      "key": "storage.action.confirm_return",
+      "placeholders": [],
+      "role": "control"
+    },
+    {
+      "key": "storage.action.connect",
+      "placeholders": [],
+      "role": "control"
+    },
+    {
+      "key": "storage.action.refresh",
+      "placeholders": [],
+      "role": "control"
+    },
+    {
+      "key": "storage.action.retry",
+      "placeholders": [],
+      "role": "control"
+    },
+    {
+      "key": "storage.action.return",
+      "placeholders": [],
+      "role": "control"
+    },
+    {
+      "key": "storage.action.verify",
+      "placeholders": [],
+      "role": "control"
+    },
+    {
+      "key": "storage.card.capacity",
+      "placeholders": [],
+      "role": "section_title"
+    },
+    {
+      "key": "storage.card.status",
+      "placeholders": [],
+      "role": "section_title"
+    },
+    {
+      "key": "storage.filesystem.fat",
+      "placeholders": [],
+      "role": "placeholder"
+    },
+    {
+      "key": "storage.label.filesystem",
+      "placeholders": [],
+      "role": "control"
+    },
+    {
+      "key": "storage.label.free",
+      "placeholders": [],
+      "role": "control"
+    },
+    {
+      "key": "storage.label.owner",
+      "placeholders": [],
+      "role": "control"
+    },
+    {
+      "key": "storage.label.status",
+      "placeholders": [],
+      "role": "control"
+    },
+    {
+      "key": "storage.label.total",
+      "placeholders": [],
+      "role": "control"
+    },
+    {
+      "key": "storage.label.used",
+      "placeholders": [],
+      "role": "control"
+    },
+    {
+      "key": "storage.lock.active.body",
+      "placeholders": [],
+      "role": "body"
+    },
+    {
+      "key": "storage.lock.active.title",
+      "placeholders": [],
+      "role": "navigation_title"
+    },
+    {
+      "key": "storage.lock.confirm.body",
+      "placeholders": [],
+      "role": "body"
+    },
+    {
+      "key": "storage.lock.confirm.title",
+      "placeholders": [],
+      "role": "navigation_title"
+    },
+    {
+      "key": "storage.lock.error.drain",
+      "placeholders": [],
+      "role": "error"
+    },
+    {
+      "key": "storage.lock.error.io",
+      "placeholders": [],
+      "role": "error"
+    },
+    {
+      "key": "storage.lock.exposing.body",
+      "placeholders": [],
+      "role": "body"
+    },
+    {
+      "key": "storage.lock.exposing.title",
+      "placeholders": [],
+      "role": "navigation_title"
+    },
+    {
+      "key": "storage.lock.failed.body",
+      "placeholders": [],
+      "role": "body"
+    },
+    {
+      "key": "storage.lock.failed.title",
+      "placeholders": [],
+      "role": "navigation_title"
+    },
+    {
+      "key": "storage.lock.quiescing.body",
+      "placeholders": [],
+      "role": "body"
+    },
+    {
+      "key": "storage.lock.quiescing.title",
+      "placeholders": [],
+      "role": "navigation_title"
+    },
+    {
+      "key": "storage.lock.reclaiming.body",
+      "placeholders": [],
+      "role": "body"
+    },
+    {
+      "key": "storage.lock.reclaiming.title",
+      "placeholders": [],
+      "role": "navigation_title"
+    },
+    {
+      "key": "storage.lock.status.active",
+      "placeholders": [],
+      "role": "placeholder"
+    },
+    {
+      "key": "storage.lock.status.failed",
+      "placeholders": [],
+      "role": "error"
+    },
+    {
+      "key": "storage.lock.status.suspended",
+      "placeholders": [],
+      "role": "placeholder"
+    },
+    {
+      "key": "storage.lock.status.waiting",
+      "placeholders": [],
+      "role": "placeholder"
+    },
+    {
+      "key": "storage.lock.status.working",
+      "placeholders": [],
+      "role": "placeholder"
+    },
+    {
+      "key": "storage.lock.waiting.body",
+      "placeholders": [],
+      "role": "body"
+    },
+    {
+      "key": "storage.lock.waiting.title",
+      "placeholders": [],
+      "role": "navigation_title"
+    },
+    {
+      "key": "storage.message.busy",
+      "placeholders": [],
+      "role": "error"
+    },
+    {
+      "key": "storage.message.error",
+      "placeholders": [],
+      "role": "error"
+    },
+    {
+      "key": "storage.message.locked",
+      "placeholders": [],
+      "role": "placeholder"
+    },
+    {
+      "key": "storage.message.no_media",
+      "placeholders": [],
+      "role": "error"
+    },
+    {
+      "key": "storage.message.ready",
+      "placeholders": [],
+      "role": "body"
+    },
+    {
+      "key": "storage.message.returned",
+      "placeholders": [],
+      "role": "placeholder"
+    },
+    {
+      "key": "storage.message.verified",
+      "placeholders": [],
+      "role": "placeholder"
+    },
+    {
+      "key": "storage.owner.hmi",
+      "placeholders": [],
+      "role": "placeholder"
+    },
+    {
+      "key": "storage.owner.pc",
+      "placeholders": [],
+      "role": "placeholder"
+    },
+    {
+      "key": "storage.status.connecting",
+      "placeholders": [],
+      "role": "placeholder"
+    },
+    {
+      "key": "storage.status.failed",
+      "placeholders": [],
+      "role": "error"
+    },
+    {
+      "key": "storage.status.pc_active",
+      "placeholders": [],
+      "role": "placeholder"
+    },
+    {
+      "key": "storage.status.ready",
+      "placeholders": [],
+      "role": "placeholder"
+    },
+    {
+      "key": "storage.status.reclaiming",
+      "placeholders": [],
+      "role": "placeholder"
+    },
+    {
+      "key": "storage.status.unavailable",
+      "placeholders": [],
+      "role": "error"
+    },
+    {
+      "key": "storage.status.waiting",
+      "placeholders": [],
+      "role": "placeholder"
+    },
+    {
+      "key": "storage.usb.note",
+      "placeholders": [],
+      "role": "body"
+    },
+    {
+      "key": "storage.value.capacity",
+      "placeholders": [
+        {
+          "name": "decimal",
+          "type": "u32"
+        },
+        {
+          "name": "whole",
+          "type": "u32"
+        }
+      ],
+      "role": "placeholder"
+    },
+    {
+      "key": "storage.value.unknown",
+      "placeholders": [],
+      "role": "placeholder"
+    },
+    {
+      "key": "text_input.keyboard.backspace",
+      "placeholders": [],
+      "role": "control"
+    },
+    {
+      "key": "text_input.keyboard.language_toggle",
+      "placeholders": [],
+      "role": "control"
+    },
+    {
+      "key": "text_input.keyboard.next",
+      "placeholders": [],
+      "role": "control"
+    },
+    {
+      "key": "text_input.keyboard.shift",
+      "placeholders": [],
+      "role": "control"
+    },
+    {
+      "key": "text_input.keyboard.space",
+      "placeholders": [],
+      "role": "control"
+    },
+    {
+      "key": "text_input.keyboard.symbol",
+      "placeholders": [],
+      "role": "control"
+    },
+    {
+      "key": "wifi.action.cancel",
+      "placeholders": [],
+      "role": "control"
+    },
+    {
+      "key": "wifi.action.connect",
+      "placeholders": [],
+      "role": "control"
+    },
+    {
+      "key": "wifi.action.disconnect",
+      "placeholders": [],
+      "role": "control"
+    },
+    {
+      "key": "wifi.action.manual_entry",
+      "placeholders": [],
+      "role": "control"
+    },
+    {
+      "key": "wifi.action.retry_save",
+      "placeholders": [],
+      "role": "control"
+    },
+    {
+      "key": "wifi.connection.title",
+      "placeholders": [],
+      "role": "section_title"
+    },
+    {
+      "key": "wifi.detail.connected",
+      "placeholders": [
+        {
+          "name": "ssid",
+          "type": "string"
+        }
+      ],
+      "role": "status"
+    },
+    {
+      "key": "wifi.detail.ipv4",
+      "placeholders": [
+        {
+          "name": "address",
+          "type": "string"
+        }
+      ],
+      "role": "status"
+    },
+    {
+      "key": "wifi.detail.selected",
+      "placeholders": [
+        {
+          "name": "ssid",
+          "type": "string"
+        }
+      ],
+      "role": "status"
+    },
+    {
+      "key": "wifi.editor.manual_title",
+      "placeholders": [],
+      "role": "section_title"
+    },
+    {
+      "key": "wifi.editor.selected_title",
+      "placeholders": [],
+      "role": "section_title"
+    },
+    {
+      "key": "wifi.error.authentication",
+      "placeholders": [],
+      "role": "error"
+    },
+    {
+      "key": "wifi.error.busy",
+      "placeholders": [],
+      "role": "error"
+    },
+    {
+      "key": "wifi.error.driver",
+      "placeholders": [],
+      "role": "error"
+    },
+    {
+      "key": "wifi.error.invalid_credential",
+      "placeholders": [],
+      "role": "error"
+    },
+    {
+      "key": "wifi.error.no_access_point",
+      "placeholders": [],
+      "role": "error"
+    },
+    {
+      "key": "wifi.error.restore",
+      "placeholders": [],
+      "role": "error"
+    },
+    {
+      "key": "wifi.error.stale_selection",
+      "placeholders": [],
+      "role": "error"
+    },
+    {
+      "key": "wifi.error.storage",
+      "placeholders": [],
+      "role": "error"
+    },
+    {
+      "key": "wifi.error.timeout",
+      "placeholders": [],
+      "role": "error"
+    },
+    {
+      "key": "wifi.error.unsupported_security",
+      "placeholders": [],
+      "role": "error"
+    },
+    {
+      "key": "wifi.field.password",
+      "placeholders": [],
+      "role": "field_label"
+    },
+    {
+      "key": "wifi.field.ssid",
+      "placeholders": [],
+      "role": "field_label"
+    },
+    {
+      "key": "wifi.scan.connected",
+      "placeholders": [],
+      "role": "status"
+    },
+    {
+      "key": "wifi.scan.empty",
+      "placeholders": [],
+      "role": "body"
+    },
+    {
+      "key": "wifi.scan.meta_open",
+      "placeholders": [],
+      "role": "status"
+    },
+    {
+      "key": "wifi.scan.meta_secured",
+      "placeholders": [],
+      "role": "status"
+    },
+    {
+      "key": "wifi.scan.meta_unsupported",
+      "placeholders": [],
+      "role": "status"
+    },
+    {
+      "key": "wifi.scan.refresh",
+      "placeholders": [],
+      "role": "control"
+    },
+    {
+      "key": "wifi.scan.selected",
+      "placeholders": [],
+      "role": "status"
+    },
+    {
+      "key": "wifi.scan.title",
+      "placeholders": [],
+      "role": "section_title"
+    },
+    {
+      "key": "wifi.status.cancelled",
+      "placeholders": [],
+      "role": "status"
+    },
+    {
+      "key": "wifi.status.connected",
+      "placeholders": [],
+      "role": "status"
+    },
+    {
+      "key": "wifi.status.connected_not_saved",
+      "placeholders": [],
+      "role": "placeholder"
+    },
+    {
+      "key": "wifi.status.connecting",
+      "placeholders": [],
+      "role": "placeholder"
+    },
+    {
+      "key": "wifi.status.failed",
+      "placeholders": [],
+      "role": "error"
+    },
+    {
+      "key": "wifi.status.forgotten",
+      "placeholders": [],
+      "role": "status"
+    },
+    {
+      "key": "wifi.status.idle",
+      "placeholders": [],
+      "role": "status"
+    },
+    {
+      "key": "wifi.status.manual",
+      "placeholders": [],
+      "role": "status"
+    },
+    {
+      "key": "wifi.status.open",
+      "placeholders": [],
+      "role": "status"
+    },
+    {
+      "key": "wifi.status.password_optional",
+      "placeholders": [],
+      "role": "status"
+    },
+    {
+      "key": "wifi.status.ready",
+      "placeholders": [],
+      "role": "status"
+    },
+    {
+      "key": "wifi.status.restoring",
+      "placeholders": [],
+      "role": "status"
+    },
+    {
+      "key": "wifi.status.scanning",
+      "placeholders": [],
+      "role": "status"
+    },
+    {
+      "key": "wifi.status.selected",
+      "placeholders": [],
+      "role": "status"
+    }
+  ],
+  "generator_version": 2,
+  "locales": [
+    "ko-KR",
+    "en-US"
+  ],
+  "owner_id": "go",
+  "schema_version": 1,
+  "sources": {
+    "i18n/catalog.json": "48a91dc5fb6aef4c32e3cfc587e747804c3984d8be73ebb50daf865e7b08bc7a",
+    "i18n/en.yaml": "55ee7aa64ba6aa91630c39d5d812064ccb248280bf821d6163838b096c538488",
+    "i18n/ko.yaml": "320b27542d160c8b1e418d6dcf4b7b1447425f55aaa031a1aa5aac14c033bf09",
+    "i18n/typography.yaml": "a6f6468a742b9829405fddec9256684e3c8824e84eb07b6f4f23fe97e1204bec"
+  },
+  "symbol_prefix": "hmi_go",
+  "text_count": 372
+}

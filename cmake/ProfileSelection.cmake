@@ -59,6 +59,9 @@ function(hmi_add_selected_profile_app)
   endif()
   # Windows HTTPS adapter는 WinHTTP를 사용한다. GO API가 없는 profile은 링크하지 않는다.
   if(WIN32 AND HMI_PROFILE_HAS_GOAPI)
+    set(http_sources ${HMI_HOST_SOURCES})
+    list(FILTER http_sources INCLUDE REGEX "/platform/windows/http/")
+    target_sources(hmi_selected_app PRIVATE ${http_sources})
     target_link_libraries(hmi_selected_app PUBLIC winhttp)
   endif()
 

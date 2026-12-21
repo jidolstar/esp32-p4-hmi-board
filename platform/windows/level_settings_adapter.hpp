@@ -7,11 +7,13 @@
 namespace hmi::platform::windows {
 
 class SdlLvglPort;
+class RegistrySettings;
 
-/** 시뮬레이터 세션 동안 값을 저장하고 SDL 표시 밝기와 미리 듣기를 적용한다. */
+/** 저장된 밝기·음량을 SDL에 적용한다. 선택 저장소는 adapter보다 오래 살아야 한다. */
 class LevelSettingsAdapter {
  public:
-  explicit LevelSettingsAdapter(SdlLvglPort &display) : display_(display) {}
+  explicit LevelSettingsAdapter(SdlLvglPort &display, RegistrySettings *store = nullptr)
+      : display_(display), store_(store) {}
   ~LevelSettingsAdapter();
   LevelSettingsAdapter(const LevelSettingsAdapter &) = delete;
   LevelSettingsAdapter &operator=(const LevelSettingsAdapter &) = delete;
@@ -29,6 +31,7 @@ class LevelSettingsAdapter {
   hmi::audio::ClipPlaybackSnapshot clip_snapshot();
 
   SdlLvglPort &display_;
+  RegistrySettings *store_;
   hmi::audio::PreviewClip preview_{};
   SDL_AudioDeviceID device_ = 0;
   hmi::audio::ClipState clip_state_ = hmi::audio::ClipState::idle;

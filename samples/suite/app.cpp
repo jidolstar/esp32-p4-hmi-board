@@ -4,21 +4,15 @@
 #include <utility>
 
 #include "hmi/connectivity/wifi_sta_registration.hpp"
+#include "hmi/settings/volume_preview.hpp"
 #include "hmi/ui/components.hpp"
 #include "hmi/ui/layout.hpp"
 #include "i18n/catalog.hpp"
 #include "page_registry.hpp"
-#include "ui/polylink_ci.hpp"
+#include "hmi/brand/polylink_ci.hpp"
 
 namespace hmi::samples::suite {
 namespace {
-
-// 7인치 sample-suite의 원본 WAV를 두 호스트가 사용하는 모노 PCM으로 변환했다.
-constexpr std::int16_t kVolumePreview[] = {
-#include "generated/volume_preview.inc"
-};
-constexpr hmi::audio::PreviewClip kPreview{kVolumePreview,
-    sizeof(kVolumePreview) / sizeof(kVolumePreview[0])};
 
 struct ThemeChoice {
   hmi::ui::ThemeId id;
@@ -52,12 +46,12 @@ SampleSuiteApp::~SampleSuiteApp() {
 
 bool SampleSuiteApp::begin(const profiles::AppContext &context) {
   if (root_ || generated::page_descriptor_count() == 0U ||
-      !theme_.initialize(polylink_themes())) {
+      !theme_.initialize(hmi::brand::polylink_themes())) {
     return false;
   }
 
   if (context.level_settings.set_preview_clip) {
-    context.level_settings.set_preview_clip(context.level_settings.context, kPreview);
+    context.level_settings.set_preview_clip(context.level_settings.context, hmi::settings::kVolumePreview);
   }
   // 복원 실패 시에도 Dashboard와 다른 샘플은 사용할 수 있다.
   levels_.begin(context.level_settings);
@@ -75,7 +69,7 @@ bool SampleSuiteApp::begin(const profiles::AppContext &context) {
   if (!header) return false;
 
   const auto back = create_action(header, theme_, {""}, ButtonVariant::kTonal, on_back, this);
-  brand_tile_ = create_polylink_brand_tile(header, theme_);
+  brand_tile_ = hmi::brand::create_polylink_brand_tile(header, theme_);
   title_ = create_label(header, "", theme_, TextRole::kDisplay);
   const auto appearance = create_action(header, theme_, {""}, ButtonVariant::kOutlined, on_theme, this);
   const auto language = create_action(header, theme_, suite_text::resolve(

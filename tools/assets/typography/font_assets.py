@@ -57,6 +57,7 @@ class FontConfig:
     fixed_bpp: int
     fixed_styles: tuple[FixedStyle, ...]
     user_size: int
+    user_weight: str
     user_bpp: int
     user_cache_capacity: int
     replacement_codepoint: int
@@ -200,9 +201,13 @@ def load_font_config(repository_root: Path, path: Path) -> FontConfig:
         )
 
     user_value = _mapping(root["user"], f"{path.as_posix()}.user")
+    user_weight = _string(user_value.get("weight", "regular"), f"{path.as_posix()}.user.weight")
+    if user_weight not in sources:
+        _fail("unknown-weight", f"{path.as_posix()}.user.weight", user_weight)
     _exact_keys(
         user_value,
-        {"size", "bpp", "cache_capacity", "replacement_codepoint", "assets"},
+        {"size", "bpp", "cache_capacity", "replacement_codepoint", "assets"} |
+        ({"weight"} if "weight" in user_value else set()),
         f"{path.as_posix()}.user",
     )
     user_bpp = _integer(user_value["bpp"], f"{path.as_posix()}.user.bpp", 1, 8)
@@ -282,6 +287,7 @@ def load_font_config(repository_root: Path, path: Path) -> FontConfig:
         fixed_bpp=fixed_bpp,
         fixed_styles=tuple(styles),
         user_size=_integer(user_value["size"], f"{path.as_posix()}.user.size", 8, 72),
+        user_weight=user_weight,
         user_bpp=user_bpp,
         user_cache_capacity=capacity,
         replacement_codepoint=replacement,
@@ -524,7 +530,7 @@ def build_user_outputs(
     outputs: dict[str, bytes] = {}
     entries: list[dict[str, Any]] = []
     asset_metadata: list[tuple[int, int]] = []
-    source = config.sources["regular"]
+    source = config.sources[config.user_weight]
     with tempfile.TemporaryDirectory() as temporary:
         temporary_root = Path(temporary)
         for asset in config.user_assets:

@@ -15,7 +15,7 @@ namespace hmi::platform::windows {
 /** SDL 창과 LVGL 표시·포인터 드라이버를 소유한다. 호스트는 앱을 먼저 파괴한다. */
 class SdlLvglPort {
  public:
-  /** SDL이 확정한 문자열과 편집 키를 호스트가 선택한 앱으로 전달한다. */
+  /** 확정된 키보드 입력, 붙여넣기 문자열과 편집 키를 호스트가 선택한 앱으로 전달한다. */
   struct TextInput {
     void *context = nullptr;
     void (*text)(void *, const char *) = nullptr;

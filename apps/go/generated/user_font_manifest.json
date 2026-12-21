@@ -1,0 +1,2320 @@
+{
+  "assets": [
+    {
+      "bytes": 5016,
+      "crc32": "0x59D01D7A",
+      "id": "common",
+      "path": "assets/fonts/user_18_common.bin",
+      "ranges": [
+        {
+          "first": "0x0020",
+          "last": "0x007E"
+        },
+        {
+          "first": "0x00B0",
+          "last": "0x00B0"
+        },
+        {
+          "first": "0x25A1",
+          "last": "0x25A1"
+        },
+        {
+          "first": "0x3131",
+          "last": "0x3163"
+        }
+      ],
+      "sha256": "860a2ef746d25f866ac1d1768d6ee257ed903a6bca7e7ae16cd77e4362340dd3"
+    },
+    {
+      "bytes": 3912,
+      "crc32": "0x24D151B9",
+      "id": "hangul_ac00",
+      "path": "assets/fonts/user_18_hangul_ac00.bin",
+      "ranges": [
+        {
+          "first": "0xAC00",
+          "last": "0xAC3F"
+        }
+      ],
+      "sha256": "6596e89b096c73493a1ab040287a4ca1c46d67f377440821af5339a3e5192ede"
+    },
+    {
+      "bytes": 3964,
+      "crc32": "0x1531A1E4",
+      "id": "hangul_ac40",
+      "path": "assets/fonts/user_18_hangul_ac40.bin",
+      "ranges": [
+        {
+          "first": "0xAC40",
+          "last": "0xAC7F"
+        }
+      ],
+      "sha256": "75e09f34c02d8d8368f8f6c8afd914dfb3b7fa5c118a009b40ec0c4298793c89"
+    },
+    {
+      "bytes": 3828,
+      "crc32": "0x8C79D1CA",
+      "id": "hangul_ac80",
+      "path": "assets/fonts/user_18_hangul_ac80.bin",
+      "ranges": [
+        {
+          "first": "0xAC80",
+          "last": "0xACBF"
+        }
+      ],
+      "sha256": "356ab4b449228edbbd5d91b69daf2e3acfa14d5d086f3ef46716a5e3be647021"
+    },
+    {
+      "bytes": 3680,
+      "crc32": "0x4021A34E",
+      "id": "hangul_acc0",
+      "path": "assets/fonts/user_18_hangul_acc0.bin",
+      "ranges": [
+        {
+          "first": "0xACC0",
+          "last": "0xACFF"
+        }
+      ],
+      "sha256": "6dd9b0cb0442120b04d6b1baed9c0ce101070a8664dd9d6f6f26f8e12465c048"
+    },
+    {
+      "bytes": 3892,
+      "crc32": "0x0594ED34",
+      "id": "hangul_ad00",
+      "path": "assets/fonts/user_18_hangul_ad00.bin",
+      "ranges": [
+        {
+          "first": "0xAD00",
+          "last": "0xAD3F"
+        }
+      ],
+      "sha256": "c4f6961c52ce6fe1de78b4dc1d1373844e1e557ebb07be4e2474ba4df93c72f2"
+    },
+    {
+      "bytes": 3552,
+      "crc32": "0xAAEA6BD2",
+      "id": "hangul_ad40",
+      "path": "assets/fonts/user_18_hangul_ad40.bin",
+      "ranges": [
+        {
+          "first": "0xAD40",
+          "last": "0xAD7F"
+        }
+      ],
+      "sha256": "00acd85812081b3cfba94559be804af4a361d1af6c81e171b0db2b631d447984"
+    },
+    {
+      "bytes": 3768,
+      "crc32": "0x264A6442",
+      "id": "hangul_ad80",
+      "path": "assets/fonts/user_18_hangul_ad80.bin",
+      "ranges": [
+        {
+          "first": "0xAD80",
+          "last": "0xADBF"
+        }
+      ],
+      "sha256": "2ce21536b4e7e62991ea0b4fb8a097a64772ac23956b879f1e160309b7f8a724"
+    },
+    {
+      "bytes": 3384,
+      "crc32": "0x9ECE46E0",
+      "id": "hangul_adc0",
+      "path": "assets/fonts/user_18_hangul_adc0.bin",
+      "ranges": [
+        {
+          "first": "0xADC0",
+          "last": "0xADFF"
+        }
+      ],
+      "sha256": "d81180fbe0a0134ea63ef12d59542d4c12539d2af33cbd6ee200afe7eb04e155"
+    },
+    {
+      "bytes": 3464,
+      "crc32": "0x389CEC9A",
+      "id": "hangul_ae00",
+      "path": "assets/fonts/user_18_hangul_ae00.bin",
+      "ranges": [
+        {
+          "first": "0xAE00",
+          "last": "0xAE3F"
+        }
+      ],
+      "sha256": "b0fe7d06d2962eccf6cf2b0df3ed1b6826e0e9e2671f133ec50e32ec64d5e082"
+    },
+    {
+      "bytes": 4020,
+      "crc32": "0x4A0DAE5E",
+      "id": "hangul_ae40",
+      "path": "assets/fonts/user_18_hangul_ae40.bin",
+      "ranges": [
+        {
+          "first": "0xAE40",
+          "last": "0xAE7F"
+        }
+      ],
+      "sha256": "f10b51d15f42e3141459261b18b4e6d1fa5388fafeec7c1ef40faae11f7978c8"
+    },
+    {
+      "bytes": 4108,
+      "crc32": "0x49999E7A",
+      "id": "hangul_ae80",
+      "path": "assets/fonts/user_18_hangul_ae80.bin",
+      "ranges": [
+        {
+          "first": "0xAE80",
+          "last": "0xAEBF"
+        }
+      ],
+      "sha256": "c0c8f72010193e4d9a190a2d43220626eaa01f72057d8c92028ebeb69e485086"
+    },
+    {
+      "bytes": 3976,
+      "crc32": "0x4439C531",
+      "id": "hangul_aec0",
+      "path": "assets/fonts/user_18_hangul_aec0.bin",
+      "ranges": [
+        {
+          "first": "0xAEC0",
+          "last": "0xAEFF"
+        }
+      ],
+      "sha256": "b6962b62ab39cdb4f7902a32784f86a6b4be65a92091f6a6d3c3b88fd76167f5"
+    },
+    {
+      "bytes": 3932,
+      "crc32": "0xBD8FCE3D",
+      "id": "hangul_af00",
+      "path": "assets/fonts/user_18_hangul_af00.bin",
+      "ranges": [
+        {
+          "first": "0xAF00",
+          "last": "0xAF3F"
+        }
+      ],
+      "sha256": "de8f1bd02dde3cf32981d5d05fb8658a545edf207ad1f8a747801a765b9e0259"
+    },
+    {
+      "bytes": 4056,
+      "crc32": "0x753F9CAB",
+      "id": "hangul_af40",
+      "path": "assets/fonts/user_18_hangul_af40.bin",
+      "ranges": [
+        {
+          "first": "0xAF40",
+          "last": "0xAF7F"
+        }
+      ],
+      "sha256": "df3048bb56884e2d4c26a5c8ee097e911f10b693ce2e71a0df0502d6d4aa0e9f"
+    },
+    {
+      "bytes": 3776,
+      "crc32": "0x8696E64F",
+      "id": "hangul_af80",
+      "path": "assets/fonts/user_18_hangul_af80.bin",
+      "ranges": [
+        {
+          "first": "0xAF80",
+          "last": "0xAFBF"
+        }
+      ],
+      "sha256": "013cd2135bf63ce3dfca6ac1fa4a337e915b0b45823ab51bcc04aec77a832743"
+    },
+    {
+      "bytes": 3808,
+      "crc32": "0x6D21D595",
+      "id": "hangul_afc0",
+      "path": "assets/fonts/user_18_hangul_afc0.bin",
+      "ranges": [
+        {
+          "first": "0xAFC0",
+          "last": "0xAFFF"
+        }
+      ],
+      "sha256": "b2f47d50bdd8976b263b98d88447ce3cd441847866a1fa6914f089e74f164781"
+    },
+    {
+      "bytes": 3780,
+      "crc32": "0x8BB92C8E",
+      "id": "hangul_b000",
+      "path": "assets/fonts/user_18_hangul_b000.bin",
+      "ranges": [
+        {
+          "first": "0xB000",
+          "last": "0xB03F"
+        }
+      ],
+      "sha256": "4fea57e60d1f427baeed67bb2a8cf16470c81a7ceaf2db835be137e4232b71c0"
+    },
+    {
+      "bytes": 3568,
+      "crc32": "0xE9114DC0",
+      "id": "hangul_b040",
+      "path": "assets/fonts/user_18_hangul_b040.bin",
+      "ranges": [
+        {
+          "first": "0xB040",
+          "last": "0xB07F"
+        }
+      ],
+      "sha256": "1b19bbe0a710f384665a29073c520bbcbf0ded5b5a55d3385af3df52e7c671f8"
+    },
+    {
+      "bytes": 3588,
+      "crc32": "0x6EE0971A",
+      "id": "hangul_b080",
+      "path": "assets/fonts/user_18_hangul_b080.bin",
+      "ranges": [
+        {
+          "first": "0xB080",
+          "last": "0xB0BF"
+        }
+      ],
+      "sha256": "561ec25cccb61278828d787ae395b460860f3817292797c43ae73408a746b372"
+    },
+    {
+      "bytes": 3600,
+      "crc32": "0x4D28C2E2",
+      "id": "hangul_b0c0",
+      "path": "assets/fonts/user_18_hangul_b0c0.bin",
+      "ranges": [
+        {
+          "first": "0xB0C0",
+          "last": "0xB0FF"
+        }
+      ],
+      "sha256": "dcfc683b649f67fda0f6fb5fd0323ffdd73a36e64e1662b0dc1010c6ffecf198"
+    },
+    {
+      "bytes": 3396,
+      "crc32": "0x2E0BE88B",
+      "id": "hangul_b100",
+      "path": "assets/fonts/user_18_hangul_b100.bin",
+      "ranges": [
+        {
+          "first": "0xB100",
+          "last": "0xB13F"
+        }
+      ],
+      "sha256": "baa28208486ebb6b9121bb62ed7510dc5bf3810cfa658d5ca7684a11f5679113"
+    },
+    {
+      "bytes": 3476,
+      "crc32": "0xDEF2FDA3",
+      "id": "hangul_b140",
+      "path": "assets/fonts/user_18_hangul_b140.bin",
+      "ranges": [
+        {
+          "first": "0xB140",
+          "last": "0xB17F"
+        }
+      ],
+      "sha256": "4b29789a105eb7ec88a974821b9d3ace36d0e8f90e7ab95fec5b06540c4b0ffd"
+    },
+    {
+      "bytes": 3584,
+      "crc32": "0x2B6F835D",
+      "id": "hangul_b180",
+      "path": "assets/fonts/user_18_hangul_b180.bin",
+      "ranges": [
+        {
+          "first": "0xB180",
+          "last": "0xB1BF"
+        }
+      ],
+      "sha256": "77bcd61d056c5463ee667878c08000d2d25fe4cb6e61526169d003f2caee8bdb"
+    },
+    {
+      "bytes": 3544,
+      "crc32": "0x6380DDCA",
+      "id": "hangul_b1c0",
+      "path": "assets/fonts/user_18_hangul_b1c0.bin",
+      "ranges": [
+        {
+          "first": "0xB1C0",
+          "last": "0xB1FF"
+        }
+      ],
+      "sha256": "ed341a37d4be06442872724d80b32aeaef50c946580a1742f31a37f57f9e6eda"
+    },
+    {
+      "bytes": 3484,
+      "crc32": "0xDA6B0826",
+      "id": "hangul_b200",
+      "path": "assets/fonts/user_18_hangul_b200.bin",
+      "ranges": [
+        {
+          "first": "0xB200",
+          "last": "0xB23F"
+        }
+      ],
+      "sha256": "383993051d631e61d045e693c3715e5f080217786d9a2691cfcd83f73b8a1a36"
+    },
+    {
+      "bytes": 3636,
+      "crc32": "0x8561BBC2",
+      "id": "hangul_b240",
+      "path": "assets/fonts/user_18_hangul_b240.bin",
+      "ranges": [
+        {
+          "first": "0xB240",
+          "last": "0xB27F"
+        }
+      ],
+      "sha256": "c889825007f2a2010c812ac197ab5da793b71c60274b46576844bc948bf946c6"
+    },
+    {
+      "bytes": 3316,
+      "crc32": "0xB492082A",
+      "id": "hangul_b280",
+      "path": "assets/fonts/user_18_hangul_b280.bin",
+      "ranges": [
+        {
+          "first": "0xB280",
+          "last": "0xB2BF"
+        }
+      ],
+      "sha256": "c85a7ea4b32cb8fcb6cd03be4245e549b4011a8bfc178bb86a3700deae277c39"
+    },
+    {
+      "bytes": 3300,
+      "crc32": "0xCC7AF599",
+      "id": "hangul_b2c0",
+      "path": "assets/fonts/user_18_hangul_b2c0.bin",
+      "ranges": [
+        {
+          "first": "0xB2C0",
+          "last": "0xB2FF"
+        }
+      ],
+      "sha256": "19d3e147c70a1a18c15987cba63956f1e1944de9df8b0f206e32c92763ff8e5c"
+    },
+    {
+      "bytes": 3648,
+      "crc32": "0x4842E085",
+      "id": "hangul_b300",
+      "path": "assets/fonts/user_18_hangul_b300.bin",
+      "ranges": [
+        {
+          "first": "0xB300",
+          "last": "0xB33F"
+        }
+      ],
+      "sha256": "f2548e62bfd213af94841bea660b26aa4a74db9ce891091bd971122ad849ec14"
+    },
+    {
+      "bytes": 3496,
+      "crc32": "0xA1E278DC",
+      "id": "hangul_b340",
+      "path": "assets/fonts/user_18_hangul_b340.bin",
+      "ranges": [
+        {
+          "first": "0xB340",
+          "last": "0xB37F"
+        }
+      ],
+      "sha256": "add25119d4b38a7667a27a7817f267e365a8d88363f93f037c2ebc697b5ad8b0"
+    },
+    {
+      "bytes": 3580,
+      "crc32": "0x0F9120DC",
+      "id": "hangul_b380",
+      "path": "assets/fonts/user_18_hangul_b380.bin",
+      "ranges": [
+        {
+          "first": "0xB380",
+          "last": "0xB3BF"
+        }
+      ],
+      "sha256": "8d65c952a72ea317f89491687e5a20cde62c645db87c2325a94676688fc61b85"
+    },
+    {
+      "bytes": 3724,
+      "crc32": "0x7EC60F22",
+      "id": "hangul_b3c0",
+      "path": "assets/fonts/user_18_hangul_b3c0.bin",
+      "ranges": [
+        {
+          "first": "0xB3C0",
+          "last": "0xB3FF"
+        }
+      ],
+      "sha256": "a2bc5c7c94eb9bb086fa97d9dfd2dd295d53a4ef4e65e033f81bfb45b11f36b3"
+    },
+    {
+      "bytes": 3760,
+      "crc32": "0x4040B43F",
+      "id": "hangul_b400",
+      "path": "assets/fonts/user_18_hangul_b400.bin",
+      "ranges": [
+        {
+          "first": "0xB400",
+          "last": "0xB43F"
+        }
+      ],
+      "sha256": "28efba49bc852075a8e813209c9e2bc7ba6f495c0d2481601c3b7f64b655eaca"
+    },
+    {
+      "bytes": 3696,
+      "crc32": "0xA2879DEC",
+      "id": "hangul_b440",
+      "path": "assets/fonts/user_18_hangul_b440.bin",
+      "ranges": [
+        {
+          "first": "0xB440",
+          "last": "0xB47F"
+        }
+      ],
+      "sha256": "abd91b35b84c162d50afb164e1cb3ebc246f9ff671d0feb470df49040a60a9f8"
+    },
+    {
+      "bytes": 3836,
+      "crc32": "0x52576ACE",
+      "id": "hangul_b480",
+      "path": "assets/fonts/user_18_hangul_b480.bin",
+      "ranges": [
+        {
+          "first": "0xB480",
+          "last": "0xB4BF"
+        }
+      ],
+      "sha256": "3526251b354736b89617cd1846507a40d4ca8dd8906e7cc7a6339f43ae24e9ba"
+    },
+    {
+      "bytes": 3524,
+      "crc32": "0x1F6A9538",
+      "id": "hangul_b4c0",
+      "path": "assets/fonts/user_18_hangul_b4c0.bin",
+      "ranges": [
+        {
+          "first": "0xB4C0",
+          "last": "0xB4FF"
+        }
+      ],
+      "sha256": "1261ee00a24acf627ebaf5b37bc8752eff343437d12081b5a48a59317d439efb"
+    },
+    {
+      "bytes": 3488,
+      "crc32": "0x1F467609",
+      "id": "hangul_b500",
+      "path": "assets/fonts/user_18_hangul_b500.bin",
+      "ranges": [
+        {
+          "first": "0xB500",
+          "last": "0xB53F"
+        }
+      ],
+      "sha256": "4e2ece58554fb40980b759c23e208cc73823d599a75b3f92e97b2e1bed898018"
+    },
+    {
+      "bytes": 3896,
+      "crc32": "0x416106BA",
+      "id": "hangul_b540",
+      "path": "assets/fonts/user_18_hangul_b540.bin",
+      "ranges": [
+        {
+          "first": "0xB540",
+          "last": "0xB57F"
+        }
+      ],
+      "sha256": "544decbb99c6819ab14ed65642fa7de8a1bbc797648af0704ecdbd962f0957ef"
+    },
+    {
+      "bytes": 3856,
+      "crc32": "0xFB8A1904",
+      "id": "hangul_b580",
+      "path": "assets/fonts/user_18_hangul_b580.bin",
+      "ranges": [
+        {
+          "first": "0xB580",
+          "last": "0xB5BF"
+        }
+      ],
+      "sha256": "836c846e2e220cf74d2af20c9850e612cd1b7f70ddae9a7670bff4d433f06594"
+    },
+    {
+      "bytes": 3916,
+      "crc32": "0xA850DA5F",
+      "id": "hangul_b5c0",
+      "path": "assets/fonts/user_18_hangul_b5c0.bin",
+      "ranges": [
+        {
+          "first": "0xB5C0",
+          "last": "0xB5FF"
+        }
+      ],
+      "sha256": "07c850cfa78501b27d83bc3f7deb026355c8e939857390a0216bd4408f9ef711"
+    },
+    {
+      "bytes": 3896,
+      "crc32": "0xC0BC6CCA",
+      "id": "hangul_b600",
+      "path": "assets/fonts/user_18_hangul_b600.bin",
+      "ranges": [
+        {
+          "first": "0xB600",
+          "last": "0xB63F"
+        }
+      ],
+      "sha256": "74c09a07dba49cc8de8519cb552f4c87a8a41307b3a2fdabd66e1c9a2dd1a2b0"
+    },
+    {
+      "bytes": 4036,
+      "crc32": "0x6C6ACFB0",
+      "id": "hangul_b640",
+      "path": "assets/fonts/user_18_hangul_b640.bin",
+      "ranges": [
+        {
+          "first": "0xB640",
+          "last": "0xB67F"
+        }
+      ],
+      "sha256": "0f3621fb4859ae1c2dec618396c302f850455681d4bcc36644780c7539b2fbfd"
+    },
+    {
+      "bytes": 3872,
+      "crc32": "0xF548909F",
+      "id": "hangul_b680",
+      "path": "assets/fonts/user_18_hangul_b680.bin",
+      "ranges": [
+        {
+          "first": "0xB680",
+          "last": "0xB6BF"
+        }
+      ],
+      "sha256": "646f66e3730688fc1b46d860497da3a0c4d6fcd9e9b7a22a71e20a6813467180"
+    },
+    {
+      "bytes": 4028,
+      "crc32": "0x336AA312",
+      "id": "hangul_b6c0",
+      "path": "assets/fonts/user_18_hangul_b6c0.bin",
+      "ranges": [
+        {
+          "first": "0xB6C0",
+          "last": "0xB6FF"
+        }
+      ],
+      "sha256": "0f65a29a97a25eb3542be9e6edd602ecfe3408b7d31e0c54b216f7deaf5938d8"
+    },
+    {
+      "bytes": 3872,
+      "crc32": "0x4C557668",
+      "id": "hangul_b700",
+      "path": "assets/fonts/user_18_hangul_b700.bin",
+      "ranges": [
+        {
+          "first": "0xB700",
+          "last": "0xB73F"
+        }
+      ],
+      "sha256": "075625708d74ebda4ad03f582915843ca16576d466634826bd91ddf35c9c8260"
+    },
+    {
+      "bytes": 3636,
+      "crc32": "0x7F265135",
+      "id": "hangul_b740",
+      "path": "assets/fonts/user_18_hangul_b740.bin",
+      "ranges": [
+        {
+          "first": "0xB740",
+          "last": "0xB77F"
+        }
+      ],
+      "sha256": "8466cafde90858c2a98d87e0e1514474d467cb935ff2140d6cac42c8362d3802"
+    },
+    {
+      "bytes": 3740,
+      "crc32": "0xE8F35A8F",
+      "id": "hangul_b780",
+      "path": "assets/fonts/user_18_hangul_b780.bin",
+      "ranges": [
+        {
+          "first": "0xB780",
+          "last": "0xB7BF"
+        }
+      ],
+      "sha256": "65a678efbdeda365319a88ef415fcd8e4dc3cdac7d2f6e366170135bde2e8213"
+    },
+    {
+      "bytes": 3736,
+      "crc32": "0x52C03523",
+      "id": "hangul_b7c0",
+      "path": "assets/fonts/user_18_hangul_b7c0.bin",
+      "ranges": [
+        {
+          "first": "0xB7C0",
+          "last": "0xB7FF"
+        }
+      ],
+      "sha256": "2d012ba6013fd3de954c988cf6a825e939173beedbf70a679521acdae8e5b37c"
+    },
+    {
+      "bytes": 3632,
+      "crc32": "0x85B58AF6",
+      "id": "hangul_b800",
+      "path": "assets/fonts/user_18_hangul_b800.bin",
+      "ranges": [
+        {
+          "first": "0xB800",
+          "last": "0xB83F"
+        }
+      ],
+      "sha256": "525dcf0243682492a239457964713f3881508f824e6eff91b2b23d91efb05b22"
+    },
+    {
+      "bytes": 3664,
+      "crc32": "0x7833CA12",
+      "id": "hangul_b840",
+      "path": "assets/fonts/user_18_hangul_b840.bin",
+      "ranges": [
+        {
+          "first": "0xB840",
+          "last": "0xB87F"
+        }
+      ],
+      "sha256": "f51e4415895f96e84e19b3a2a3702d13ff37cedee7a5cfc722ff0b1ebd283d84"
+    },
+    {
+      "bytes": 3980,
+      "crc32": "0xBCD4D1F0",
+      "id": "hangul_b880",
+      "path": "assets/fonts/user_18_hangul_b880.bin",
+      "ranges": [
+        {
+          "first": "0xB880",
+          "last": "0xB8BF"
+        }
+      ],
+      "sha256": "f210c5cceaaeaeb2debc99c09f5e7bfa8a4bad3e91bce702dfd21dcfc4641466"
+    },
+    {
+      "bytes": 3676,
+      "crc32": "0xBA97CFF4",
+      "id": "hangul_b8c0",
+      "path": "assets/fonts/user_18_hangul_b8c0.bin",
+      "ranges": [
+        {
+          "first": "0xB8C0",
+          "last": "0xB8FF"
+        }
+      ],
+      "sha256": "4d79b36135914fdf949a80f95504cefb40885fc8e5cdc333c6b5c1bfb7e4b724"
+    },
+    {
+      "bytes": 3824,
+      "crc32": "0xA8DC8B07",
+      "id": "hangul_b900",
+      "path": "assets/fonts/user_18_hangul_b900.bin",
+      "ranges": [
+        {
+          "first": "0xB900",
+          "last": "0xB93F"
+        }
+      ],
+      "sha256": "dd6c6e1b10c169cdfc013cd21b9a37b33d9a1fe46f2c0fab7c19f4b31221c282"
+    },
+    {
+      "bytes": 3688,
+      "crc32": "0x1911E972",
+      "id": "hangul_b940",
+      "path": "assets/fonts/user_18_hangul_b940.bin",
+      "ranges": [
+        {
+          "first": "0xB940",
+          "last": "0xB97F"
+        }
+      ],
+      "sha256": "096e2f750637968d42e9421166bf8335a133d1bb6c7c408c3a10431ff6cbcbc9"
+    },
+    {
+      "bytes": 3580,
+      "crc32": "0x3FB2B79A",
+      "id": "hangul_b980",
+      "path": "assets/fonts/user_18_hangul_b980.bin",
+      "ranges": [
+        {
+          "first": "0xB980",
+          "last": "0xB9BF"
+        }
+      ],
+      "sha256": "b4e994f09f708050018ca87973e905b0a7dd1b10ebf0e448c4a8635d5229e08a"
+    },
+    {
+      "bytes": 3532,
+      "crc32": "0xFFE7AB4A",
+      "id": "hangul_b9c0",
+      "path": "assets/fonts/user_18_hangul_b9c0.bin",
+      "ranges": [
+        {
+          "first": "0xB9C0",
+          "last": "0xB9FF"
+        }
+      ],
+      "sha256": "4b7b14e398d72a9327659cdfadb1bf44f4bff6f7b399b3b6d1be71d93bbd3b48"
+    },
+    {
+      "bytes": 3584,
+      "crc32": "0xA3AF1197",
+      "id": "hangul_ba00",
+      "path": "assets/fonts/user_18_hangul_ba00.bin",
+      "ranges": [
+        {
+          "first": "0xBA00",
+          "last": "0xBA3F"
+        }
+      ],
+      "sha256": "6311e5374d5c2a7feebd284e1ff8f91b394746519a1e1ec685c6cb1dba45acde"
+    },
+    {
+      "bytes": 3488,
+      "crc32": "0xF701E8E8",
+      "id": "hangul_ba40",
+      "path": "assets/fonts/user_18_hangul_ba40.bin",
+      "ranges": [
+        {
+          "first": "0xBA40",
+          "last": "0xBA7F"
+        }
+      ],
+      "sha256": "72e1ef3dd15adb1d266775ab34aee196abbbd1fba8871b0b2825dc9a65f08391"
+    },
+    {
+      "bytes": 3564,
+      "crc32": "0xF6DB7DE4",
+      "id": "hangul_ba80",
+      "path": "assets/fonts/user_18_hangul_ba80.bin",
+      "ranges": [
+        {
+          "first": "0xBA80",
+          "last": "0xBABF"
+        }
+      ],
+      "sha256": "3da01a6e38bd1186b7ca7e1d25380a68ffe0034c0bcfeb406a6724e5e6eb4c5c"
+    },
+    {
+      "bytes": 3832,
+      "crc32": "0x70609074",
+      "id": "hangul_bac0",
+      "path": "assets/fonts/user_18_hangul_bac0.bin",
+      "ranges": [
+        {
+          "first": "0xBAC0",
+          "last": "0xBAFF"
+        }
+      ],
+      "sha256": "f576e991ce178bdcde4050e0cbddd1e12d5ae46348bd86c27be4defae550c31f"
+    },
+    {
+      "bytes": 3644,
+      "crc32": "0x86F66FCB",
+      "id": "hangul_bb00",
+      "path": "assets/fonts/user_18_hangul_bb00.bin",
+      "ranges": [
+        {
+          "first": "0xBB00",
+          "last": "0xBB3F"
+        }
+      ],
+      "sha256": "acab7cb466a8cfa98845c7c28d8fcf6c36e417f5059554154360e80e564bd6d0"
+    },
+    {
+      "bytes": 3824,
+      "crc32": "0xD0173F82",
+      "id": "hangul_bb40",
+      "path": "assets/fonts/user_18_hangul_bb40.bin",
+      "ranges": [
+        {
+          "first": "0xBB40",
+          "last": "0xBB7F"
+        }
+      ],
+      "sha256": "0efee93d20e496d46f1b422c10f54e9e3939919ad77268ce2aa730876e10ca7c"
+    },
+    {
+      "bytes": 3772,
+      "crc32": "0x46BBA661",
+      "id": "hangul_bb80",
+      "path": "assets/fonts/user_18_hangul_bb80.bin",
+      "ranges": [
+        {
+          "first": "0xBB80",
+          "last": "0xBBBF"
+        }
+      ],
+      "sha256": "a6383cede9ac8cb2eaa3d7403fbf48473fc3231aa7ad34a38634c65264c87206"
+    },
+    {
+      "bytes": 3440,
+      "crc32": "0x54B80366",
+      "id": "hangul_bbc0",
+      "path": "assets/fonts/user_18_hangul_bbc0.bin",
+      "ranges": [
+        {
+          "first": "0xBBC0",
+          "last": "0xBBFF"
+        }
+      ],
+      "sha256": "871cd86b0e13d1f5c8fe38427ace553851897f2b315c8994953936714852bff3"
+    },
+    {
+      "bytes": 3524,
+      "crc32": "0x1CCCA76C",
+      "id": "hangul_bc00",
+      "path": "assets/fonts/user_18_hangul_bc00.bin",
+      "ranges": [
+        {
+          "first": "0xBC00",
+          "last": "0xBC3F"
+        }
+      ],
+      "sha256": "9ed94e32d303c97b59a0249041485f978af93dffb4477d01c6b45d24c16e7490"
+    },
+    {
+      "bytes": 3772,
+      "crc32": "0x9483B8F0",
+      "id": "hangul_bc40",
+      "path": "assets/fonts/user_18_hangul_bc40.bin",
+      "ranges": [
+        {
+          "first": "0xBC40",
+          "last": "0xBC7F"
+        }
+      ],
+      "sha256": "4b7af7d8214600bac5588e8a68fc73f0ca12d390e249f6866dbf91128a305f71"
+    },
+    {
+      "bytes": 3576,
+      "crc32": "0x341AA8C1",
+      "id": "hangul_bc80",
+      "path": "assets/fonts/user_18_hangul_bc80.bin",
+      "ranges": [
+        {
+          "first": "0xBC80",
+          "last": "0xBCBF"
+        }
+      ],
+      "sha256": "31857f0bd4a4e0bf03832d5232192eeb54ad2ab5562d3d1122fd90ee8031575d"
+    },
+    {
+      "bytes": 3744,
+      "crc32": "0x31AA8572",
+      "id": "hangul_bcc0",
+      "path": "assets/fonts/user_18_hangul_bcc0.bin",
+      "ranges": [
+        {
+          "first": "0xBCC0",
+          "last": "0xBCFF"
+        }
+      ],
+      "sha256": "bc8778711230b32285e130f37feac2822e4e848039ebc566ec2ec94979adbc7c"
+    },
+    {
+      "bytes": 3968,
+      "crc32": "0x57BEA64B",
+      "id": "hangul_bd00",
+      "path": "assets/fonts/user_18_hangul_bd00.bin",
+      "ranges": [
+        {
+          "first": "0xBD00",
+          "last": "0xBD3F"
+        }
+      ],
+      "sha256": "7cbc2505070a712afc1380e35632aa840cd090357a6bfc13a23db3b6d1310f91"
+    },
+    {
+      "bytes": 3860,
+      "crc32": "0xD8336BCF",
+      "id": "hangul_bd40",
+      "path": "assets/fonts/user_18_hangul_bd40.bin",
+      "ranges": [
+        {
+          "first": "0xBD40",
+          "last": "0xBD7F"
+        }
+      ],
+      "sha256": "5545ee83e93dc9f30d6a08d6d849b835f950ba1f5284f793a84ef644a8a93a6e"
+    },
+    {
+      "bytes": 3820,
+      "crc32": "0x598ACE9E",
+      "id": "hangul_bd80",
+      "path": "assets/fonts/user_18_hangul_bd80.bin",
+      "ranges": [
+        {
+          "first": "0xBD80",
+          "last": "0xBDBF"
+        }
+      ],
+      "sha256": "2667152409badebcd3711cfc13abd6ae59160d41f2f5973549d8b8bdc1cb9378"
+    },
+    {
+      "bytes": 3884,
+      "crc32": "0xC1AA94E7",
+      "id": "hangul_bdc0",
+      "path": "assets/fonts/user_18_hangul_bdc0.bin",
+      "ranges": [
+        {
+          "first": "0xBDC0",
+          "last": "0xBDFF"
+        }
+      ],
+      "sha256": "f2a6f15e32f9bee346e93f5db9dcc8647f3e8374c7bd5192fbf0dbfdb4a403a6"
+    },
+    {
+      "bytes": 3728,
+      "crc32": "0xBDE591FD",
+      "id": "hangul_be00",
+      "path": "assets/fonts/user_18_hangul_be00.bin",
+      "ranges": [
+        {
+          "first": "0xBE00",
+          "last": "0xBE3F"
+        }
+      ],
+      "sha256": "f901ed5c9e67fe3c33ba27e4a3d9daa84598857e0b1d73bf5090f0babbd5db89"
+    },
+    {
+      "bytes": 3652,
+      "crc32": "0xE22FFBD9",
+      "id": "hangul_be40",
+      "path": "assets/fonts/user_18_hangul_be40.bin",
+      "ranges": [
+        {
+          "first": "0xBE40",
+          "last": "0xBE7F"
+        }
+      ],
+      "sha256": "d09ded6a6b4732836ddcc07ca97b452c5c9f60572cc1f1fb08514ea02cdb537b"
+    },
+    {
+      "bytes": 3972,
+      "crc32": "0x495E79A3",
+      "id": "hangul_be80",
+      "path": "assets/fonts/user_18_hangul_be80.bin",
+      "ranges": [
+        {
+          "first": "0xBE80",
+          "last": "0xBEBF"
+        }
+      ],
+      "sha256": "715a03ffcae8ddfc9faf0545a6421105d0155c5b8ccd605e01dbbf0cb7358a31"
+    },
+    {
+      "bytes": 3888,
+      "crc32": "0x443A734E",
+      "id": "hangul_bec0",
+      "path": "assets/fonts/user_18_hangul_bec0.bin",
+      "ranges": [
+        {
+          "first": "0xBEC0",
+          "last": "0xBEFF"
+        }
+      ],
+      "sha256": "2efdc9354fcd8f5a62d4e2b8987828f3263095ff4268c286842b47bb9ef91eb7"
+    },
+    {
+      "bytes": 3952,
+      "crc32": "0xAF35FC46",
+      "id": "hangul_bf00",
+      "path": "assets/fonts/user_18_hangul_bf00.bin",
+      "ranges": [
+        {
+          "first": "0xBF00",
+          "last": "0xBF3F"
+        }
+      ],
+      "sha256": "6012bb86ece287bfbd46621df1df6ef9f323b443cd0d002ae59d8272c00a8c18"
+    },
+    {
+      "bytes": 4004,
+      "crc32": "0x49798CD4",
+      "id": "hangul_bf40",
+      "path": "assets/fonts/user_18_hangul_bf40.bin",
+      "ranges": [
+        {
+          "first": "0xBF40",
+          "last": "0xBF7F"
+        }
+      ],
+      "sha256": "727d275a35ab3555610950426c80403bf72e0da041e525e146b88391d01f49a7"
+    },
+    {
+      "bytes": 3964,
+      "crc32": "0x2E6EC4A2",
+      "id": "hangul_bf80",
+      "path": "assets/fonts/user_18_hangul_bf80.bin",
+      "ranges": [
+        {
+          "first": "0xBF80",
+          "last": "0xBFBF"
+        }
+      ],
+      "sha256": "2bf5f28c94182a3a684682ab5eb30bd059b5759bfd7fb4410da5a4089b60cfe7"
+    },
+    {
+      "bytes": 3952,
+      "crc32": "0x5438369A",
+      "id": "hangul_bfc0",
+      "path": "assets/fonts/user_18_hangul_bfc0.bin",
+      "ranges": [
+        {
+          "first": "0xBFC0",
+          "last": "0xBFFF"
+        }
+      ],
+      "sha256": "e13f2f8d67f8363be9109507fb3ac0dd22519f8c7a0c677783254da15dc4928e"
+    },
+    {
+      "bytes": 3916,
+      "crc32": "0xD76AE38A",
+      "id": "hangul_c000",
+      "path": "assets/fonts/user_18_hangul_c000.bin",
+      "ranges": [
+        {
+          "first": "0xC000",
+          "last": "0xC03F"
+        }
+      ],
+      "sha256": "5fcd2caf696e859d1fbbf5847217f7f6320db0ffae5148cbb533291acd2c5905"
+    },
+    {
+      "bytes": 3816,
+      "crc32": "0xE83F66F3",
+      "id": "hangul_c040",
+      "path": "assets/fonts/user_18_hangul_c040.bin",
+      "ranges": [
+        {
+          "first": "0xC040",
+          "last": "0xC07F"
+        }
+      ],
+      "sha256": "9fd7da354599014938dbde6f2c448f295b44d0b477bcfea15a9b1cd999ca2b8a"
+    },
+    {
+      "bytes": 3800,
+      "crc32": "0x601A65A5",
+      "id": "hangul_c080",
+      "path": "assets/fonts/user_18_hangul_c080.bin",
+      "ranges": [
+        {
+          "first": "0xC080",
+          "last": "0xC0BF"
+        }
+      ],
+      "sha256": "756717ada322e04ef7475c978332c3f6f823273d2ecda004bc60a98201305c05"
+    },
+    {
+      "bytes": 3948,
+      "crc32": "0x4D844BB2",
+      "id": "hangul_c0c0",
+      "path": "assets/fonts/user_18_hangul_c0c0.bin",
+      "ranges": [
+        {
+          "first": "0xC0C0",
+          "last": "0xC0FF"
+        }
+      ],
+      "sha256": "c12e2b65cb6e09f2d195616e82117fd852338f1eb9a5fc2f77955c346996064a"
+    },
+    {
+      "bytes": 3836,
+      "crc32": "0x47FB19D3",
+      "id": "hangul_c100",
+      "path": "assets/fonts/user_18_hangul_c100.bin",
+      "ranges": [
+        {
+          "first": "0xC100",
+          "last": "0xC13F"
+        }
+      ],
+      "sha256": "d78aa20a90fdfc1e53ab99c3750e89a230b392c22c0989c791db1bb3e58b93a4"
+    },
+    {
+      "bytes": 3892,
+      "crc32": "0x0675EA1D",
+      "id": "hangul_c140",
+      "path": "assets/fonts/user_18_hangul_c140.bin",
+      "ranges": [
+        {
+          "first": "0xC140",
+          "last": "0xC17F"
+        }
+      ],
+      "sha256": "94de95b15b6fdea3ce70ea3df6fe3eed5d1662b5c03bb6cd6fca2c913d7fd37f"
+    },
+    {
+      "bytes": 4008,
+      "crc32": "0x6ACFD1F0",
+      "id": "hangul_c180",
+      "path": "assets/fonts/user_18_hangul_c180.bin",
+      "ranges": [
+        {
+          "first": "0xC180",
+          "last": "0xC1BF"
+        }
+      ],
+      "sha256": "c2393d2de1c8949068b3520de5531e0bc96b19b14a430fbe53bf08d4e649f04a"
+    },
+    {
+      "bytes": 3980,
+      "crc32": "0x834C0662",
+      "id": "hangul_c1c0",
+      "path": "assets/fonts/user_18_hangul_c1c0.bin",
+      "ranges": [
+        {
+          "first": "0xC1C0",
+          "last": "0xC1FF"
+        }
+      ],
+      "sha256": "66afc940649054a23abdbb9e468b1d20b64c5c95152fc29e930e2ee7e59e4895"
+    },
+    {
+      "bytes": 3960,
+      "crc32": "0x4F938664",
+      "id": "hangul_c200",
+      "path": "assets/fonts/user_18_hangul_c200.bin",
+      "ranges": [
+        {
+          "first": "0xC200",
+          "last": "0xC23F"
+        }
+      ],
+      "sha256": "9c4805690b9155bbcde825e50ce57953cc8a33d41dbccb6071ea9e73801afcae"
+    },
+    {
+      "bytes": 4000,
+      "crc32": "0xF0067FD7",
+      "id": "hangul_c240",
+      "path": "assets/fonts/user_18_hangul_c240.bin",
+      "ranges": [
+        {
+          "first": "0xC240",
+          "last": "0xC27F"
+        }
+      ],
+      "sha256": "013bab8c1362532c9c70d9050bb1ad307ac060c49a9cc79c77423f72492cbe87"
+    },
+    {
+      "bytes": 3924,
+      "crc32": "0x5382BB0A",
+      "id": "hangul_c280",
+      "path": "assets/fonts/user_18_hangul_c280.bin",
+      "ranges": [
+        {
+          "first": "0xC280",
+          "last": "0xC2BF"
+        }
+      ],
+      "sha256": "e0d2c7a618519efc568bb365ef122910eda49c15e12f2524f84411f814a95799"
+    },
+    {
+      "bytes": 3792,
+      "crc32": "0xDAE2E4EA",
+      "id": "hangul_c2c0",
+      "path": "assets/fonts/user_18_hangul_c2c0.bin",
+      "ranges": [
+        {
+          "first": "0xC2C0",
+          "last": "0xC2FF"
+        }
+      ],
+      "sha256": "8b190850679fcf59301ee84ebe988f4f4c4355f20547f883b1b01e67ae6df450"
+    },
+    {
+      "bytes": 4160,
+      "crc32": "0x7892917C",
+      "id": "hangul_c300",
+      "path": "assets/fonts/user_18_hangul_c300.bin",
+      "ranges": [
+        {
+          "first": "0xC300",
+          "last": "0xC33F"
+        }
+      ],
+      "sha256": "796863b18acf1d8f4da1578c9ceca42c5ae67d8580ff14cbb0242d976c75f1cd"
+    },
+    {
+      "bytes": 4160,
+      "crc32": "0x5B8A326C",
+      "id": "hangul_c340",
+      "path": "assets/fonts/user_18_hangul_c340.bin",
+      "ranges": [
+        {
+          "first": "0xC340",
+          "last": "0xC37F"
+        }
+      ],
+      "sha256": "d19125db605493ec3c7881315a401c06a548dbc9474997f06b2b8c1cfb667242"
+    },
+    {
+      "bytes": 4072,
+      "crc32": "0x0BE0315B",
+      "id": "hangul_c380",
+      "path": "assets/fonts/user_18_hangul_c380.bin",
+      "ranges": [
+        {
+          "first": "0xC380",
+          "last": "0xC3BF"
+        }
+      ],
+      "sha256": "23b4b264821657f44ac7550350968eab556d046b31fb29bafdaa04784467d5e9"
+    },
+    {
+      "bytes": 4080,
+      "crc32": "0xFB661D60",
+      "id": "hangul_c3c0",
+      "path": "assets/fonts/user_18_hangul_c3c0.bin",
+      "ranges": [
+        {
+          "first": "0xC3C0",
+          "last": "0xC3FF"
+        }
+      ],
+      "sha256": "1b84f038247fb872e7d9fb971bcf516619fabd6c418aa09294b33ed1956419a9"
+    },
+    {
+      "bytes": 4144,
+      "crc32": "0x0F7F5228",
+      "id": "hangul_c400",
+      "path": "assets/fonts/user_18_hangul_c400.bin",
+      "ranges": [
+        {
+          "first": "0xC400",
+          "last": "0xC43F"
+        }
+      ],
+      "sha256": "6277be68011f33ef1f23b2fb3dec687b4fe35189114d47a176213792b3ee5c4a"
+    },
+    {
+      "bytes": 4144,
+      "crc32": "0x5F7F2F3C",
+      "id": "hangul_c440",
+      "path": "assets/fonts/user_18_hangul_c440.bin",
+      "ranges": [
+        {
+          "first": "0xC440",
+          "last": "0xC47F"
+        }
+      ],
+      "sha256": "83e599e4b89aab16a244bd833c8f072db1bfab90d331585b0db59accc3bbd54b"
+    },
+    {
+      "bytes": 4124,
+      "crc32": "0x97F59D75",
+      "id": "hangul_c480",
+      "path": "assets/fonts/user_18_hangul_c480.bin",
+      "ranges": [
+        {
+          "first": "0xC480",
+          "last": "0xC4BF"
+        }
+      ],
+      "sha256": "a699cca25a4545a73a142f67da8083004121bad55fc0d074d1773261c9ab66fc"
+    },
+    {
+      "bytes": 4092,
+      "crc32": "0x6D766DC8",
+      "id": "hangul_c4c0",
+      "path": "assets/fonts/user_18_hangul_c4c0.bin",
+      "ranges": [
+        {
+          "first": "0xC4C0",
+          "last": "0xC4FF"
+        }
+      ],
+      "sha256": "48ccff93763383286ae917003ba36b966f0da8e1cee3eb2428d7294a2f1be213"
+    },
+    {
+      "bytes": 4016,
+      "crc32": "0xF080C618",
+      "id": "hangul_c500",
+      "path": "assets/fonts/user_18_hangul_c500.bin",
+      "ranges": [
+        {
+          "first": "0xC500",
+          "last": "0xC53F"
+        }
+      ],
+      "sha256": "869da5e18b660daef99d2a87e051840826eef0aa8cbfeaf4be5e0bc1e4bc47b3"
+    },
+    {
+      "bytes": 3936,
+      "crc32": "0xCF400D30",
+      "id": "hangul_c540",
+      "path": "assets/fonts/user_18_hangul_c540.bin",
+      "ranges": [
+        {
+          "first": "0xC540",
+          "last": "0xC57F"
+        }
+      ],
+      "sha256": "47b190204ed987a41c51c81036f934b690c8273c1edb2c251385b24a23202ba0"
+    },
+    {
+      "bytes": 4056,
+      "crc32": "0x64FF24D7",
+      "id": "hangul_c580",
+      "path": "assets/fonts/user_18_hangul_c580.bin",
+      "ranges": [
+        {
+          "first": "0xC580",
+          "last": "0xC5BF"
+        }
+      ],
+      "sha256": "1e788dcb9ffb519fcd09cac01a10f862b20e160869472f77534462a50b090409"
+    },
+    {
+      "bytes": 3912,
+      "crc32": "0xC5D7C841",
+      "id": "hangul_c5c0",
+      "path": "assets/fonts/user_18_hangul_c5c0.bin",
+      "ranges": [
+        {
+          "first": "0xC5C0",
+          "last": "0xC5FF"
+        }
+      ],
+      "sha256": "8c0273a844a48562a1feb0b8a4e140272810895c1bd11b01485e7c6a51f44621"
+    },
+    {
+      "bytes": 3912,
+      "crc32": "0x596EF343",
+      "id": "hangul_c600",
+      "path": "assets/fonts/user_18_hangul_c600.bin",
+      "ranges": [
+        {
+          "first": "0xC600",
+          "last": "0xC63F"
+        }
+      ],
+      "sha256": "ec95af6cf4752f203c437ec833af542d84d920b70d1af217ba86be1594cb85ea"
+    },
+    {
+      "bytes": 4056,
+      "crc32": "0x431DECE7",
+      "id": "hangul_c640",
+      "path": "assets/fonts/user_18_hangul_c640.bin",
+      "ranges": [
+        {
+          "first": "0xC640",
+          "last": "0xC67F"
+        }
+      ],
+      "sha256": "26d241dc8fdccf0a7dd931626e57500a62d7de9b4366b0e27b425100e12b42c3"
+    },
+    {
+      "bytes": 3944,
+      "crc32": "0x64CDE61E",
+      "id": "hangul_c680",
+      "path": "assets/fonts/user_18_hangul_c680.bin",
+      "ranges": [
+        {
+          "first": "0xC680",
+          "last": "0xC6BF"
+        }
+      ],
+      "sha256": "069f086f74d8100b704203c9375fefbd6b06515f84d22f12d5e460344b3f7419"
+    },
+    {
+      "bytes": 4024,
+      "crc32": "0xFAF14C70",
+      "id": "hangul_c6c0",
+      "path": "assets/fonts/user_18_hangul_c6c0.bin",
+      "ranges": [
+        {
+          "first": "0xC6C0",
+          "last": "0xC6FF"
+        }
+      ],
+      "sha256": "b2afe9c04e414998c5e69495a10541f8239ff1154ed055964db4d81a57b0235e"
+    },
+    {
+      "bytes": 3972,
+      "crc32": "0x34F534B6",
+      "id": "hangul_c700",
+      "path": "assets/fonts/user_18_hangul_c700.bin",
+      "ranges": [
+        {
+          "first": "0xC700",
+          "last": "0xC73F"
+        }
+      ],
+      "sha256": "55a908bb584df80756006f1180952add116ace6956dbe3ac72f9c5c2d0d0e584"
+    },
+    {
+      "bytes": 3840,
+      "crc32": "0x67EC1282",
+      "id": "hangul_c740",
+      "path": "assets/fonts/user_18_hangul_c740.bin",
+      "ranges": [
+        {
+          "first": "0xC740",
+          "last": "0xC77F"
+        }
+      ],
+      "sha256": "4507ab251e9c30e6907abec7c350727296ffc0bf2500b02c367581594a22093e"
+    },
+    {
+      "bytes": 3964,
+      "crc32": "0x4AF65C4B",
+      "id": "hangul_c780",
+      "path": "assets/fonts/user_18_hangul_c780.bin",
+      "ranges": [
+        {
+          "first": "0xC780",
+          "last": "0xC7BF"
+        }
+      ],
+      "sha256": "f424686c75f94aa2e77d7acd4fb17c69818909c564cd4ac50de76cb75796843e"
+    },
+    {
+      "bytes": 4084,
+      "crc32": "0x6E14CBFF",
+      "id": "hangul_c7c0",
+      "path": "assets/fonts/user_18_hangul_c7c0.bin",
+      "ranges": [
+        {
+          "first": "0xC7C0",
+          "last": "0xC7FF"
+        }
+      ],
+      "sha256": "3621f4ef85729f84f6660ab7693407e1aaff0e17f4913951114a316c29c68f08"
+    },
+    {
+      "bytes": 3892,
+      "crc32": "0x5DEFFE1F",
+      "id": "hangul_c800",
+      "path": "assets/fonts/user_18_hangul_c800.bin",
+      "ranges": [
+        {
+          "first": "0xC800",
+          "last": "0xC83F"
+        }
+      ],
+      "sha256": "f045c51aed83e55e53b11022f3ba94faf8de82ef628101153b621871300970ef"
+    },
+    {
+      "bytes": 3944,
+      "crc32": "0xFDA23D77",
+      "id": "hangul_c840",
+      "path": "assets/fonts/user_18_hangul_c840.bin",
+      "ranges": [
+        {
+          "first": "0xC840",
+          "last": "0xC87F"
+        }
+      ],
+      "sha256": "be2ce981fc49385abea0e5a2e117665df931e18cf8987627aa9486c5ba8d2785"
+    },
+    {
+      "bytes": 4040,
+      "crc32": "0x67886A96",
+      "id": "hangul_c880",
+      "path": "assets/fonts/user_18_hangul_c880.bin",
+      "ranges": [
+        {
+          "first": "0xC880",
+          "last": "0xC8BF"
+        }
+      ],
+      "sha256": "9fd3b1db4979c81b2c2ed2f92d8976d776fc2d2bad7474392da3c6b465a9dadc"
+    },
+    {
+      "bytes": 3904,
+      "crc32": "0xCD189513",
+      "id": "hangul_c8c0",
+      "path": "assets/fonts/user_18_hangul_c8c0.bin",
+      "ranges": [
+        {
+          "first": "0xC8C0",
+          "last": "0xC8FF"
+        }
+      ],
+      "sha256": "67abc4c4acf813a5a37751be1d4f1a92a613640e09241b693d5218c79e9c0e79"
+    },
+    {
+      "bytes": 3992,
+      "crc32": "0x1BA3D9E2",
+      "id": "hangul_c900",
+      "path": "assets/fonts/user_18_hangul_c900.bin",
+      "ranges": [
+        {
+          "first": "0xC900",
+          "last": "0xC93F"
+        }
+      ],
+      "sha256": "6168f673d5bc6c81cf5c5f72dafaaa1ed9e31e56a2fbf1d09e617006ea10fb0c"
+    },
+    {
+      "bytes": 4024,
+      "crc32": "0xBA4C03E0",
+      "id": "hangul_c940",
+      "path": "assets/fonts/user_18_hangul_c940.bin",
+      "ranges": [
+        {
+          "first": "0xC940",
+          "last": "0xC97F"
+        }
+      ],
+      "sha256": "dc6a896444dd5c59771cbb767af9f71f4e95eb639110273d1fec69875762cdfd"
+    },
+    {
+      "bytes": 3912,
+      "crc32": "0xCBE093B5",
+      "id": "hangul_c980",
+      "path": "assets/fonts/user_18_hangul_c980.bin",
+      "ranges": [
+        {
+          "first": "0xC980",
+          "last": "0xC9BF"
+        }
+      ],
+      "sha256": "2d76ae41154c979d5b56c734210c487392e2419c3d00d692b5159b10b08f5b1a"
+    },
+    {
+      "bytes": 4028,
+      "crc32": "0x227B61BC",
+      "id": "hangul_c9c0",
+      "path": "assets/fonts/user_18_hangul_c9c0.bin",
+      "ranges": [
+        {
+          "first": "0xC9C0",
+          "last": "0xC9FF"
+        }
+      ],
+      "sha256": "fe0523a4890f25e45a6c374de7bf82d04802ca0c5d40d5868c0f9f4e8ff97bbc"
+    },
+    {
+      "bytes": 4248,
+      "crc32": "0x8E0EDC12",
+      "id": "hangul_ca00",
+      "path": "assets/fonts/user_18_hangul_ca00.bin",
+      "ranges": [
+        {
+          "first": "0xCA00",
+          "last": "0xCA3F"
+        }
+      ],
+      "sha256": "e1f2125a50c73d771ed4c09e04dfe7148a71c59b6a8aebe27fdf55da324bb7d9"
+    },
+    {
+      "bytes": 4112,
+      "crc32": "0xF4B5DFA3",
+      "id": "hangul_ca40",
+      "path": "assets/fonts/user_18_hangul_ca40.bin",
+      "ranges": [
+        {
+          "first": "0xCA40",
+          "last": "0xCA7F"
+        }
+      ],
+      "sha256": "bed8e0d7cd1ec7562bd8bd2f60f451050ff1354f03c19e11a9bca6ea8907bdac"
+    },
+    {
+      "bytes": 4060,
+      "crc32": "0xA57CE4A1",
+      "id": "hangul_ca80",
+      "path": "assets/fonts/user_18_hangul_ca80.bin",
+      "ranges": [
+        {
+          "first": "0xCA80",
+          "last": "0xCABF"
+        }
+      ],
+      "sha256": "1ea686b5300bb4ffb27360aa8b8bf1af839adfdc7bcbbf93d99e69206c402ad0"
+    },
+    {
+      "bytes": 4140,
+      "crc32": "0xB0EAE032",
+      "id": "hangul_cac0",
+      "path": "assets/fonts/user_18_hangul_cac0.bin",
+      "ranges": [
+        {
+          "first": "0xCAC0",
+          "last": "0xCAFF"
+        }
+      ],
+      "sha256": "9908c99e546994d3fa2fdc47b633e2d259475e60730b41ffb2e836e398d3faf1"
+    },
+    {
+      "bytes": 4168,
+      "crc32": "0x9B0A7CC6",
+      "id": "hangul_cb00",
+      "path": "assets/fonts/user_18_hangul_cb00.bin",
+      "ranges": [
+        {
+          "first": "0xCB00",
+          "last": "0xCB3F"
+        }
+      ],
+      "sha256": "0513819d3cc0f78269712aa03cd17d66b03b4ab08c7133c1114ce28f16c35df2"
+    },
+    {
+      "bytes": 4116,
+      "crc32": "0xCE0AD1D9",
+      "id": "hangul_cb40",
+      "path": "assets/fonts/user_18_hangul_cb40.bin",
+      "ranges": [
+        {
+          "first": "0xCB40",
+          "last": "0xCB7F"
+        }
+      ],
+      "sha256": "644ef1a5e842f8930d6c6002d67e05dd7f1efa0d32f52badd3b73cfb87cfb001"
+    },
+    {
+      "bytes": 4096,
+      "crc32": "0x00AE81B0",
+      "id": "hangul_cb80",
+      "path": "assets/fonts/user_18_hangul_cb80.bin",
+      "ranges": [
+        {
+          "first": "0xCB80",
+          "last": "0xCBBF"
+        }
+      ],
+      "sha256": "619943ce9e33306f0b6f64baee8fd67fcb11d21042e070ade683473bc9bbc15e"
+    },
+    {
+      "bytes": 4052,
+      "crc32": "0xE5AB104B",
+      "id": "hangul_cbc0",
+      "path": "assets/fonts/user_18_hangul_cbc0.bin",
+      "ranges": [
+        {
+          "first": "0xCBC0",
+          "last": "0xCBFF"
+        }
+      ],
+      "sha256": "4d65964f6a4c9332fd0e7f157320d3a4416aba20847aa694919faf874ea6347f"
+    },
+    {
+      "bytes": 4120,
+      "crc32": "0xD53CA869",
+      "id": "hangul_cc00",
+      "path": "assets/fonts/user_18_hangul_cc00.bin",
+      "ranges": [
+        {
+          "first": "0xCC00",
+          "last": "0xCC3F"
+        }
+      ],
+      "sha256": "105ab6e42a3047c8f04899d8ab1829099325cd1162f53a192ae54da6a1a27947"
+    },
+    {
+      "bytes": 4120,
+      "crc32": "0x450D7B2E",
+      "id": "hangul_cc40",
+      "path": "assets/fonts/user_18_hangul_cc40.bin",
+      "ranges": [
+        {
+          "first": "0xCC40",
+          "last": "0xCC7F"
+        }
+      ],
+      "sha256": "3ea9e9294642502846c0ae0b2ef8e4f8e6ee5557060d5bb7e06e8b4cb67d7701"
+    },
+    {
+      "bytes": 4052,
+      "crc32": "0xEDD21410",
+      "id": "hangul_cc80",
+      "path": "assets/fonts/user_18_hangul_cc80.bin",
+      "ranges": [
+        {
+          "first": "0xCC80",
+          "last": "0xCCBF"
+        }
+      ],
+      "sha256": "a5f00767449919c2c509a27bdaec971ee32ea93feedaae7a2d80a236e1af0f57"
+    },
+    {
+      "bytes": 4052,
+      "crc32": "0xAD2B949C",
+      "id": "hangul_ccc0",
+      "path": "assets/fonts/user_18_hangul_ccc0.bin",
+      "ranges": [
+        {
+          "first": "0xCCC0",
+          "last": "0xCCFF"
+        }
+      ],
+      "sha256": "6a3cf490d8445b708fbb81bb0e1db072eb232cc17c2d8b617228f83585a77ff0"
+    },
+    {
+      "bytes": 4208,
+      "crc32": "0x05CFA44D",
+      "id": "hangul_cd00",
+      "path": "assets/fonts/user_18_hangul_cd00.bin",
+      "ranges": [
+        {
+          "first": "0xCD00",
+          "last": "0xCD3F"
+        }
+      ],
+      "sha256": "0e58773d94bcedda009794bebb62f3dc7620179be8bda70b6dcb31973f67493d"
+    },
+    {
+      "bytes": 4104,
+      "crc32": "0xAAE01A41",
+      "id": "hangul_cd40",
+      "path": "assets/fonts/user_18_hangul_cd40.bin",
+      "ranges": [
+        {
+          "first": "0xCD40",
+          "last": "0xCD7F"
+        }
+      ],
+      "sha256": "f47c492973704b97768c53fb81624ef2a54bfd9f06ce270f510243d8660d7d54"
+    },
+    {
+      "bytes": 4224,
+      "crc32": "0x7E3E79FF",
+      "id": "hangul_cd80",
+      "path": "assets/fonts/user_18_hangul_cd80.bin",
+      "ranges": [
+        {
+          "first": "0xCD80",
+          "last": "0xCDBF"
+        }
+      ],
+      "sha256": "0de15b3fc5e15099e2071dd055d02c7afc4073f96bb189fd7cb17630ccdca1d1"
+    },
+    {
+      "bytes": 4068,
+      "crc32": "0xA87BE428",
+      "id": "hangul_cdc0",
+      "path": "assets/fonts/user_18_hangul_cdc0.bin",
+      "ranges": [
+        {
+          "first": "0xCDC0",
+          "last": "0xCDFF"
+        }
+      ],
+      "sha256": "7621a23d16a97f5fa62bb4de068f6e4c5233f67d994d618486dc84c1c6dce897"
+    },
+    {
+      "bytes": 4172,
+      "crc32": "0x579FD751",
+      "id": "hangul_ce00",
+      "path": "assets/fonts/user_18_hangul_ce00.bin",
+      "ranges": [
+        {
+          "first": "0xCE00",
+          "last": "0xCE3F"
+        }
+      ],
+      "sha256": "5bf9fa6eb576248501a5e4a0e0a1ee1c3c42f8a715fb98ad96b43f241394c862"
+    },
+    {
+      "bytes": 3960,
+      "crc32": "0x12B3CAB3",
+      "id": "hangul_ce40",
+      "path": "assets/fonts/user_18_hangul_ce40.bin",
+      "ranges": [
+        {
+          "first": "0xCE40",
+          "last": "0xCE7F"
+        }
+      ],
+      "sha256": "0eb33f1b58455861a549c04fdcaac8a0ac4ccf8fa9d934873a10d78148a0b0b6"
+    },
+    {
+      "bytes": 4016,
+      "crc32": "0x81C52748",
+      "id": "hangul_ce80",
+      "path": "assets/fonts/user_18_hangul_ce80.bin",
+      "ranges": [
+        {
+          "first": "0xCE80",
+          "last": "0xCEBF"
+        }
+      ],
+      "sha256": "f4193ea87b207c6795fb1a64c634ba08134b8395ea3f2731791577f7ad96100f"
+    },
+    {
+      "bytes": 3940,
+      "crc32": "0x07A93FDE",
+      "id": "hangul_cec0",
+      "path": "assets/fonts/user_18_hangul_cec0.bin",
+      "ranges": [
+        {
+          "first": "0xCEC0",
+          "last": "0xCEFF"
+        }
+      ],
+      "sha256": "4a805908ec9b4b6a4708f90e759f5187c29a09cd7a1a237de7177a102715acb0"
+    },
+    {
+      "bytes": 3892,
+      "crc32": "0x356FFE74",
+      "id": "hangul_cf00",
+      "path": "assets/fonts/user_18_hangul_cf00.bin",
+      "ranges": [
+        {
+          "first": "0xCF00",
+          "last": "0xCF3F"
+        }
+      ],
+      "sha256": "5e2526587d82f9af3105dd5440443bb54931ba6516eab8a01aa269de04a51fa1"
+    },
+    {
+      "bytes": 3820,
+      "crc32": "0x88EB9590",
+      "id": "hangul_cf40",
+      "path": "assets/fonts/user_18_hangul_cf40.bin",
+      "ranges": [
+        {
+          "first": "0xCF40",
+          "last": "0xCF7F"
+        }
+      ],
+      "sha256": "15b2f291fcb589a34cb57f97ff06671f0eee3462b2b50eecad5cf2dcc635b707"
+    },
+    {
+      "bytes": 3964,
+      "crc32": "0xEBAE4AF0",
+      "id": "hangul_cf80",
+      "path": "assets/fonts/user_18_hangul_cf80.bin",
+      "ranges": [
+        {
+          "first": "0xCF80",
+          "last": "0xCFBF"
+        }
+      ],
+      "sha256": "fbd8be73938e6c47916c51ee740e656d04319144b712c1e8dccb346b738d579a"
+    },
+    {
+      "bytes": 3632,
+      "crc32": "0x980811FA",
+      "id": "hangul_cfc0",
+      "path": "assets/fonts/user_18_hangul_cfc0.bin",
+      "ranges": [
+        {
+          "first": "0xCFC0",
+          "last": "0xCFFF"
+        }
+      ],
+      "sha256": "24e710d6ff977ae5bb1bcf4717ee8263a81a4f3b57a4231c58c7befe22c2b444"
+    },
+    {
+      "bytes": 3892,
+      "crc32": "0x3C72CF17",
+      "id": "hangul_d000",
+      "path": "assets/fonts/user_18_hangul_d000.bin",
+      "ranges": [
+        {
+          "first": "0xD000",
+          "last": "0xD03F"
+        }
+      ],
+      "sha256": "c49e50408525b3e7ff37c2b53fe4a301fc97074228473dd8455248d42dd5a02c"
+    },
+    {
+      "bytes": 3632,
+      "crc32": "0xDD4AA78D",
+      "id": "hangul_d040",
+      "path": "assets/fonts/user_18_hangul_d040.bin",
+      "ranges": [
+        {
+          "first": "0xD040",
+          "last": "0xD07F"
+        }
+      ],
+      "sha256": "fd733e4534608cb38c5266bc9123df5b787f63e203c4a9f79d22753a091dc64f"
+    },
+    {
+      "bytes": 3672,
+      "crc32": "0x901EEBA9",
+      "id": "hangul_d080",
+      "path": "assets/fonts/user_18_hangul_d080.bin",
+      "ranges": [
+        {
+          "first": "0xD080",
+          "last": "0xD0BF"
+        }
+      ],
+      "sha256": "7d062e4d22593e03bd6757f95f495810dac1b0965851131fb52dc361630696fa"
+    },
+    {
+      "bytes": 3684,
+      "crc32": "0x32EDBE30",
+      "id": "hangul_d0c0",
+      "path": "assets/fonts/user_18_hangul_d0c0.bin",
+      "ranges": [
+        {
+          "first": "0xD0C0",
+          "last": "0xD0FF"
+        }
+      ],
+      "sha256": "fedd6e8e2b61cc1be1f8aa5422adeaea6908369cddd27d6e26fe1eca0adbd02b"
+    },
+    {
+      "bytes": 3740,
+      "crc32": "0x50601405",
+      "id": "hangul_d100",
+      "path": "assets/fonts/user_18_hangul_d100.bin",
+      "ranges": [
+        {
+          "first": "0xD100",
+          "last": "0xD13F"
+        }
+      ],
+      "sha256": "3236af15f462e233ab9332235356b4b28e860528d9421c43ae77a5578b33e5a3"
+    },
+    {
+      "bytes": 3592,
+      "crc32": "0xB962769E",
+      "id": "hangul_d140",
+      "path": "assets/fonts/user_18_hangul_d140.bin",
+      "ranges": [
+        {
+          "first": "0xD140",
+          "last": "0xD17F"
+        }
+      ],
+      "sha256": "783b674a76fe85ef9b682e0b6f64ee0c9db337735ee02acfc8b0800f9dbd9c89"
+    },
+    {
+      "bytes": 3620,
+      "crc32": "0x916F5FCD",
+      "id": "hangul_d180",
+      "path": "assets/fonts/user_18_hangul_d180.bin",
+      "ranges": [
+        {
+          "first": "0xD180",
+          "last": "0xD1BF"
+        }
+      ],
+      "sha256": "0b0d6f8d9b87af0efb8709d628b8b81997243227a03e5a4c2aa106147d7d3e7d"
+    },
+    {
+      "bytes": 3940,
+      "crc32": "0xBA24D5DA",
+      "id": "hangul_d1c0",
+      "path": "assets/fonts/user_18_hangul_d1c0.bin",
+      "ranges": [
+        {
+          "first": "0xD1C0",
+          "last": "0xD1FF"
+        }
+      ],
+      "sha256": "435106291c2c9596944730f43233472017e919f4d9544e9bcd894d5cafeb4cb5"
+    },
+    {
+      "bytes": 3664,
+      "crc32": "0x5EB588EB",
+      "id": "hangul_d200",
+      "path": "assets/fonts/user_18_hangul_d200.bin",
+      "ranges": [
+        {
+          "first": "0xD200",
+          "last": "0xD23F"
+        }
+      ],
+      "sha256": "41e7037915a064177e901d26fc1a5aadbfa7ba8d19e80568d5d1881349a77187"
+    },
+    {
+      "bytes": 3840,
+      "crc32": "0xCF107EB0",
+      "id": "hangul_d240",
+      "path": "assets/fonts/user_18_hangul_d240.bin",
+      "ranges": [
+        {
+          "first": "0xD240",
+          "last": "0xD27F"
+        }
+      ],
+      "sha256": "17dfa847a4fb9faebabfe8fb70d05175244fe6c63be6811d1f0c80fde3deff8d"
+    },
+    {
+      "bytes": 3668,
+      "crc32": "0x7EF0742D",
+      "id": "hangul_d280",
+      "path": "assets/fonts/user_18_hangul_d280.bin",
+      "ranges": [
+        {
+          "first": "0xD280",
+          "last": "0xD2BF"
+        }
+      ],
+      "sha256": "a0d6928e55bcf86ecb3a39b9a775d1090b562a9f430bd839f4e8da2b502a04e2"
+    },
+    {
+      "bytes": 3556,
+      "crc32": "0x408F8404",
+      "id": "hangul_d2c0",
+      "path": "assets/fonts/user_18_hangul_d2c0.bin",
+      "ranges": [
+        {
+          "first": "0xD2C0",
+          "last": "0xD2FF"
+        }
+      ],
+      "sha256": "60e2819b459bee285771350d2d9f0fa4f4c41b52fcae2b0aa7b3d788425e5b5c"
+    },
+    {
+      "bytes": 3760,
+      "crc32": "0x3CC3A2FA",
+      "id": "hangul_d300",
+      "path": "assets/fonts/user_18_hangul_d300.bin",
+      "ranges": [
+        {
+          "first": "0xD300",
+          "last": "0xD33F"
+        }
+      ],
+      "sha256": "3355cfad4ed39bb8b7ede246055792c3af0c5343e0b5c4a88d1f69c896cfb9c2"
+    },
+    {
+      "bytes": 3932,
+      "crc32": "0x0A72F04A",
+      "id": "hangul_d340",
+      "path": "assets/fonts/user_18_hangul_d340.bin",
+      "ranges": [
+        {
+          "first": "0xD340",
+          "last": "0xD37F"
+        }
+      ],
+      "sha256": "b9db8da6461f939f1a26fc22af779d88bb109742985b5aacc8555255c7d34807"
+    },
+    {
+      "bytes": 3784,
+      "crc32": "0x902F3549",
+      "id": "hangul_d380",
+      "path": "assets/fonts/user_18_hangul_d380.bin",
+      "ranges": [
+        {
+          "first": "0xD380",
+          "last": "0xD3BF"
+        }
+      ],
+      "sha256": "9f54ab1e26e298ad6ea4c126179639c2db881378f152f816ea8567cffbd22f0c"
+    },
+    {
+      "bytes": 3884,
+      "crc32": "0xDAE06DB4",
+      "id": "hangul_d3c0",
+      "path": "assets/fonts/user_18_hangul_d3c0.bin",
+      "ranges": [
+        {
+          "first": "0xD3C0",
+          "last": "0xD3FF"
+        }
+      ],
+      "sha256": "c73ceab8c4dd08312d2df8f01dfeaa9e48f8c9b35092c92c60f0aa8c1443add5"
+    },
+    {
+      "bytes": 4056,
+      "crc32": "0xACF8875B",
+      "id": "hangul_d400",
+      "path": "assets/fonts/user_18_hangul_d400.bin",
+      "ranges": [
+        {
+          "first": "0xD400",
+          "last": "0xD43F"
+        }
+      ],
+      "sha256": "6dde7448e8f4251cadd13f45be2422caca3d655a7e60a8e120dea7a7b0fd268b"
+    },
+    {
+      "bytes": 3836,
+      "crc32": "0x5257ED90",
+      "id": "hangul_d440",
+      "path": "assets/fonts/user_18_hangul_d440.bin",
+      "ranges": [
+        {
+          "first": "0xD440",
+          "last": "0xD47F"
+        }
+      ],
+      "sha256": "30b28f3f5e13a77940a371efcd2bab9b756654bf6531224e0f3c4adaa5cc4c88"
+    },
+    {
+      "bytes": 3968,
+      "crc32": "0xEAF4C661",
+      "id": "hangul_d480",
+      "path": "assets/fonts/user_18_hangul_d480.bin",
+      "ranges": [
+        {
+          "first": "0xD480",
+          "last": "0xD4BF"
+        }
+      ],
+      "sha256": "22faf50f2f929d49e351393ac9324f02af95a8dc32d41884e91113dc42344dce"
+    },
+    {
+      "bytes": 3880,
+      "crc32": "0x0B9EE2BE",
+      "id": "hangul_d4c0",
+      "path": "assets/fonts/user_18_hangul_d4c0.bin",
+      "ranges": [
+        {
+          "first": "0xD4C0",
+          "last": "0xD4FF"
+        }
+      ],
+      "sha256": "d1227b1f8e7cd1b6551b112123f66483f8e40035db63fa7138420bc788a77b9c"
+    },
+    {
+      "bytes": 3680,
+      "crc32": "0xAC70F2E9",
+      "id": "hangul_d500",
+      "path": "assets/fonts/user_18_hangul_d500.bin",
+      "ranges": [
+        {
+          "first": "0xD500",
+          "last": "0xD53F"
+        }
+      ],
+      "sha256": "29b5693c781b2a18d2ca1a3f95a5b1ae436753ab5f776a3870d70fa6be25096f"
+    },
+    {
+      "bytes": 3880,
+      "crc32": "0xEA300608",
+      "id": "hangul_d540",
+      "path": "assets/fonts/user_18_hangul_d540.bin",
+      "ranges": [
+        {
+          "first": "0xD540",
+          "last": "0xD57F"
+        }
+      ],
+      "sha256": "5b973cbabc084a229f8b5b38913cae159e228d3f721eaeaadcafedd856f9a636"
+    },
+    {
+      "bytes": 4184,
+      "crc32": "0x5E80847D",
+      "id": "hangul_d580",
+      "path": "assets/fonts/user_18_hangul_d580.bin",
+      "ranges": [
+        {
+          "first": "0xD580",
+          "last": "0xD5BF"
+        }
+      ],
+      "sha256": "cf02f15062fcc71939a83f181908f78ff7f107ecd971f94c8383ab457ba23b8d"
+    },
+    {
+      "bytes": 4044,
+      "crc32": "0xFFC5A770",
+      "id": "hangul_d5c0",
+      "path": "assets/fonts/user_18_hangul_d5c0.bin",
+      "ranges": [
+        {
+          "first": "0xD5C0",
+          "last": "0xD5FF"
+        }
+      ],
+      "sha256": "647c3d6db277d43956e2c2a602ad414450e3596c6966cc72f25061c97f7160d8"
+    },
+    {
+      "bytes": 4040,
+      "crc32": "0x6A2BCD65",
+      "id": "hangul_d600",
+      "path": "assets/fonts/user_18_hangul_d600.bin",
+      "ranges": [
+        {
+          "first": "0xD600",
+          "last": "0xD63F"
+        }
+      ],
+      "sha256": "2a9a08f14893266e9bc8c52421f2e351770a8535b4cc8f0b652f9b1eec2422ff"
+    },
+    {
+      "bytes": 4236,
+      "crc32": "0xC7024B8B",
+      "id": "hangul_d640",
+      "path": "assets/fonts/user_18_hangul_d640.bin",
+      "ranges": [
+        {
+          "first": "0xD640",
+          "last": "0xD67F"
+        }
+      ],
+      "sha256": "95fb6cb6dc456cb2e23be55d56e24666cf6e2547def2b02b9ff01fd923fcf2bb"
+    },
+    {
+      "bytes": 4160,
+      "crc32": "0x657DFB73",
+      "id": "hangul_d680",
+      "path": "assets/fonts/user_18_hangul_d680.bin",
+      "ranges": [
+        {
+          "first": "0xD680",
+          "last": "0xD6BF"
+        }
+      ],
+      "sha256": "c73d1ebbb4b019b5556d9055c92475c6d370a0fd393e1b62b3fc5b3fd35b8a0e"
+    },
+    {
+      "bytes": 4184,
+      "crc32": "0xCE93A77C",
+      "id": "hangul_d6c0",
+      "path": "assets/fonts/user_18_hangul_d6c0.bin",
+      "ranges": [
+        {
+          "first": "0xD6C0",
+          "last": "0xD6FF"
+        }
+      ],
+      "sha256": "55ffa48b63764740360d4be653e403389c900d37ae2dbe09692fa249e2a41615"
+    },
+    {
+      "bytes": 4140,
+      "crc32": "0x403464E4",
+      "id": "hangul_d700",
+      "path": "assets/fonts/user_18_hangul_d700.bin",
+      "ranges": [
+        {
+          "first": "0xD700",
+          "last": "0xD73F"
+        }
+      ],
+      "sha256": "495e33fbab303c4e672dfaf6b8e873759e0ebbc11b3e49f56a23cc26ef745a9d"
+    },
+    {
+      "bytes": 4160,
+      "crc32": "0xA7991675",
+      "id": "hangul_d740",
+      "path": "assets/fonts/user_18_hangul_d740.bin",
+      "ranges": [
+        {
+          "first": "0xD740",
+          "last": "0xD77F"
+        }
+      ],
+      "sha256": "7ed97cd122926ba844fd5a71b32c0e836feea7e5e6890bf174722add729cbdd6"
+    },
+    {
+      "bytes": 2276,
+      "crc32": "0x640E9827",
+      "id": "hangul_d780",
+      "path": "assets/fonts/user_18_hangul_d780.bin",
+      "ranges": [
+        {
+          "first": "0xD780",
+          "last": "0xD7A3"
+        }
+      ],
+      "sha256": "2dc98d81cbe59d6a795bb0f09acb65a362c5494cdb07215a40c39d8c5eae2ead"
+    }
+  ],
+  "bpp": 2,
+  "cache_capacity": 176,
+  "content_hash": "de80609c0063c4f987028b99b76ae803894f76b123eb6cf2299d20cd76f4c376",
+  "generator": "tools/assets/typography/generate_user.py",
+  "header": {
+    "bytes": 17524,
+    "path": "user_font_manifest.hpp",
+    "sha256": "d4078ac48ff679784f2a95f756caf32d8353a6c73f23b4335aee47beb458842a"
+  },
+  "replacement_codepoint": "0x25A1",
+  "schema_version": 1,
+  "size": 18,
+  "source": {
+    "path": "tools/assets/typography/source/pyeojin-gothic/PyeojinGothic-Bold.ttf",
+    "sha256": "55b261c3c81c9b84f50ef58a8e076bfc6dc88c163305f1a7ea2807939ebc4624"
+  }
+}

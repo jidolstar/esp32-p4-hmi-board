@@ -11,7 +11,6 @@
     "common": [
       "app.cpp",
       "dashboard/dashboard_page.cpp",
-      "ui/polylink_ci.cpp",
       "generated/fonts/fixed/title_32_bold.c",
       "generated/fonts/fixed/card_title_24_bold.c",
       "generated/fonts/fixed/navigation_title_22_bold.c",
@@ -27,7 +26,7 @@
   "include_dirs": [
     "."
   ],
-  "modules": ["camera", "connectivity", "i18n", "mqtt", "power", "settings", "storage", "text", "time", "ui"],
+  "modules": ["camera", "connectivity", "i18n", "mqtt", "polylink-ci", "power", "settings", "storage", "text", "time", "ui"],
   "hosts": {
     "windows": {
       "enabled": true
@@ -48,7 +47,6 @@
     "pages/wifi_ap_web/web/app.js",
     "pages/wifi_ap_web/generated/web_bundle.hpp",
     "assets/sounds/volume_preview.wav",
-    "generated/volume_preview.inc",
     "assets/sounds/cook_start.wav",
     "generated/cook_start.inc",
     "assets/sounds/cook_end.wav",
