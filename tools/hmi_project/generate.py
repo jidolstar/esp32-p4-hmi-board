@@ -47,11 +47,17 @@ MODULE_INPUTS = {
                "user_text_label", "user_text_input_line"),
     }.items()
 }
+MODULE_INPUTS["lcd-cache-safe"] = {"sources": (), "include_dirs": ()}
 MODULE_INPUTS["qr"]["sources"] += tuple(
     f"modules/qr/src/third_party/quirc/{name}.c"
     for name in ("quirc", "identify", "decode", "version_db")
 )
 MODULE_HMI_SOURCES = {
+    "lcd-cache-safe": (
+        "platform/hmi/display/cache_safe/idf_5_5_4/dw_gdma.c",
+        "platform/hmi/display/cache_safe/idf_5_5_4/esp_lcd_panel_dpi.c",
+        "platform/hmi/display/cache_safe/idf_5_5_4/esp_cam_ctlr_csi.c",
+    ),
     "http": ("platform/hmi/http/esp_https_client.cpp",),
     "mqtt": ("platform/hmi/mqtt/esp_mqtt_client.cpp", "platform/hmi/mqtt/preferences_mqtt_settings_store.cpp"),
     "power": ("platform/hmi/power/board_screen_power.cpp",),
@@ -507,6 +513,8 @@ def _platformio_profile_input(
         f"{1 if 'storage' in resolved['profile']['modules'] else 0}"
     )
     profile = resolved["profile"]
+    if "lcd-cache-safe" in profile["modules"]:
+        build_flags.append("  -D HMI_LCD_CACHE_SAFE=1")
     if board_id == "jc8012p4a1" and {"storage", "connectivity"}.issubset(profile["modules"]):
         build_flags.extend(
             f"  -Wl,--wrap=sdmmc_host_{name}" for name in JC8012P4A1_SDMMC_WRAPPERS

@@ -23,6 +23,7 @@ SUPPORTED_MODULES = frozenset(
         "i18n",
         "interfaces",
         "json",
+        "lcd-cache-safe",
         "mqtt",
         "polylink-ci",
         "power",

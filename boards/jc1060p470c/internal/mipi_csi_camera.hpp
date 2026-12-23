@@ -1,6 +1,10 @@
 #pragma once
 
 #include <array>
+#if HMI_LCD_CACHE_SAFE
+#include <new>
+#include <esp_heap_caps.h>
+#endif
 
 #include <esp_cam_ctlr.h>
 #include <driver/isp_core.h>
@@ -16,6 +20,14 @@ class MipiCsiCamera {
  public:
   explicit MipiCsiCamera(TwoWire& bus) noexcept : bus_(bus) {}
   ~MipiCsiCamera();
+#if HMI_LCD_CACHE_SAFE
+  // 공유 DMA 인터럽트가 플래시 기록 중에도 이 상태를 참조한다.
+  static void* operator new(std::size_t bytes, const std::nothrow_t&) noexcept {
+    return heap_caps_malloc(bytes, MALLOC_CAP_INTERNAL | MALLOC_CAP_8BIT);
+  }
+  static void operator delete(void* ptr) noexcept { heap_caps_free(ptr); }
+  static void operator delete(void* ptr, const std::nothrow_t&) noexcept { heap_caps_free(ptr); }
+#endif
 
   CameraStartResult start() noexcept;
   CameraFrame borrow_frame() noexcept;

@@ -31,6 +31,11 @@ constexpr auto kFrameBytes = kPanelWidth * kPanelHeight * sizeof(std::uint16_t);
 constexpr unsigned kRefreshesBeforeReuse = 2;
 constexpr TickType_t kRefreshTimeout = pdMS_TO_TICKS(100);
 
+#if HMI_LCD_CACHE_SAFE
+// DSI 인터럽트에서 쓰는 세마포어는 플래시 캐시가 꺼진 동안에도 읽을 수 있어야 한다.
+DRAM_ATTR StaticSemaphore_t refresh_events_buffer;
+#endif
+
 bool IRAM_ATTR on_refresh_done(esp_lcd_panel_handle_t,
                                esp_lcd_dpi_panel_event_data_t *, void *context) {
   BaseType_t awakened = pdFALSE;
@@ -102,7 +107,11 @@ esp_err_t MipiDsiDisplay::begin() {
   ESP_RETURN_ON_ERROR(esp_lcd_dpi_panel_get_frame_buffer(panel_, 2, &frames_[0], &frames_[1]),
                       kTag, "DPI frame buffers");
 
+#if HMI_LCD_CACHE_SAFE
+  refresh_events_ = xSemaphoreCreateCountingStatic(kRefreshesBeforeReuse, 0, &refresh_events_buffer);
+#else
   refresh_events_ = xSemaphoreCreateCounting(kRefreshesBeforeReuse, 0);
+#endif
   ESP_RETURN_ON_FALSE(refresh_events_ != nullptr, ESP_ERR_NO_MEM, kTag, "DPI refresh events");
   esp_lcd_dpi_panel_event_callbacks_t callbacks{};
   callbacks.on_refresh_done = on_refresh_done;

@@ -42,6 +42,7 @@
     "http",
     "i18n",
     "json",
+    "lcd-cache-safe",
     "polylink-ci",
     "power",
     "qr",
