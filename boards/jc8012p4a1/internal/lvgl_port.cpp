@@ -4,6 +4,10 @@
 #include <esp_heap_caps.h>
 #include <esp_log.h>
 #include <cstdlib>
+#if HMI_LCD_CACHE_SAFE
+#include <esp_timer.h>
+#include "../../../platform/hmi/display/flash_scanout.h"
+#endif
 #if HMI_LCD_SCROLL_PROBE
 #include <algorithm>
 #include <cinttypes>
@@ -31,6 +35,9 @@ LvglPort::LvglPort(MipiDsiDisplay &display, TouchController &touch)
     : display_(display), touch_(touch) {}
 
 bool LvglPort::begin() {
+#if HMI_LCD_CACHE_SAFE
+  hmi_scanout_init();
+#endif
   // 스크롤 영역을 더 적은 조각으로 그려 같은 위젯과 글꼴을 반복 처리하는 비용을 줄인다.
   // https://github.com/lvgl/lvgl/blob/v8.4.0/src/core/lv_refr.c#L603-L626
   constexpr auto caps = MALLOC_CAP_SPIRAM | MALLOC_CAP_DMA | MALLOC_CAP_8BIT;
@@ -98,7 +105,7 @@ bool LvglPort::begin() {
 }
 
 LvglPort::~LvglPort() {
-  display_.wait_for_rotation();
+  finish_rotation();
   if (lv_pointer_ != nullptr) {
     lv_indev_delete(lv_pointer_);
   }
@@ -155,10 +162,18 @@ void LvglPort::flush(lv_disp_drv_t *driver, const lv_area_t *area, lv_color_t *p
   if (!port.frame_failed_) {
     // 마지막 논리 영역까지 뒤 버퍼에 모은 뒤 완성된 프레임을 제출한다.
     const bool last = lv_disp_flush_is_last(driver);
+#if HMI_LCD_CACHE_SAFE
+    hmi_scanout_lock();
+    const auto transfer_started = esp_timer_get_time();
+#endif
     esp_err_t result = port.display_.stage_landscape(
         area->x1, area->y1, area->x2 + 1, area->y2 + 1, pixels,
         port.alternate_pixels_ != nullptr && !last);
     if (port.display_.rotation_pending()) {
+#if HMI_LCD_CACHE_SAFE
+      // 비동기 전송이 끝날 때까지 LVGL 태스크가 이 잠금을 소유한다.
+      port.rotation_started_us_ = transfer_started;
+#endif
       return;
     }
     if (result == ESP_OK && last) {
@@ -166,6 +181,7 @@ void LvglPort::flush(lv_disp_drv_t *driver, const lv_area_t *area, lv_color_t *p
       const auto present_started = esp_timer_get_time();
 #endif
       result = port.display_.present();
+      if (result == ESP_OK) ++port.display_frame_sequence_;
 #if HMI_LCD_SCROLL_PROBE
       const auto present_completed = esp_timer_get_time();
       port.present_us_ = static_cast<std::uint32_t>(present_completed - present_started);
@@ -183,6 +199,10 @@ void LvglPort::flush(lv_disp_drv_t *driver, const lv_area_t *area, lv_color_t *p
       }
 #endif
     }
+#if HMI_LCD_CACHE_SAFE
+    hmi_scanout_transfer_time(static_cast<std::uint32_t>(esp_timer_get_time() - transfer_started));
+    hmi_scanout_unlock();
+#endif
     if (result != ESP_OK) {
       port.frame_failed_ = true;
       ESP_LOGE(kTag, "LCD frame update failed: %s", esp_err_to_name(result));
@@ -191,13 +211,28 @@ void LvglPort::flush(lv_disp_drv_t *driver, const lv_area_t *area, lv_color_t *p
   lv_disp_flush_ready(driver);
 }
 
+bool LvglPort::display_frame_confirmed_after(std::uint32_t baseline) noexcept {
+  return display_frame_sequence_ != baseline && display_.wait_for_presented_frame() == ESP_OK;
+}
+
 void LvglPort::wait_for_flush(lv_disp_drv_t *driver) {
   auto &port = *static_cast<LvglPort *>(driver->user_data);
   // 부분 이중 버퍼에서 LVGL은 반대쪽 버퍼에 그린 뒤 다음 flush 전에 여기서 기다린다.
   // 마지막 조각은 동기로 처리해 프레임을 제출할 때 PPA 쓰기가 모두 끝나게 한다.
   // https://github.com/lvgl/lvgl/blob/v8.4.0/src/core/lv_refr.c#L1168-L1205
-  port.display_.wait_for_rotation();
+  port.finish_rotation();
   lv_disp_flush_ready(driver);
+}
+
+void LvglPort::finish_rotation() {
+  display_.wait_for_rotation();
+#if HMI_LCD_CACHE_SAFE
+  if (rotation_started_us_ != 0) {
+    hmi_scanout_transfer_time(static_cast<std::uint32_t>(esp_timer_get_time() - rotation_started_us_));
+    rotation_started_us_ = 0;
+    hmi_scanout_unlock();
+  }
+#endif
 }
 
 void LvglPort::read_pointer(lv_indev_drv_t *driver, lv_indev_data_t *data) {

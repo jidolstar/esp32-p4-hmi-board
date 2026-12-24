@@ -1,8 +1,14 @@
+#include <algorithm>
 #include <cassert>
+#include <cstdio>
 #include <cstdint>
+#include <cstdlib>
+#include <fstream>
+#include <iterator>
 #include <cstring>
 #include <limits>
 #include <string>
+#include <utility>
 #include <vector>
 
 #include "hmi/goapi/go_api_time.hpp"
@@ -146,6 +152,188 @@ void test_begin_and_configure() {
   assert(!service.configure({"https://x", long_key.c_str()}));
   assert(service.configure(kConfig) && service.configured());
   assert(service.configure(kConfig));
+}
+
+void test_device_registration_before_api_key() {
+  FakeClient fake;
+  GoDataService service(port(fake), network(fake));
+  assert(service.begin());
+  constexpr auto endpoint = "https://api.example.test/api/hmi/v1/registration";
+  assert(service.configure_registration(endpoint, "jc1060p470c", "02aabbccddee", "go-hmi-202612-0001"));
+  assert(std::strcmp(service.device_serial(), "go-hmi-202612-0001") == 0);
+  fake.has_ip = false;
+  service.request_registration();
+  service.tick(1);
+  assert(fake.requests.empty());
+  fake.has_ip = true;
+  service.tick(2);
+  assert(fake.last().method == http::Method::post && std::string(fake.last().url) == endpoint);
+  assert(header(fake.last(), "X-API-Key").empty() && header(fake.last(), "X-HMI-Serial").empty());
+  assert(std::string(fake.last().body) == R"({"board":"jc1060p470c","hardware_id":"02aabbccddee"})");
+  fake.fail(http::Error::network);
+  service.tick(3);
+  assert(std::strcmp(service.device_serial(), "go-hmi-202612-0001") == 0);
+  service.request_registration();
+  service.tick(4);
+  fake.complete(200, R"({"success":true,"data":{"status":"registered","serial":"go-hmi-202612-0002"}})");
+  service.tick(5);
+  assert(service.configure(kConfig));
+  service.request_catalog();
+  service.tick(6);
+  assert(header(fake.last(), "X-HMI-Serial") == "go-hmi-202612-0002");
+  fake.complete(200, kSites);
+  service.tick(7);
+  service.request_registration();
+  fake.complete(200, kLatest);
+  service.tick(8);
+  assert(std::string(fake.last().url) == endpoint);
+  fake.complete(200, R"({"success":true,"data":{"status":"excluded"}})");
+  service.tick(9);
+  assert(service.device_serial()[0] == '\0');
+}
+
+void test_firmware_check_for_both_boards() {
+  constexpr auto endpoint = "https://api.example.test/api/hmi/v1/releases/latest";
+  for (const char* board : {"jc1060p470c", "jc8012p4a1"}) {
+    FakeClient fake;
+    GoDataService service(port(fake), network(fake));
+    assert(service.begin());
+    assert(service.configure_registration("https://api.example.test/registration", board, "02aabbccddee", nullptr));
+    assert(!service.configure_firmware_check(endpoint, "1.00.6"));
+    assert(service.configure_firmware_check(endpoint, "1.0.5"));
+    assert(!service.request_firmware_check());
+    service.request_registration();
+    service.tick(1);
+    fake.complete(200, R"({"success":true,"data":{"status":"registered","serial":"go-hmi-202612-0001"}})");
+    service.tick(2);
+    fake.has_ip = false;
+    assert(service.request_firmware_check());
+    service.tick(3);
+    assert(fake.requests.size() == 1);
+    fake.has_ip = true;
+    service.tick(4);
+    assert(service.firmware_status().state == FetchState::loading);
+    assert(fake.last().method == http::Method::post && std::string(fake.last().url) == endpoint);
+    assert(header(fake.last(), "X-API-Key").empty() && header(fake.last(), "X-HMI-Serial").empty());
+    assert(std::string(fake.last().body) == std::string("{\"board\":\"") + board +
+        R"(","hardware_id":"02aabbccddee","serial":"go-hmi-202612-0001","version":"1.0.5"})");
+    const auto fixture_home = std::strcmp(board, "jc1060p470c") == 0 ?
+        "GO_TEST_DOCKER_FIRMWARE_7" : "GO_TEST_DOCKER_FIRMWARE_10";
+    const char* docker_response = std::getenv(fixture_home);
+    const std::string reply = std::string(R"({"success":true,"data":{"status":"update_available","release":{"board":")") +
+        board + R"(","version":"1.0.6","ota":{"size":3000000,"sha256":"0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef","path":"/api/hmi/v1/releases/13/ota"}}}})";
+    fake.complete(200, docker_response ? std::string(docker_response) : reply);
+    service.tick(5);
+    assert(service.firmware_status().state == FetchState::ready);
+    assert(service.firmware_release().availability == FirmwareAvailability::update_available);
+    assert(std::strcmp(service.firmware_release().version, "1.0.6") == 0);
+    OtaInstallRequest install{};
+    assert(service.firmware_install_request(install));
+    assert(std::string(install.url).starts_with("https://api.example.test/api/hmi/v1/releases/"));
+    assert(std::string(install.url).ends_with("/ota"));
+    assert(std::string(install.image_marker) == std::string("HMI_RELEASE|go|1.0.6|") + board + "|");
+    assert(install.size > 0 && std::strstr(install.body, "go-hmi-202612-0001"));
+
+    assert(service.request_firmware_check());
+    service.tick(6);
+    fake.complete(200, R"({"success":true,"data":{"status":"update_available","release":{"board":"other","version":"1.0.7"}}})");
+    service.tick(7);
+    assert(service.firmware_status().state == FetchState::failed);
+    assert(service.firmware_status().error == FetchError::malformed);
+
+    assert(service.request_firmware_check());
+    service.tick(8);
+    fake.complete(200, R"({"success":true,"data":{"status":"up_to_date"}})");
+    service.tick(9);
+    assert(service.firmware_status().state == FetchState::ready);
+    assert(service.firmware_release().availability == FirmwareAvailability::up_to_date);
+    assert(service.firmware_release().version[0] == '\0');
+
+    assert(service.request_firmware_check());
+    service.tick(10);
+    fake.fail(http::Error::network);
+    service.tick(11);
+    assert(service.firmware_status().state == FetchState::failed);
+    assert(service.firmware_status().error == FetchError::network);
+  }
+}
+
+void test_ota_install_order() {
+  enum class Failure { none, disconnect, write, image, digest, boot };
+  struct SlotFixture {
+    explicit SlotFixture(int active, Failure failure) : boot(active), running(active), error(failure) {}
+    int boot, running, target = -1;
+    Failure error;
+    bool finished = false;
+    bool verified = false;
+    unsigned bytes_out = 0;
+    std::vector<std::uint8_t> source, stored;
+    bool select_inactive_slot(std::uint32_t bytes) {
+      target = 1 - running;
+      return bytes == (source.empty() ? 9 : source.size());
+    }
+    bool open_download(const OtaInstallRequest&) { return true; }
+    bool begin_write(std::uint32_t) { return target != running && boot == running; }
+    int read_download(std::span<std::uint8_t> bytes) {
+      if (!source.empty()) std::copy_n(source.begin() + bytes_out, bytes.size(), bytes.begin());
+      return error == Failure::disconnect && bytes_out ? -1 : static_cast<int>(bytes.size());
+    }
+    bool write(std::span<std::uint8_t> bytes) {
+      assert(boot == running);
+      if (!source.empty()) stored.insert(stored.end(), bytes.begin(), bytes.end());
+      bytes_out += static_cast<unsigned>(bytes.size());
+      return error != Failure::write;
+    }
+    bool download_complete() { return bytes_out == (source.empty() ? 9 : source.size()); }
+    bool finish_write() {
+      assert(boot == running);
+      return finished = error != Failure::image;
+    }
+    bool verify_written(const OtaInstallRequest& request, std::span<std::uint8_t>) {
+      assert(finished && boot == running);
+      if (!source.empty()) {
+        auto image = std::string_view(reinterpret_cast<const char*>(stored.data()), stored.size());
+        if (stored != source || image.find(request.image_marker) == std::string_view::npos) return false;
+      }
+      return verified = error != Failure::digest;
+    }
+    bool select_boot_slot() {
+      assert(verified && boot == running);
+      if (error == Failure::boot) return false;
+      boot = target;
+      return true;
+    }
+    void report(OtaProgress progress) {
+      assert(boot == running && progress.written == bytes_out);
+    }
+  };
+  OtaInstallRequest request{};
+  request.size = 9;
+  std::array<std::uint8_t, 4> chunk{};
+  for (int active : {0, 1}) {
+    for (auto [failure, expected] : {std::pair{Failure::none, OtaError::none},
+        {Failure::disconnect, OtaError::download}, {Failure::write, OtaError::flash},
+        {Failure::image, OtaError::image}, {Failure::digest, OtaError::image}, {Failure::boot, OtaError::boot}}) {
+      SlotFixture fixture(active, failure);
+      assert(install_ota(fixture, request, chunk) == expected);
+      assert(fixture.boot == (expected == OtaError::none ? 1 - active : active));
+    }
+  }
+  for (int active : {0, 1}) {
+    const auto *path = std::getenv(active == 0 ? "GO_TEST_DOCKER_IMAGE_7" : "GO_TEST_DOCKER_IMAGE_10");
+    if (!path) continue;
+    std::ifstream image(path, std::ios::binary);
+    assert(image.is_open());
+    SlotFixture fixture(active, Failure::none);
+    fixture.source.assign(std::istreambuf_iterator<char>(image), {});
+    assert(!fixture.source.empty());
+    request.size = static_cast<std::uint32_t>(fixture.source.size());
+    std::snprintf(request.image_marker, sizeof(request.image_marker), "HMI_RELEASE|go|1.0.6|%s|",
+        active == 0 ? "jc1060p470c" : "jc8012p4a1");
+    std::array<std::uint8_t, 4096> buffer{};
+    assert(install_ota(fixture, request, buffer) == OtaError::none);
+    assert(fixture.boot == 1 - active);
+  }
 }
 
 void test_sequence() {
@@ -765,6 +953,9 @@ void test_instant_series_and_raw_fallback() {
 int main() {
   test_instant_series_and_raw_fallback();
   test_begin_and_configure();
+  test_device_registration_before_api_key();
+  test_firmware_check_for_both_boards();
+  test_ota_install_order();
   test_sequence();
   test_errors();
   test_cancel_and_reconfigure();

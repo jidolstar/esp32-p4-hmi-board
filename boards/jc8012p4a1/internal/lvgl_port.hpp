@@ -24,12 +24,15 @@ class LvglPort {
 
   bool begin();
   void tick();
+  [[nodiscard]] std::uint32_t display_frame_sequence() const noexcept { return display_frame_sequence_; }
+  [[nodiscard]] bool display_frame_confirmed_after(std::uint32_t baseline) noexcept;
   /** DSI 복귀 뒤 이전 드래그 상태를 버리고 화면 전체를 다시 제출한다. */
   void resume_after_sleep(bool touch_wake);
 
  private:
   static void flush(lv_disp_drv_t *driver, const lv_area_t *area, lv_color_t *pixels);
   static void wait_for_flush(lv_disp_drv_t *driver);
+  void finish_rotation();
   static void read_pointer(lv_indev_drv_t *driver, lv_indev_data_t *data);
   static void refresh_display(lv_timer_t *timer);
   static void begin_frame(lv_disp_drv_t *driver);
@@ -187,6 +190,10 @@ class LvglPort {
   DragRefreshPacer drag_refresh_{};
   bool last_pressed_ = false;
   bool frame_failed_ = false;
+#if HMI_LCD_CACHE_SAFE
+  std::int64_t rotation_started_us_ = 0;
+#endif
+  std::uint32_t display_frame_sequence_ = 0;
 };
 
 }  // namespace hmi::boards::jc8012p4a1::internal

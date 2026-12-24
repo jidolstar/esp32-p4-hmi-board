@@ -133,6 +133,20 @@ class GoDataService {
   void shutdown() noexcept;
 
   void request_catalog() noexcept;
+  /** 기기 등록 조회를 준비한다. 유효한 마지막 시리얼을 받으면 네트워크 오류가 나도 유지한다. */
+  bool configure_registration(const char* url, const char* board, const char* hardware_id,
+                              const char* cached_serial) noexcept;
+  void request_registration() noexcept;
+  [[nodiscard]] const char* device_serial() const noexcept;
+  /** 등록에 사용한 기기 정보로 게시 버전을 확인한다. 데이터 API 키는 사용하지 않는다. */
+  bool configure_firmware_check(const char* url, const char* version) noexcept;
+  bool request_firmware_check() noexcept;
+  [[nodiscard]] const FetchStatus& firmware_status() const noexcept { return firmware_status_; }
+  [[nodiscard]] const FirmwareReleaseCheck& firmware_release() const noexcept { return firmware_release_; }
+  bool firmware_install_request(OtaInstallRequest& request) const noexcept;
+  /** 설치 전 현재 데이터 요청을 정리하고 공유 TLS 자원을 비울 때까지 기다린다. */
+  void pause_for_ota(bool paused) noexcept;
+  [[nodiscard]] bool ota_network_idle() const noexcept { return active_ == Job::none; }
   /** 키 없이 사이트 경로의 HTTPS 응답을 확인한다. 응답은 조회 자료에 반영하지 않는다. */
   void request_reachability(const char* base_url) noexcept;
   /** 새 네트워크에서 사이트와 최신값을 다시 확인하기 전까지 기존 조회 성공을 무효화한다. */
@@ -218,7 +232,7 @@ class GoDataService {
   }
 
  private:
-  enum class Job : std::uint8_t { none, reachability, catalog, latest, values, daily, history };
+  enum class Job : std::uint8_t { none, reachability, registration, firmware, catalog, latest, values, daily, history };
   struct Storage;
 
   void start_next() noexcept;
@@ -257,6 +271,9 @@ class GoDataService {
   // 취소했거나 대상이 바뀐 요청이다. 끝나면 결과를 버린다.
   bool discard_active_ = false;
   bool pending_reachability_ = false;
+  bool pending_registration_ = false;
+  bool pending_firmware_ = false;
+  bool ota_paused_ = false;
   bool pending_catalog_ = false;
   bool pending_latest_ = false;
   std::array<bool, kHistorySlots> pending_history_{};
@@ -278,6 +295,9 @@ class GoDataService {
   std::uint32_t server_base_ms_ = 0U;
   FetchStatus catalog_status_{};
   FetchStatus reachability_status_{};
+  FetchStatus registration_status_{};
+  FetchStatus firmware_status_{};
+  FirmwareReleaseCheck firmware_release_{};
   FetchStatus latest_status_{};
   KstSeconds latest_completed_at_ = 0;
   FetchStatus values_status_{};

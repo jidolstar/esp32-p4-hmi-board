@@ -1,5 +1,7 @@
 #include "hmi/goapi/go_api_parser.hpp"
 
+#include <array>
+#include <charconv>
 #include <cmath>
 #include <cstdio>
 #include <cstring>
@@ -413,6 +415,143 @@ class BodyWriter {
 };
 
 }  // namespace
+
+bool valid_device_serial(std::string_view serial) noexcept {
+  constexpr std::string_view prefix = "go-hmi-";
+  if (serial.size() != kDeviceSerialCapacity - 1U || serial.substr(0U, prefix.size()) != prefix) return false;
+  for (std::size_t i = prefix.size(); i < serial.size(); ++i) {
+    if (i == prefix.size() + 6U ? serial[i] != '-' : serial[i] < '0' || serial[i] > '9') return false;
+  }
+  return true;
+}
+
+ParseStatus parse_device_registration(std::string_view body, char (&serial)[kDeviceSerialCapacity]) noexcept {
+  char status[16]{}, candidate[kDeviceSerialCapacity]{};
+  const auto parsed = read_envelope(body, [&](Reader& data) noexcept {
+    return read_object(data, [&](Reader& field) noexcept {
+      char* target = nullptr;
+      std::size_t capacity = 0U;
+      if (field.string_equals("status")) { target = status; capacity = sizeof(status); }
+      else if (field.string_equals("serial")) { target = candidate; capacity = sizeof(candidate); }
+      else return skip_value(field);
+      return field.next() == Token::string && field.copy_string(target, capacity);
+    });
+  }, [](Reader& meta) noexcept { return meta.skip(); });
+  if (parsed != ParseStatus::ok) return parsed;
+  if (std::strcmp(status, "registered") == 0 && valid_device_serial(candidate)) {
+    std::memcpy(serial, candidate, sizeof(candidate));
+    return ParseStatus::ok;
+  }
+  if (std::strcmp(status, "unregistered") != 0 && std::strcmp(status, "excluded") != 0) return ParseStatus::malformed;
+  serial[0] = '\0';
+  return ParseStatus::ok;
+}
+
+namespace {
+
+bool version_parts(std::string_view version, std::array<unsigned, 3>& parts) noexcept {
+  for (std::size_t i = 0; i < parts.size(); ++i) {
+    const auto dot = version.find('.');
+    if ((dot == std::string_view::npos) != (i + 1 == parts.size())) return false;
+    const auto digits = version.substr(0, dot);
+    if (digits.empty() || digits.size() > 5 || (digits.size() > 1 && digits.front() == '0')) return false;
+    for (char digit : digits) {
+      if (digit < '0' || digit > '9') return false;
+      parts[i] = parts[i] * 10U + static_cast<unsigned>(digit - '0');
+    }
+    if (dot != std::string_view::npos) version.remove_prefix(dot + 1);
+  }
+  return true;
+}
+
+bool ota_path_valid(std::string_view path) noexcept {
+  constexpr std::string_view prefix = "/api/hmi/v1/releases/", suffix = "/ota";
+  if (!path.starts_with(prefix) || !path.ends_with(suffix) ||
+      path.size() <= prefix.size() + suffix.size()) return false;
+  const auto id = path.substr(prefix.size(), path.size() - prefix.size() - suffix.size());
+  if (id.front() == '0') return false;
+  for (char c : id) if (c < '0' || c > '9') return false;
+  return true;
+}
+
+bool read_ota(FirmwareReleaseCheck& candidate, Reader& ota) noexcept {
+  bool sha_seen = false;
+  const bool parsed = read_object(ota, [&](Reader& field) noexcept {
+    if (field.string_equals("path"))
+      return field.next() == Token::string && field.copy_string(candidate.path, sizeof(candidate.path));
+    if (field.string_equals("size")) {
+      if (field.next() != Token::number) return false;
+      const auto text = field.raw();
+      const auto parsed = std::from_chars(text.data(), text.data() + text.size(), candidate.size);
+      return parsed.ec == std::errc{} && parsed.ptr == text.data() + text.size();
+    }
+    if (!field.string_equals("sha256")) return skip_value(field);
+    char hex[kOtaSha256Bytes * 2 + 1]{};
+    if (field.next() != Token::string || !field.copy_string(hex, sizeof(hex)) ||
+        std::strlen(hex) != sizeof(hex) - 1) return false;
+    const auto digit = [](char c) {
+      if (c >= '0' && c <= '9') return c - '0';
+      if (c >= 'a' && c <= 'f') return c - 'a' + 10;
+      return -1;
+    };
+    for (std::size_t i = 0; i < candidate.sha256.size(); ++i) {
+      const auto hi = digit(hex[i * 2]), lo = digit(hex[i * 2 + 1]);
+      if (hi < 0 || lo < 0) return false;
+      candidate.sha256[i] = static_cast<std::uint8_t>(hi * 16 + lo);
+    }
+    sha_seen = true;
+    return true;
+  });
+  return parsed && sha_seen;
+}
+
+}  // namespace
+
+bool valid_firmware_version(std::string_view version) noexcept {
+  std::array<unsigned, 3> parts{};
+  return version_parts(version, parts);
+}
+
+ParseStatus parse_firmware_release(std::string_view body, std::string_view board,
+                                  std::string_view current, FirmwareReleaseCheck& result) noexcept {
+  char status[24]{}, release_board[16]{};
+  FirmwareReleaseCheck candidate{};
+  bool ota_seen = false;
+  const auto parsed = read_envelope(body, [&](Reader& data) noexcept {
+    return read_object(data, [&](Reader& field) noexcept {
+      if (field.string_equals("status"))
+        return field.next() == Token::string && field.copy_string(status, sizeof(status));
+      if (!field.string_equals("release")) return skip_value(field);
+      if (field.next() != Token::begin_object) return false;
+      return read_object(field, [&](Reader& release) noexcept {
+        if (release.string_equals("board"))
+          return release.next() == Token::string && release.copy_string(release_board, sizeof(release_board));
+        if (release.string_equals("version"))
+          return release.next() == Token::string && release.copy_string(candidate.version, sizeof(candidate.version));
+        if (release.string_equals("ota")) {
+          ota_seen = release.next() == Token::begin_object && read_ota(candidate, release);
+          return ota_seen;
+        }
+        return skip_value(release);
+      });
+    });
+  }, [](Reader& meta) noexcept { return meta.skip(); });
+  if (parsed != ParseStatus::ok) return parsed;
+  if (std::strcmp(status, "update_available") == 0) {
+    std::array<unsigned, 3> installed{}, published{};
+    if (board.empty() || board != release_board || !ota_seen || !candidate.size ||
+        !ota_path_valid(candidate.path) || !version_parts(current, installed) ||
+        !version_parts(candidate.version, published) || published <= installed) return ParseStatus::malformed;
+    candidate.availability = FirmwareAvailability::update_available;
+  } else {
+    candidate.version[0] = '\0';
+    if (std::strcmp(status, "unregistered") == 0) candidate.availability = FirmwareAvailability::unregistered;
+    else if (std::strcmp(status, "excluded") == 0) candidate.availability = FirmwareAvailability::excluded;
+    else if (std::strcmp(status, "up_to_date") != 0) return ParseStatus::malformed;
+  }
+  result = candidate;
+  return ParseStatus::ok;
+}
 
 void Catalog::clear() noexcept {
   site_count = 0U;

@@ -31,3 +31,4 @@
 - [Samples Material 3 컴포넌트 전수 조사와 수정 계획](2026-12/20261216_004_Material3ComponentAudit.md)
 - [7인치·10.1인치 공통 GO 앱 기반과 이식 계획](2026-12/20261216_005_PolylinkAppFoundation.md)
 - [GO API 키 직접 입력과 카메라 QR 등록](2026-12/20261217_001_GoAccountKeyEntry.md)
+- [GO 펌웨어 버전 관리와 OTA 업데이트](2026-12/20261221_001_GoFirmwareVersionAndOta.md)

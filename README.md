@@ -13,6 +13,7 @@
 | `go_run_windows.bat` | 7인치(1024×600) 또는 10.1인치(1280×800) 시뮬레이터 실행 |
 | `go_prepare.bat` | Windows와 보드별 PlatformIO 빌드 입력 생성 |
 | `go_build.bat` | Windows, 보드 하나 또는 두 보드, 전체 빌드 |
+| `go_release.bat` | 두 보드의 GO 앱 이미지와 릴리스 메타데이터 생성 |
 | `go_run_hmi.bat` | 선택한 보드와 COM 포트로 펌웨어 빌드 및 업로드 |
 | `go_generate_fonts.bat` | GO 카탈로그와 고정 글꼴, 사이트·포인트 이름용 글꼴 생성. `--check`로 생성 결과 검사 |
 
@@ -20,10 +21,13 @@
 .\go_run_windows.bat --board jc1060p470c
 .\go_prepare.bat --host all
 .\go_build.bat --host hmi --board all
+.\go_release.bat --version 1.0.0
 .\go_generate_fonts.bat --check
 ```
 
 HMI 빌드 결과는 `.pio/build/hmi/hmi-jc1060p470c-go/firmware.bin`과 `.pio/build/hmi/hmi-jc8012p4a1-go/firmware.bin`에 생성됩니다. 실기기 실행 메뉴에서는 연결한 보드의 실제 COM 포트를 선택합니다.
+
+릴리스용 BAT는 두 이미지와 SHA-256을 담은 릴리스 목록을 `build/go-releases/`에 함께 생성합니다. [GO 관리자 릴리스 등록](https://ewave-go-admin.appabest.com/hmi-firmware)에서 두 보드 파일을 선택하고 BAT에 지정한 제품 버전과 같은 번호로 등록합니다. 명령에서 버전을 생략하면 [프로필의 기본 버전](apps/go/release_version.txt)이 사용됩니다.
 
 HMI에서 **설정 → Wi-Fi**를 열고 네트워크를 검색해 접속합니다. 숨겨진 네트워크의 SSID는 **직접 입력**에서 입력합니다. **설정 → GO 계정 → API 키 등록·변경**에서 발급받은 GO API 키를 입력하고 **저장 및 조회**를 누릅니다. 조회 결과는 GO 계정 화면에서 확인할 수 있습니다.
 

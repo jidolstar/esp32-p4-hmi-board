@@ -143,6 +143,8 @@ struct FixtureTransport {
   hmi::http::Result result;
   const std::string *sites = nullptr;
   const std::string *latest = nullptr;
+  const std::string *firmware = nullptr;
+  unsigned firmware_checks = 0;
   const char *required_key = nullptr;
   unsigned requests = 0;
   unsigned probes = 0;
@@ -169,6 +171,20 @@ struct FixtureTransport {
       fake.history_request = url.ends_with("/data/query") && std::strstr(request.body, "\"history\"");
       fake.latest_request = url.ends_with("/data/query") && !fake.history_request;
       fake.values_request = url.ends_with("/data/value");
+      if (fake.firmware && (url.ends_with("/registration") || url.ends_with("/releases/latest"))) {
+        const bool check = url.ends_with("/releases/latest");
+        assert(request.method == Method::post);
+        if (check) {
+          assert(std::strstr(request.body, "\"serial\":\"go-hmi-202612-0001\""));
+          ++fake.firmware_checks;
+        }
+        const std::string_view response = check ? std::string_view(*fake.firmware) :
+            R"({"success":true,"data":{"status":"registered","serial":"go-hmi-202612-0001"}})";
+        if (response.size() > capacity) return false;
+        std::memcpy(out, response.data(), response.size());
+        fake.result = {State::completed, Error::none, 200, response.size()};
+        return true;
+      }
       if (request.header_count == 1 && std::strcmp(request.headers[0].name, "Accept") == 0) {
         assert(request.method == Method::get && url.ends_with("/sites"));
         ++fake.probes;
@@ -329,6 +345,105 @@ void capture(SdlLvglPort &port, const char *scene) {
   assert(length > 0 && static_cast<std::size_t>(length) < sizeof(path));
   lv_refr_now(nullptr);
   assert(port.save_screenshot(path));
+}
+
+void test_firmware_update_notice(SdlLvglPort &port, const char *board_id) {
+  using namespace hmi;
+  constexpr auto ko = Locale::ko_kr;
+  platform::connectivity::VirtualWifiSta radio;
+  platform::connectivity::MemoryWifiStationSettingsStore networks;
+  connectivity::WifiStationCredential network{};
+  constexpr char ssid[] = "Guest-Network";
+  std::memcpy(network.ssid, ssid, sizeof(ssid));
+  network.ssid_length = sizeof(ssid) - 1;
+  assert(networks.save(network));
+  connectivity::WifiStaRegistration wifi(radio, networks);
+  const auto *fixture_env = std::strcmp(board_id, "jc1060p470c") == 0 ?
+      "GO_TEST_DOCKER_FIRMWARE_7" : "GO_TEST_DOCKER_FIRMWARE_10";
+  const auto *docker_reply = SDL_getenv(fixture_env);
+  const std::string firmware = docker_reply ? std::string(docker_reply) :
+      std::string(R"({"success":true,"data":{"status":"update_available","release":{"board":")") +
+          board_id + R"(","version":"1.0.6","ota":{"size":3000000,"sha256":"0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef","path":"/api/hmi/v1/releases/13/ota"}}}})";
+  FixtureTransport fixture{};
+  fixture.firmware = &firmware;
+  goapi::GoDataService data(fixture.port(), {&wifi, [](void *owner) noexcept {
+    return static_cast<connectivity::WifiStaRegistration *>(owner)->snapshot().has_ip;
+  }});
+  assert(data.begin() && data.configure({"https://go-fixture.invalid/v1", "test-fixture"}));
+  profiles::AppContext context{};
+  context.board_id = board_id;
+  context.hardware_id = "02aabbccddee";
+  context.wifi_registration = &wifi;
+  context.go_data = &data;
+  struct Installer {
+    unsigned starts = 0;
+    unsigned restarts = 0;
+    goapi::OtaProgress progress{};
+    goapi::OtaInstallRequest request{};
+  } installer;
+  const goapi::OtaInstallPort install_port{&installer,
+      [](void* object, const goapi::OtaInstallRequest& request) noexcept {
+        auto &mock = *static_cast<Installer*>(object);
+        mock.request = request;
+        mock.progress = {goapi::OtaPhase::preparing};
+        ++mock.starts;
+        return true;
+      },
+      [](void* object) noexcept { return static_cast<Installer*>(object)->progress; },
+      [](void* object) noexcept { ++static_cast<Installer*>(object)->restarts; }};
+  context.ota_install = &install_port;
+  apps::go::GoApp app;
+  assert(app.begin(context));
+  assert(!find_label(lv_scr_act(), "새 버전 1.0.6"));
+  for (int attempt = 0; attempt < 12 &&
+      !find_label(lv_scr_act(), "새 버전 1.0.6"); ++attempt) pump_data(port, data);
+  auto *notice = find_label(lv_scr_act(), "새 버전 1.0.6");
+  assert(notice && fixture.firmware_checks == 1);
+  lv_area_t bounds{};
+  lv_obj_get_coords(notice, &bounds);
+  assert(bounds.y1 >= 0 && bounds.y2 < lv_disp_get_ver_res(nullptr));
+  capture(port, "firmware-home-ko-light");
+  click_at(port, lv_obj_get_parent(notice));
+  verify_settings_header(TextId::settings_title, ko, false);
+  auto *install = button_for(TextId::updates_install, ko);
+  assert(find_label(install, "새 버전 1.0.6"));
+  click_at(port, install);
+  require_label(TextId::updates_install_prompt, ko);
+  assert(installer.starts == 0);
+  click(port, TextId::updates_cancel, ko);
+  assert(installer.starts == 0);
+  click_at(port, install);
+  auto *confirm = find_label(lv_layer_top(), text(ko, TextId::updates_install));
+  if (!confirm) {
+    auto *title = require_label(TextId::updates_install_prompt, ko);
+    confirm = find_label(lv_obj_get_parent(title), text(ko, TextId::updates_install));
+  }
+  assert(confirm);
+  click_at(port, lv_obj_get_parent(confirm));
+  pump_data(port, data);
+  assert(installer.starts == 1 && fixture.firmware_checks == 1);
+  assert(std::strstr(installer.request.image_marker, board_id));
+  assert(std::strstr(installer.request.body, board_id));
+  installer.progress = {goapi::OtaPhase::downloading, goapi::OtaError::none, installer.request.size / 2};
+  pump_data(port, data);
+  require_label(TextId::updates_downloading, ko);
+  assert(find_label(lv_layer_top(), "50%"));
+  capture(port, "firmware-install-ko-light");
+  installer.progress = {goapi::OtaPhase::verifying, goapi::OtaError::none, installer.request.size};
+  pump_data(port, data);
+  require_label(TextId::updates_verifying, ko);
+  installer.progress = {goapi::OtaPhase::failed, goapi::OtaError::image};
+  pump_data(port, data);
+  require_label(TextId::updates_verify_failed, ko);
+  assert(installer.restarts == 0);
+  click(port, TextId::updates_retry, ko);
+  pump_data(port, data);
+  assert(installer.starts == 2);
+  installer.progress = {goapi::OtaPhase::restarting, goapi::OtaError::none, installer.request.size};
+  pump_data(port, data);
+  require_label(TextId::updates_restarting, ko);
+  for (int attempt = 0; attempt < 5 && installer.restarts == 0; ++attempt) pump_data(port, data);
+  assert(installer.restarts == 1);
 }
 
 void test_device_setup(SdlLvglPort &port, const char *board_id) {
@@ -1127,6 +1242,7 @@ int main(int argc, char **argv) {
   assert(std::strcmp(large_axis.ticks.back().data(), "40,000,000") == 0);
   assert(large_axis.left_margin > flow_axis.left_margin);
   test_device_setup(port, compact ? "jc1060p470c" : "jc8012p4a1");
+  test_firmware_update_notice(port, compact ? "jc1060p470c" : "jc8012p4a1");
   test_original_settings(port, compact ? "jc1060p470c" : "jc8012p4a1");
   test_dense_monitoring(port, compact ? "jc1060p470c" : "jc8012p4a1");
   hmi::profiles::AppContext context{};

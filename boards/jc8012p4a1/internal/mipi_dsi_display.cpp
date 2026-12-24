@@ -208,6 +208,7 @@ void MipiDsiDisplay::release_output() noexcept {
   last_presented_ = {};
   back_ = 1;
   refreshes_to_wait_ = 0;
+  back_buffer_needs_sync_ = false;
   overwrite_previous_ = false;
 }
 
@@ -300,23 +301,29 @@ bool MipiDsiDisplay::transfer_with_ppa(const void *source, int source_width, int
   return false;
 }
 
-esp_err_t MipiDsiDisplay::reclaim_back_buffer() {
-  if (refreshes_to_wait_ == 0) {
-    return ESP_OK;
-  }
-#if HMI_LCD_SCROLL_PROBE
-  const auto wait_started = esp_timer_get_time();
-#endif
+esp_err_t MipiDsiDisplay::wait_for_presented_frame() {
   while (refreshes_to_wait_ != 0) {
     if (xSemaphoreTake(refresh_events_, kRefreshTimeout) != pdTRUE) {
       return ESP_ERR_TIMEOUT;
     }
     --refreshes_to_wait_;
   }
+  return ESP_OK;
+}
+
+esp_err_t MipiDsiDisplay::reclaim_back_buffer() {
+  if (!back_buffer_needs_sync_) return ESP_OK;
+#if HMI_LCD_SCROLL_PROBE
+  const auto wait_started = esp_timer_get_time();
+#endif
+  const auto result = wait_for_presented_frame();
+  if (result != ESP_OK) return result;
 #if HMI_LCD_SCROLL_PROBE
   const auto copy_started = esp_timer_get_time();
   frame_timing_.wait_us += static_cast<std::uint32_t>(copy_started - wait_started);
 #endif
+  // 첫 부팅의 화면 확인이 갱신 신호를 먼저 소비할 수 있다. 복사 여부는 다음 그리기 영역으로 판단한다.
+  back_buffer_needs_sync_ = false;
 
   // 재사용 대기는 항상 수행한다. 이미 결과가 그려질 픽셀만 앞 버퍼에서 복제하지 않는다.
   if (overwrite_previous_) {
@@ -445,6 +452,7 @@ esp_err_t MipiDsiDisplay::present() {
     xSemaphoreTake(refresh_events_, 0);
   }
   refreshes_to_wait_ = kRefreshesBeforeReuse;
+  back_buffer_needs_sync_ = true;
   last_presented_ = staged_;
   staged_ = {};
   back_ = 1 - back_;

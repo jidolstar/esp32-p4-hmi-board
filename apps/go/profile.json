@@ -67,6 +67,7 @@
   },
   "assets": [],
   "config": [
+    "release_version.txt",
     "page_registry.json",
     "go_api_credentials.example.hpp",
     "i18n/catalog.json",

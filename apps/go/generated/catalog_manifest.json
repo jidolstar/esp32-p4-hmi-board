@@ -1,5 +1,5 @@
 {
-  "content_hash": "84bfa347d7ec1e5f1d7989f03a478d5c7f62b71a8640bb403df65bdf0580dfc7",
+  "content_hash": "0c8a9fd27288fc56e81be368f655455bf46476e898687376b28943f56fee14d7",
   "cpp_namespace": "hmi::apps::go::generated",
   "entries": [
     {
@@ -488,6 +488,11 @@
       "key": "home.title",
       "placeholders": [],
       "role": "page_title"
+    },
+    {
+      "key": "home.unregistered_device",
+      "placeholders": [],
+      "role": "body"
     },
     {
       "key": "home.wifi",
@@ -1828,6 +1833,131 @@
       "role": "control"
     },
     {
+      "key": "updates.available",
+      "placeholders": [
+        {
+          "name": "version",
+          "type": "string"
+        }
+      ],
+      "role": "body"
+    },
+    {
+      "key": "updates.boot_failed",
+      "placeholders": [],
+      "role": "body"
+    },
+    {
+      "key": "updates.cancel",
+      "placeholders": [],
+      "role": "control"
+    },
+    {
+      "key": "updates.checking",
+      "placeholders": [],
+      "role": "body"
+    },
+    {
+      "key": "updates.close",
+      "placeholders": [],
+      "role": "control"
+    },
+    {
+      "key": "updates.current",
+      "placeholders": [],
+      "role": "body"
+    },
+    {
+      "key": "updates.download_failed",
+      "placeholders": [],
+      "role": "body"
+    },
+    {
+      "key": "updates.downloading",
+      "placeholders": [],
+      "role": "body"
+    },
+    {
+      "key": "updates.excluded",
+      "placeholders": [],
+      "role": "body"
+    },
+    {
+      "key": "updates.failed",
+      "placeholders": [],
+      "role": "body"
+    },
+    {
+      "key": "updates.idle",
+      "placeholders": [],
+      "role": "body"
+    },
+    {
+      "key": "updates.install",
+      "placeholders": [],
+      "role": "section_title"
+    },
+    {
+      "key": "updates.install_description",
+      "placeholders": [],
+      "role": "body"
+    },
+    {
+      "key": "updates.install_prompt",
+      "placeholders": [],
+      "role": "card_title"
+    },
+    {
+      "key": "updates.preparing",
+      "placeholders": [],
+      "role": "body"
+    },
+    {
+      "key": "updates.restarting",
+      "placeholders": [],
+      "role": "body"
+    },
+    {
+      "key": "updates.retry",
+      "placeholders": [],
+      "role": "control"
+    },
+    {
+      "key": "updates.start_failed",
+      "placeholders": [],
+      "role": "body"
+    },
+    {
+      "key": "updates.title",
+      "placeholders": [],
+      "role": "section_title"
+    },
+    {
+      "key": "updates.unregistered",
+      "placeholders": [],
+      "role": "body"
+    },
+    {
+      "key": "updates.verify_failed",
+      "placeholders": [],
+      "role": "body"
+    },
+    {
+      "key": "updates.verifying",
+      "placeholders": [],
+      "role": "body"
+    },
+    {
+      "key": "updates.wifi",
+      "placeholders": [],
+      "role": "body"
+    },
+    {
+      "key": "updates.write_failed",
+      "placeholders": [],
+      "role": "body"
+    },
+    {
       "key": "wifi.action.cancel",
       "placeholders": [],
       "role": "control"
@@ -2077,10 +2207,10 @@
   "schema_version": 1,
   "sources": {
     "i18n/catalog.json": "48a91dc5fb6aef4c32e3cfc587e747804c3984d8be73ebb50daf865e7b08bc7a",
-    "i18n/en.yaml": "55ee7aa64ba6aa91630c39d5d812064ccb248280bf821d6163838b096c538488",
-    "i18n/ko.yaml": "320b27542d160c8b1e418d6dcf4b7b1447425f55aaa031a1aa5aac14c033bf09",
-    "i18n/typography.yaml": "a6f6468a742b9829405fddec9256684e3c8824e84eb07b6f4f23fe97e1204bec"
+    "i18n/en.yaml": "ee4f560ab48dfe200f4dea892c484f272042b001175338b3a5db644a7572fa5b",
+    "i18n/ko.yaml": "6277e540eb6e21bceb6b0e7c6a72bcee864a4eda36f6aa0b4e3a418e2d3d6be7",
+    "i18n/typography.yaml": "59821b37d0c8bf8314f0cbff31fa818ec080ce2331f926b2c8276a3df52fa27a"
   },
   "symbol_prefix": "hmi_go",
-  "text_count": 372
+  "text_count": 397
 }

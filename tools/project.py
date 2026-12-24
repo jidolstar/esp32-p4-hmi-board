@@ -9,6 +9,7 @@ import sys
 from pathlib import Path
 
 from hmi_project.commands import (
+    build_go_release,
     build_profile,
     check_isolation,
     check_profile,
@@ -60,6 +61,9 @@ def make_parser() -> argparse.ArgumentParser:
     build_parser.add_argument("--host", required=True, choices=("windows", "hmi"))
     build_parser.add_argument("--profile", required=True)
     build_parser.add_argument("--board", help="select HMI board ID")
+    build_parser.add_argument("--version", help="override the product version of a versioned profile")
+    release_parser = subparsers.add_parser("go-release", help="build and package the two GO HMI app images")
+    release_parser.add_argument("--version", help="GO product version from the release registration screen")
 
     run_parser = subparsers.add_parser("run", help="build and run a Windows or HMI profile")
     run_parser.add_argument("--host", required=True, choices=("windows", "hmi"))
@@ -100,7 +104,10 @@ def main(argv: list[str] | None = None) -> int:
                 "check requires either --scope isolation or both --host and --profile"
             )
         if args.command == "build":
-            return build_profile(root, registry, args.host, args.profile, board_id=args.board)
+            return build_profile(root, registry, args.host, args.profile, board_id=args.board,
+                                 version_override=args.version)
+        if args.command == "go-release":
+            return build_go_release(root, registry, args.version)
         if args.command == "run":
             if args.host == "hmi":
                 if not args.port:

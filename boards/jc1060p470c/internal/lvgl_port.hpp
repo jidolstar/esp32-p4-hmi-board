@@ -30,6 +30,7 @@ class LvglPort {
   /** 복귀한 현재 화면을 그린다. 깨운 터치는 다음 해제까지 LVGL 버튼으로 전달하지 않는다. */
   void resume_after_sleep(bool touch_wake);
   void tick(std::uint32_t now_ms);
+  [[nodiscard]] std::uint32_t display_frame_sequence() const noexcept { return display_frame_sequence_; }
 
  private:
   bool bind_framebuffers();
@@ -49,6 +50,7 @@ class LvglPort {
   LvglPointerTiming pointer_timing_{};
   SemaphoreHandle_t refresh_semaphore_ = nullptr;
   std::uint32_t last_tick_ms_ = 0;
+  std::uint32_t display_frame_sequence_ = 0;
 #if HMI_7IN_TOUCH_PROBE
   struct TouchProbe {
     std::int64_t last_read_us = 0;

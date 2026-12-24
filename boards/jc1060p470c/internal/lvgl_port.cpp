@@ -177,6 +177,8 @@ void LvglPort::display_flush(lv_disp_drv_t *driver, const lv_area_t *,
       if (xSemaphoreTake(self->refresh_semaphore_, pdMS_TO_TICKS(100)) !=
           pdTRUE) {
         HMI_LOG_ERROR("[lvgl] display refresh timeout\r\n");
+      } else {
+        ++self->display_frame_sequence_;
       }
     } else {
       HMI_LOG_ERROR("[lvgl] display draw failed err=0x%x\r\n", result);

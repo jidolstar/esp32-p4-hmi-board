@@ -6,6 +6,31 @@ roles:
   common.back: control
   home.title: page_title
   home.description: body
+  home.unregistered_device: body
+  updates.title: section_title
+  updates.idle: body
+  updates.wifi: body
+  updates.unregistered: body
+  updates.checking: body
+  updates.failed: body
+  updates.current: body
+  updates.available: body
+  updates.excluded: body
+  updates.install: section_title
+  updates.install_prompt: card_title
+  updates.install_description: body
+  updates.cancel: control
+  updates.close: control
+  updates.retry: control
+  updates.preparing: body
+  updates.downloading: body
+  updates.verifying: body
+  updates.restarting: body
+  updates.download_failed: body
+  updates.write_failed: body
+  updates.verify_failed: body
+  updates.boot_failed: body
+  updates.start_failed: body
   home.start: control
   home.setup_required: card_title
   home.setup_wifi: body

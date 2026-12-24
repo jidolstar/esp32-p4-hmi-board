@@ -2,12 +2,19 @@
 
 from __future__ import annotations
 
+import hashlib
+import json
 import shutil
 import subprocess
 import sys
+import tempfile
+import uuid
 from pathlib import Path
 
-from .generate import check_generated_isolation, platformio_environment_name, prepare_profile
+from .generate import (
+    GenerationError, check_generated_isolation, platformio_environment_name, prepare_profile,
+    profile_release_version, release_identity,
+)
 from .manifest import ManifestError, Profile, ProfileRegistry
 from .windows_tools import (
     compiler_available,
@@ -149,6 +156,7 @@ def build_profile(
     *,
     board_id: str | None = None,
     download_windows_tools: bool = False,
+    version_override: str | None = None,
 ) -> int:
     profile = registry.get(profile_id)
     if host not in profile.enabled_hosts:
@@ -157,7 +165,8 @@ def build_profile(
             f"{profile.manifest_path}.hosts.{host}",
             f"profile '{profile.id}' does not enable host '{host}'",
         )
-    generated = prepare_profile(repository_root, registry, host, profile_id, board_id=board_id)
+    generated = prepare_profile(repository_root, registry, host, profile_id, board_id=board_id,
+                                version_override=version_override)
 
     if host == "windows":
         environment = windows_environment(repository_root, download=download_windows_tools)
@@ -185,6 +194,46 @@ def build_profile(
         )
 
     return _run_hmi_profile(repository_root, profile.id, profile.select_hmi_board(board_id))
+
+
+def build_go_release(repository_root: Path, registry: ProfileRegistry, requested_version: str | None) -> int:
+    profile = registry.get("go")
+    version = profile_release_version(profile, requested_version)
+    if version is None or tuple(map(int, version.split("."))) < (1, 0, 0):
+        raise GenerationError("invalid-go-release-version", "GO releases start at 1.0.0")
+    release_root = repository_root / "build" / "go-releases"
+    release_root.mkdir(parents=True, exist_ok=True)
+    target = release_root / f"go-{version}-{uuid.uuid4().hex[:8]}"
+    artifacts = []
+    with tempfile.TemporaryDirectory(prefix=".go-release-", dir=release_root) as temporary:
+        package = Path(temporary) / target.name
+        package.mkdir()
+        for board in profile.hmi_boards:
+            print(f".\\tools\\project.bat build --host hmi --profile go --board {board} --version {version}", flush=True)
+            result = build_profile(repository_root, registry, "hmi", profile.id, board_id=board,
+                                   version_override=version)
+            if result != 0:
+                return result
+            binary = repository_root / ".pio" / "build" / "hmi" / platformio_environment_name(board, profile.id) / "firmware.bin"
+            image = binary.read_bytes()
+            marker = release_identity(profile.id, version, board).encode("ascii")
+            if not image or image[0] != 0xE9 or len(image) > 6_553_600 or marker not in image:
+                raise GenerationError("invalid-release-image", f"unexpected ESP32-P4 app image for {board}")
+            filename = f"go-{board}-{version}.bin"
+            (package / filename).write_bytes(image)
+            artifacts.append({"board": board, "file": filename, "size": len(image),
+                              "sha256": hashlib.sha256(image).hexdigest()})
+        (package / "release.json").write_text(
+            json.dumps({"profile": profile.id, "version": version, "artifacts": artifacts}, indent=2) + "\n",
+            encoding="utf-8",
+        )
+        package.rename(target)
+    print(f"Release {version}: {target.relative_to(repository_root)}")
+    for artifact in artifacts:
+        print(f"  {artifact['file']}")
+    print("Admin: https://ewave-go-admin.appabest.com/hmi-firmware")
+    print(f"Select both apps in Release registration and use product version {version}.")
+    return 0
 
 
 def upload_profile(

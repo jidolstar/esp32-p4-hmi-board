@@ -5,10 +5,17 @@
 #include "level_settings_adapter.hpp"
 #include "selected_profile.hpp"
 #if HMI_PROFILE_HAS_GOAPI
+#include "esp_hardware_id.hpp"
 #include "hmi/goapi/go_data_service.hpp"
 #include "http/esp_https_client.hpp"
 #include "http/preferences_api_key_store.hpp"
 #include "settings/preferences_text_settings.hpp"
+#if !(HMI_PROFILE_HAS_QR && HMI_QR_CAMERA_PROBE)
+#include "ota/boot_slot_query.hpp"
+#include "ota/esp_ota_installer.hpp"
+#include "ota/first_boot.hpp"
+#define HMI_GO_FIRST_BOOT 1
+#endif
 #endif
 #if HMI_PROFILE_HAS_MQTT
 #include <cstdio>
@@ -114,6 +121,14 @@ hmi::mqtt::MqttMonitor& mqtt_monitor() {
 #endif
 hmi::profiles::generated::SelectedProfileApp app;
 bool running = false;
+#if HMI_GO_FIRST_BOOT
+std::uint32_t frame_before_home = 0;
+#if !HMI_SD_WIFI_PROBE
+hmi::platform::hmi_host::ota::BootSlotQuery boot_slot_query;
+const char* boot_slot_board_id = nullptr;
+const char* boot_slot_hardware_id = nullptr;
+#endif
+#endif
 #if HMI_PROFILE_HAS_QR && HMI_QR_CAMERA_PROBE
 hmi::platform::QrCameraProbe qr_probe;
 #endif
@@ -151,6 +166,14 @@ void poll_sd_probe() {
 
 }  // namespace
 
+#if HMI_GO_FIRST_BOOT
+// Arduino 3.3.9의 weak C 심볼을 덮어 써서 initArduino()가 슬롯을 먼저 승인하지 않게 한다.
+// https://github.com/espressif/arduino-esp32/blob/3.3.9/cores/esp32/esp32-hal-misc.c
+extern "C" bool verifyRollbackLater() {
+  hmi::platform::hmi_host::ota::begin_first_boot();
+  return true;
+}
+#endif
 
 #if HMI_PROFILE_HAS_GOAPI
 static hmi::goapi::GoDataService &go_data_service() {
@@ -215,6 +238,11 @@ void setup() {
   }
 #endif
   const bool board_ready = board.begin();
+#if HMI_GO_FIRST_BOOT
+  if (!board_ready && hmi::platform::hmi_host::ota::first_boot_pending()) {
+    hmi::platform::hmi_host::ota::reject_first_boot("board initialization failed");
+  }
+#endif
 #if HMI_PROFILE_HAS_STORAGE
   const bool storage_ready = board_ready && storage.begin();
   if (board_ready) context.storage = &storage_access;
@@ -287,6 +315,16 @@ void setup() {
   }
 #endif
 #if HMI_PROFILE_HAS_GOAPI
+  static const auto hardware_id = hmi::platform::hmi_host::esp_hardware_id();
+  if (hardware_id[0]) context.hardware_id = hardware_id.data();
+#if HMI_GO_FIRST_BOOT
+  static hmi::platform::hmi_host::ota::EspOtaInstaller ota_installer;
+  context.ota_install = &ota_installer.port();
+#endif
+#if HMI_GO_FIRST_BOOT && !HMI_SD_WIFI_PROBE
+  boot_slot_board_id = context.board_id;
+  boot_slot_hardware_id = hardware_id[0] ? hardware_id.data() : nullptr;
+#endif
   if (board_ready && go_data_service().begin()) context.go_data = &go_data_service();
   static const auto go_key_store = hmi::platform::hmi_host::http::preferences_api_key_store(
       hmi::profiles::generated::kSelectedNvsNamespace);
@@ -298,7 +336,15 @@ void setup() {
 #if HMI_PROFILE_HAS_QR && HMI_QR_CAMERA_PROBE
   running = board_ready && qr_probe.attach(context.camera_preview, context.qr_scanner);
 #else
+#if HMI_GO_FIRST_BOOT
+  frame_before_home = board.display_frame_sequence();
+#endif
   running = board_ready && app.begin(context);
+#if HMI_GO_FIRST_BOOT
+  if (!running && hmi::platform::hmi_host::ota::first_boot_pending()) {
+    hmi::platform::hmi_host::ota::reject_first_boot("GO home initialization failed");
+  }
+#endif
 #endif
   Serial.printf("[hmi] %s %s\n", hmi::profiles::generated::kSelectedProfileId,
                 running ? "ready" : "startup failed");
@@ -330,6 +376,17 @@ void loop() {
     }
 #endif
     board.tick();
+#if HMI_GO_FIRST_BOOT
+    if (hmi::platform::hmi_host::ota::first_boot_pending() &&
+        board.display_frame_confirmed_after(frame_before_home)) {
+      hmi::platform::hmi_host::ota::approve_first_boot();
+    }
+#if !HMI_SD_WIFI_PROBE
+    if (!hmi::platform::hmi_host::ota::first_boot_pending()) {
+      boot_slot_query.poll(Serial, boot_slot_board_id, boot_slot_hardware_id);
+    }
+#endif
+#endif
 #if HMI_PROFILE_HAS_POWER
     if (power_controller.ready()) {
       power_controller.tick(lv_disp_get_inactive_time(nullptr));

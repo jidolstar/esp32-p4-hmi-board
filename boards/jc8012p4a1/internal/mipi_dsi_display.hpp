@@ -58,6 +58,8 @@ class MipiDsiDisplay {
   /** PPA가 입력과 출력 버퍼를 반환할 때까지 기다린다. */
   void wait_for_rotation();
   esp_err_t present();
+  /** LCD 갱신 경계를 기다린다. 뒤 버퍼 동기화는 다음 프레임을 그릴 때 처리한다. */
+  esp_err_t wait_for_presented_frame();
 #if HMI_LCD_SCROLL_PROBE
   DisplayFrameTiming take_frame_timing() noexcept;
 #endif
@@ -82,6 +84,7 @@ class MipiDsiDisplay {
   PanelRegion last_presented_{};
   unsigned back_ = 1;
   unsigned refreshes_to_wait_ = 0;
+  bool back_buffer_needs_sync_ = false;
   bool overwrite_previous_ = false;
   bool rotation_pending_ = false;
 #if HMI_LCD_SCROLL_PROBE

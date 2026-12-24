@@ -3,6 +3,7 @@
 #include <array>
 #include <memory>
 
+#include "hmi/goapi/go_api_parser.hpp"
 #include "hmi/ui/components.hpp"
 #include "hmi/time/time_sync_controller.hpp"
 #include "page_contract.hpp"
@@ -18,10 +19,10 @@ class GoApp {
   ~GoApp();
   bool begin(const profiles::AppContext &context);
   bool handle_utf8_input(const char *text) noexcept {
-    return page_ && page_->handle_utf8_input(text);
+    return !ota_view_ && page_ && page_->handle_utf8_input(text);
   }
   bool handle_key(profiles::AppKey key) noexcept {
-    return page_ && page_->handle_key(key);
+    return !ota_view_ && page_ && page_->handle_key(key);
   }
 
  private:
@@ -41,6 +42,10 @@ class GoApp {
   static void on_setup_later(lv_event_t *event);
   static void on_setup_open(lv_event_t *event);
   static void on_home_recovery(lv_event_t *event);
+  static void on_ota_confirm(lv_event_t *event);
+  static void on_ota_cancel(lv_event_t *event);
+  static void on_ota_exit(lv_event_t *event);
+  static void on_ota_retry(lv_event_t *event);
   static void tick_services(lv_timer_t *timer);
   static void apply_navigation(lv_timer_t *timer);
   static void change_locale(void *app, i18n::Locale locale) noexcept;
@@ -55,6 +60,10 @@ class GoApp {
   bool monitoring_ready() const noexcept;
   void refresh_setup_gate(bool wifi_connecting) noexcept;
   void refresh_home_progress(lv_obj_t *icon) noexcept;
+  void prompt_ota() noexcept;
+  void start_ota() noexcept;
+  void tick_ota(std::uint32_t now) noexcept;
+  void close_ota() noexcept;
 
   ui::UiTheme theme_;
   i18n::Locale locale_ = i18n::Locale::ko_kr;
@@ -74,9 +83,23 @@ class GoApp {
   std::array<lv_obj_t *, 2> home_connection_icons_{};
   lv_obj_t *home_progress_ = nullptr;
   lv_obj_t *home_updated_ = nullptr;
+  lv_obj_t *home_registration_ = nullptr;
+  ui::ActionButton home_update_;
   lv_obj_t *home_start_ = nullptr;
   ui::ActionButton home_recovery_;
   ui::ConfirmationWidgets setup_prompt_;
+  ui::ConfirmationWidgets ota_prompt_;
+  goapi::OtaInstallRequest ota_request_;
+  lv_obj_t *ota_view_ = nullptr;
+  lv_obj_t *ota_status_ = nullptr;
+  lv_obj_t *ota_bar_ = nullptr;
+  lv_obj_t *ota_percent_ = nullptr;
+  ui::ActionButton ota_exit_;
+  ui::ActionButton ota_retry_;
+  std::uint32_t ota_restart_since_ = 0;
+  bool ota_worker_started_ = false;
+  bool ota_failed_ = false;
+  bool ota_restart_shown_ = false;
   std::uint8_t prompted_setup_ = 0;
   lv_obj_t *viewport_ = nullptr;
   lv_obj_t *content_ = nullptr;
@@ -93,6 +116,11 @@ class GoApp {
   DeviceSettingsServices device_settings_{};
   StorageAccessLock storage_lock_;
   std::uint32_t last_refresh_ = 0;
+  std::uint32_t last_registration_ = 0;
+  std::uint32_t last_firmware_check_ = 0;
+  bool firmware_requested_ = false;
+  std::uint32_t last_serial_save_ = 0;
+  char saved_serial_[goapi::kDeviceSerialCapacity]{};
   bool wifi_was_connected_ = false;
   bool wifi_started_ = false;
   bool time_started_ = false;

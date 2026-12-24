@@ -29,6 +29,10 @@ class Board {
 
   bool begin();
   void tick();
+  /** 같은 UI 태스크에서 LCD 갱신 완료를 비교할 프레임 번호를 반환한다. */
+  [[nodiscard]] std::uint32_t display_frame_sequence() const noexcept;
+  /** 기준 번호를 읽은 뒤 제출한 프레임이 LCD 갱신 경계를 지났는지 확인한다. */
+  [[nodiscard]] bool display_frame_confirmed_after(std::uint32_t baseline) noexcept;
   /** Board 시작 뒤 사용할 수 있다. 보드가 카메라와 공유 버스의 수명을 관리한다. */
   [[nodiscard]] Camera *camera() noexcept;
   bool set_backlight_level(std::uint8_t level);

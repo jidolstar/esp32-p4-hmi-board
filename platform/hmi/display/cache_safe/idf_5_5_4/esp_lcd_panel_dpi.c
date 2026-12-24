@@ -17,6 +17,110 @@
 #include "esp_memory_utils.h"
 #include "esp_private/dw_gdma.h"
 #include "hal/color_hal.h"
+#if HMI_BOARD_JC8012P4A1
+#include "../../flash_scanout.h"
+#include "esp_timer.h"
+
+static StaticSemaphore_t scanout_lock_storage;
+static SemaphoreHandle_t scanout_lock;
+static DRAM_ATTR portMUX_TYPE scanout_mux = portMUX_INITIALIZER_UNLOCKED;
+static DRAM_ATTR hmi_scanout_timing_t scanout_timing;
+static DRAM_ATTR bool trace_enabled;
+static DRAM_ATTR bool flash_busy;
+static DRAM_ATTR uint32_t last_dma_us;
+static DRAM_ATTR uint32_t last_frame_us;
+
+void hmi_scanout_init(void)
+{
+    scanout_lock = xSemaphoreCreateMutexStatic(&scanout_lock_storage);
+}
+
+void hmi_scanout_lock(void)
+{
+    xSemaphoreTake(scanout_lock, portMAX_DELAY);
+}
+
+void hmi_scanout_unlock(void)
+{
+    xSemaphoreGive(scanout_lock);
+}
+
+void hmi_scanout_trace(bool enabled)
+{
+    portENTER_CRITICAL(&scanout_mux);
+    trace_enabled = enabled;
+    flash_busy = false;
+    last_dma_us = 0;
+    last_frame_us = 0;
+    scanout_timing = (hmi_scanout_timing_t){0};
+    portEXIT_CRITICAL(&scanout_mux);
+}
+
+void hmi_scanout_flash_busy(bool busy)
+{
+    portENTER_CRITICAL(&scanout_mux);
+    flash_busy = busy;
+    portEXIT_CRITICAL(&scanout_mux);
+}
+
+void hmi_scanout_transfer_time(uint32_t elapsed_us)
+{
+    portENTER_CRITICAL(&scanout_mux);
+    if (trace_enabled && elapsed_us > scanout_timing.max_transfer_us) {
+        scanout_timing.max_transfer_us = elapsed_us;
+    }
+    portEXIT_CRITICAL(&scanout_mux);
+}
+
+hmi_scanout_timing_t hmi_scanout_take_timing(void)
+{
+    portENTER_CRITICAL(&scanout_mux);
+    hmi_scanout_timing_t timing = scanout_timing;
+    scanout_timing = (hmi_scanout_timing_t){0};
+    portEXIT_CRITICAL(&scanout_mux);
+    return timing;
+}
+
+static inline __attribute__((always_inline)) void update_gap(uint32_t now, uint32_t *last, uint32_t *maximum)
+{
+    uint32_t gap = now - *last;
+    if (*last && gap > *maximum) {
+        *maximum = gap;
+    }
+    *last = now;
+}
+
+// 플래시 캐시가 꺼져도 ISR에서는 카운터만 갱신한다. 요약은 설치 태스크가 출력한다.
+static void IRAM_ATTR record_dma_completion(void)
+{
+    portENTER_CRITICAL_ISR(&scanout_mux);
+    if (trace_enabled) {
+        uint32_t now = (uint32_t)esp_timer_get_time();
+        update_gap(now, &last_dma_us, &scanout_timing.max_dma_gap_us);
+#if !MIPI_DSI_BRG_LL_EVENT_VSYNC
+        ++scanout_timing.frames;
+        update_gap(now, &last_frame_us, &scanout_timing.max_frame_gap_us);
+#endif
+    }
+    portEXIT_CRITICAL_ISR(&scanout_mux);
+}
+
+static bool IRAM_ATTR record_bridge_status(uint32_t status)
+{
+    portENTER_CRITICAL_ISR(&scanout_mux);
+    bool tracing = trace_enabled;
+    if (tracing && (status & MIPI_DSI_BRG_LL_EVENT_UNDERRUN)) {
+        ++scanout_timing.underruns;
+        scanout_timing.underruns_in_flash += flash_busy;
+    }
+    if (tracing && (status & MIPI_DSI_BRG_LL_EVENT_VSYNC)) {
+        ++scanout_timing.frames;
+        update_gap((uint32_t)esp_timer_get_time(), &last_frame_us, &scanout_timing.max_frame_gap_us);
+    }
+    portEXIT_CRITICAL_ISR(&scanout_mux);
+    return tracing;
+}
+#endif
 
 typedef struct esp_lcd_dpi_panel_t esp_lcd_dpi_panel_t;
 
@@ -85,6 +189,9 @@ bool IRAM_ATTR mipi_dsi_dma_trans_done_cb(dw_gdma_channel_handle_t chan, const d
     dw_gdma_lli_set_block_markers(dw_gdma_link_list_get_item(link_list, 0), markers);
     dw_gdma_channel_use_link_list(chan, link_list);
     dw_gdma_channel_enable_ctrl(chan, true);
+#if HMI_BOARD_JC8012P4A1
+    record_dma_completion();
+#endif
 
 #if !MIPI_DSI_BRG_LL_EVENT_VSYNC
     // the DMA descriptor is large enough to carry a whole frame buffer, so this event can also be treated as a fake "vsync end"
@@ -105,7 +212,11 @@ void IRAM_ATTR mipi_dsi_bridge_isr_handler(void *args)
     uint32_t intr_status = mipi_dsi_brg_ll_get_interrupt_status(hal->bridge);
     mipi_dsi_brg_ll_clear_interrupt_status(hal->bridge, intr_status);
 
-    if (intr_status & MIPI_DSI_BRG_LL_EVENT_UNDERRUN) {
+    bool underrun = (intr_status & MIPI_DSI_BRG_LL_EVENT_UNDERRUN) != 0;
+#if HMI_BOARD_JC8012P4A1
+    underrun = !record_bridge_status(intr_status) && underrun;
+#endif
+    if (underrun) {
         // when an underrun happens, the LCD display may already becomes blue
         // it's too late to recover the display, so we just print an error message
         // as a hint to the user that he should optimize the memory bandwidth (with AXI-ICM)

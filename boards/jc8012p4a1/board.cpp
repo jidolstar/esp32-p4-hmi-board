@@ -114,6 +114,14 @@ void Board::tick() {
   }
 }
 
+std::uint32_t Board::display_frame_sequence() const noexcept {
+  return runtime_ ? runtime_->ui.display_frame_sequence() : 0;
+}
+
+bool Board::display_frame_confirmed_after(std::uint32_t baseline) noexcept {
+  return runtime_ && runtime_->ui.display_frame_confirmed_after(baseline);
+}
+
 Camera *Board::camera() noexcept {
 #if HMI_PROFILE_HAS_CAMERA
   if (runtime_) return &runtime_->camera;

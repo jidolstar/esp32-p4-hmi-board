@@ -68,6 +68,13 @@ class Board {
   /** Arduino loop에서 LVGL tick과 timer handler를 실행한다. */
   void tick();
 
+  /** 같은 UI 태스크에서 LCD 갱신 완료를 비교할 프레임 번호를 반환한다. */
+  [[nodiscard]] std::uint32_t display_frame_sequence() const noexcept { return lvgl_.display_frame_sequence(); }
+  /** 기준 번호를 읽은 뒤 제출한 프레임이 LCD 갱신 경계를 지났는지 확인한다. */
+  [[nodiscard]] bool display_frame_confirmed_after(std::uint32_t baseline) const noexcept {
+    return display_frame_sequence() != baseline;
+  }
+
   /** 외부 자산용 TF 카드를 mount하고 LVGL 파일 드라이버를 한 번 등록한다. */
   bool begin_storage();
 

@@ -9,6 +9,8 @@
 namespace hmi::apps::go {
 
 inline constexpr char kGoApiBaseUrl[] = "https://go.polylink.co.kr/api/external/v1";
+inline constexpr char kGoRegistrationUrl[] = "https://go.polylink.co.kr/api/hmi/v1/registration";
+inline constexpr char kGoFirmwareLatestUrl[] = "https://go.polylink.co.kr/api/hmi/v1/releases/latest";
 struct DeviceSettingsServices;
 
 inline bool wifi_connected(const connectivity::WifiStaRegistration *wifi) noexcept {

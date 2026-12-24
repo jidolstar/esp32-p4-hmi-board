@@ -8,17 +8,20 @@
 #include "hmi/brand/polylink_ci.hpp"
 #include "hmi/connectivity/wifi_sta_registration.hpp"
 #include "hmi/goapi/api_key_store.hpp"
+#include "hmi/goapi/ota_install.hpp"
 #include "hmi/settings/level_settings.hpp"
 #include "hmi/settings/volume_preview.hpp"
 #include "hmi/power/screen_power_controller.hpp"
 #include "hmi/goapi/go_api_time.hpp"
 #include "hmi/ui/layout.hpp"
 #include "i18n/catalog.hpp"
+#include "firmware_update_text.hpp"
 #include "page_registry.hpp"
+#include "profile_release.hpp"
 #include "monitor_status.hpp"
 #include "pages/settings_hub.hpp"
 
-#if __has_include("go_api_credentials.local.hpp")
+#if !defined(HMI_PROFILE_RELEASE_PACKAGE) && __has_include("go_api_credentials.local.hpp")
 #include "go_api_credentials.local.hpp"
 #else
 #include "go_api_credentials.example.hpp"
@@ -32,6 +35,11 @@ using generated::TextId;
 
 constexpr char kThemeSetting[] = "go_theme";
 constexpr char kLocaleSetting[] = "go_locale";
+constexpr char kSerialSetting[] = "go_hmi_serial";
+constexpr std::uint32_t kSerialRetryMs = 60000U;
+constexpr std::uint32_t kSerialRecheckMs = 300000U;
+constexpr std::uint32_t kFirmwareRecheckMs = 6U * 60U * 60U * 1000U;
+constexpr std::uint32_t kOtaRestartDisplayMs = 900U;
 
 ThemeDefinitions go_themes() noexcept {
   static const auto definitions = [] {
@@ -165,6 +173,15 @@ bool GoApp::begin(const profiles::AppContext &context) {
   locale_ = std::strcmp(saved_locale, "en-US") == 0 ? i18n::Locale::en_us : i18n::Locale::ko_kr;
 
   context_ = context;
+  firmware_requested_ = false;
+  saved_serial_[0] = '\0';
+  if (context_.go_data && context_.hardware_id) {
+    if (store.valid()) store.load(store.context, kSerialSetting, saved_serial_, sizeof(saved_serial_));
+    context_.go_data->configure_registration(kGoRegistrationUrl, context_.board_id, context_.hardware_id, saved_serial_);
+    context_.go_data->configure_firmware_check(kGoFirmwareLatestUrl, profiles::generated::kProductVersion);
+  }
+  last_serial_save_ = lv_tick_get() - kSerialRetryMs;
+  std::printf("[go] %s\n", profiles::generated::kReleaseIdentity);
   point_visibility_.reset(new (std::nothrow) goapi::VisibilitySet(goapi::VisibilitySet::kPointSettingKey));
   site_visibility_.reset(new (std::nothrow) goapi::VisibilitySet(goapi::VisibilitySet::kSiteSettingKey));
   if (!point_visibility_ || !site_visibility_) return false;
@@ -334,15 +351,29 @@ bool GoApp::mount_home(lv_obj_t *parent) {
     lv_obj_set_style_text_color(counts_labels[i], lv_color_hex(accents[i]), 0);
   }
   auto *footer = create_panel(hero, theme_, PanelRole::plain, {LV_PCT(100), LV_SIZE_CONTENT, 0, 13});
-  if (!footer || !home_shape(footer, theme_, LV_PCT(100), 1, 0, 0x376080)) return false;
-  auto *updated = create_panel(footer, theme_, PanelRole::plain,
-      {LV_PCT(100), LV_SIZE_CONTENT, 0, 8, LV_FLEX_FLOW_ROW, LV_FLEX_ALIGN_START, LV_FLEX_ALIGN_CENTER});
+  if (!footer) return false;
+  const auto update_link = create_action(footer, theme_, go_text::resolve(locale_, TextId::updates_title),
+      ButtonVariant::kTonal, on_settings, this, LV_PCT(100), 48);
+  if (!update_link || !home_shape(footer, theme_, LV_PCT(100), 1, 0, 0x376080)) return false;
+  lv_obj_add_flag(update_link.button, LV_OBJ_FLAG_HIDDEN);
+  auto *footer_info = create_panel(footer, theme_, PanelRole::plain,
+      {LV_PCT(100), LV_SIZE_CONTENT, 0, 12, LV_FLEX_FLOW_ROW, LV_FLEX_ALIGN_SPACE_BETWEEN, LV_FLEX_ALIGN_CENTER});
+  if (!footer_info) return false;
+  auto *updated = create_panel(footer_info, theme_, PanelRole::plain,
+      {LV_SIZE_CONTENT, LV_SIZE_CONTENT, 0, 8, LV_FLEX_FLOW_ROW, LV_FLEX_ALIGN_START, LV_FLEX_ALIGN_CENTER});
   auto *refresh = create_label(updated, LV_SYMBOL_REFRESH, theme_, TextRole::kMuted);
   if (!refresh || !hero_label(updated, TextId::monitor_updated, TextRole::kMuted, hero_muted)) return false;
   lv_obj_set_style_text_color(refresh, lv_color_hex(hero_muted), 0);
   auto *updated_time = create_label(updated, "--:--:--", theme_, TextRole::kMuted);
   if (!updated_time) return false;
   lv_obj_set_style_text_color(updated_time, lv_color_hex(hero_white), 0);
+  auto *identity = create_panel(footer_info, theme_, PanelRole::plain,
+      {LV_SIZE_CONTENT, LV_SIZE_CONTENT, 0, 8, LV_FLEX_FLOW_ROW, LV_FLEX_ALIGN_START, LV_FLEX_ALIGN_CENTER});
+  if (!identity) return false;
+  auto *version = create_label(identity, profiles::generated::kProductVersion, theme_, TextRole::kMuted);
+  auto *registration = hero_label(identity, TextId::home_unregistered_device, TextRole::kMuted, hero_muted);
+  if (!version || !registration) return false;
+  lv_obj_set_style_text_color(version, lv_color_hex(hero_white), 0);
 
   if (!create_label(access, theme_, go_text::resolve(locale_, TextId::home_access), TextRole::kTitle)) return false;
   auto *device = create_panel(access, theme_, PanelRole::card, {LV_PCT(100), LV_SIZE_CONTENT, 15, 0});
@@ -413,6 +444,8 @@ bool GoApp::mount_home(lv_obj_t *parent) {
   home_status_ = status_labels;
   home_connection_icons_ = connection_icons;
   home_updated_ = updated_time;
+  home_registration_ = registration;
+  home_update_ = update_link;
   home_start_ = start.button;
   home_recovery_ = recovery;
   return true;
@@ -435,7 +468,8 @@ bool GoApp::show(Destination destination, const PageDescriptor *setting) {
   else if (preferences) {
     candidate.reset(new (std::nothrow) SettingsHub([](void *object, const PageDescriptor &page) noexcept {
       static_cast<GoApp *>(object)->request(Destination::kPreferences, &page);
-    }));
+    }, context_.ota_install && context_.ota_install->valid() ?
+       +[](void *object) noexcept { static_cast<GoApp *>(object)->prompt_ota(); } : nullptr));
   }
   const bool mounted = home ? mount_home(next) :
       candidate && candidate->mount(next, {theme_, locale_, this, change_locale, change_theme,
@@ -456,6 +490,7 @@ bool GoApp::show(Destination destination, const PageDescriptor *setting) {
 
   // 준비가 끝난 뒤에만 기존 화면을 해제해 생성 실패 시 현재 화면을 유지한다.
   setup_prompt_.close();
+  ota_prompt_.close();
   page_.reset();
   if (content_) lv_obj_del(content_);
   home_progress_ = nullptr;
@@ -468,6 +503,7 @@ bool GoApp::show(Destination destination, const PageDescriptor *setting) {
     lv_obj_add_flag(body_, LV_OBJ_FLAG_HIDDEN);
   } else {
     home_start_ = nullptr;
+    home_update_ = {};
     lv_obj_clear_flag(body_, LV_OBJ_FLAG_HIDDEN);
   }
   refresh_shell();
@@ -599,12 +635,142 @@ void GoApp::reset() noexcept {
   if (navigation_timer_) lv_timer_del(navigation_timer_);
   navigation_timer_ = nullptr;
   setup_prompt_.close();
+  ota_prompt_.close();
+  close_ota();
   storage_lock_.close();
   page_.reset();
   if (root_) lv_obj_del(root_);
   root_ = nullptr;
   content_ = nullptr;
   home_progress_ = nullptr;
+}
+
+void GoApp::prompt_ota() noexcept {
+  if (ota_view_ || ota_prompt_ || !context_.ota_install || !context_.ota_install->valid() ||
+      !wifi_connected(context_.wifi_registration) || !context_.go_data ||
+      !context_.go_data->firmware_install_request(ota_request_)) return;
+  ota_prompt_ = show_confirmation(content_, theme_,
+      {go_text::resolve(locale_, TextId::updates_install_prompt),
+       go_text::resolve(locale_, TextId::updates_install_description),
+       go_text::resolve(locale_, TextId::updates_cancel), go_text::resolve(locale_, TextId::updates_install),
+       on_ota_cancel, on_ota_confirm, this});
+}
+
+void GoApp::on_ota_confirm(lv_event_t *event) {
+  if (lv_event_get_code(event) != LV_EVENT_CLICKED) return;
+  auto &app = *static_cast<GoApp *>(lv_event_get_user_data(event));
+  app.ota_prompt_.close();
+  app.start_ota();
+}
+
+void GoApp::on_ota_cancel(lv_event_t *event) {
+  if (lv_event_get_code(event) == LV_EVENT_CLICKED)
+    static_cast<GoApp *>(lv_event_get_user_data(event))->ota_prompt_.close();
+}
+
+void GoApp::on_ota_exit(lv_event_t *event) {
+  auto &app = *static_cast<GoApp *>(lv_event_get_user_data(event));
+  if (app.ota_failed_) app.close_ota();
+}
+
+void GoApp::on_ota_retry(lv_event_t *event) {
+  auto &app = *static_cast<GoApp *>(lv_event_get_user_data(event));
+  if (app.ota_failed_) app.start_ota();
+}
+
+void GoApp::start_ota() noexcept {
+  if (!context_.ota_install || !context_.go_data || !ota_request_.size ||
+      (!ota_failed_ && ota_view_)) return;
+  if (!ota_view_) {
+    ota_view_ = create_panel(lv_layer_top(), theme_, PanelRole::screen,
+        {LV_PCT(100), LV_PCT(100), 16, 0, LV_FLEX_FLOW_COLUMN, LV_FLEX_ALIGN_CENTER, LV_FLEX_ALIGN_CENTER});
+    if (!ota_view_) return;
+    lv_obj_add_flag(ota_view_, LV_OBJ_FLAG_CLICKABLE);
+    const auto width = std::min<lv_coord_t>(540, lv_disp_get_hor_res(nullptr) - 32);
+    auto *card = create_panel(ota_view_, theme_, PanelRole::card,
+        {width, LV_SIZE_CONTENT, 26, 14, LV_FLEX_FLOW_COLUMN});
+    if (!card) { close_ota(); return; }
+    auto *title = create_label(card, theme_, go_text::resolve(locale_, TextId::updates_install), TextRole::kTitle);
+    ota_status_ = create_label(card, theme_, go_text::resolve(locale_, TextId::updates_preparing), TextRole::kBody);
+    ota_bar_ = lv_bar_create(card);
+    ota_percent_ = create_label(card, "0%", theme_, TextRole::kBody);
+    auto *actions = create_panel(card, theme_, PanelRole::plain,
+        {LV_PCT(100), LV_SIZE_CONTENT, 0, 12, LV_FLEX_FLOW_ROW, LV_FLEX_ALIGN_END});
+    if (!title || !ota_status_ || !ota_bar_ || !ota_percent_ || !actions) { close_ota(); return; }
+    configure_multiline(ota_status_, LV_PCT(100), LV_SIZE_CONTENT, 5);
+    lv_obj_set_size(ota_bar_, LV_PCT(100), 12);
+    lv_bar_set_range(ota_bar_, 0, 100);
+    ota_exit_ = create_action(actions, theme_, go_text::resolve(locale_, TextId::updates_close),
+        ButtonVariant::kOutlined, on_ota_exit, this);
+    ota_retry_ = create_action(actions, theme_, go_text::resolve(locale_, TextId::updates_retry),
+        ButtonVariant::kFilled, on_ota_retry, this);
+    if (!ota_exit_ || !ota_retry_) { close_ota(); return; }
+  }
+  ota_worker_started_ = ota_failed_ = ota_restart_shown_ = false;
+  set_fixed_label(ota_status_, go_text::resolve(locale_, TextId::updates_preparing));
+  lv_label_set_text(ota_percent_, "0%");
+  lv_bar_set_value(ota_bar_, 0, LV_ANIM_OFF);
+  lv_obj_add_flag(lv_obj_get_parent(ota_exit_.button), LV_OBJ_FLAG_HIDDEN);
+  context_.go_data->pause_for_ota(true);
+  lv_disp_trig_activity(nullptr);
+}
+
+void GoApp::tick_ota(std::uint32_t now) noexcept {
+  using goapi::OtaError;
+  using goapi::OtaPhase;
+  lv_disp_trig_activity(nullptr);
+  if (!ota_worker_started_ && !context_.go_data->ota_network_idle()) return;
+  goapi::OtaProgress state{};
+  if (!ota_worker_started_) {
+    if (!wifi_connected(context_.wifi_registration)) state = {OtaPhase::failed, OtaError::download};
+    else if (!(ota_worker_started_ = context_.ota_install->start(context_.ota_install->context, ota_request_)))
+      state = {OtaPhase::failed, OtaError::unavailable};
+  }
+  if (ota_worker_started_) state = context_.ota_install->poll(context_.ota_install->context);
+  auto key = TextId::updates_preparing;
+  switch (state.phase) {
+    case OtaPhase::downloading: key = TextId::updates_downloading; break;
+    case OtaPhase::verifying: key = TextId::updates_verifying; break;
+    case OtaPhase::restarting:
+      key = TextId::updates_restarting;
+      if (!ota_restart_shown_) {
+        ota_restart_shown_ = true;
+        ota_restart_since_ = now;
+      } else if (now - ota_restart_since_ >= kOtaRestartDisplayMs) {
+        ota_restart_since_ = now;
+        context_.ota_install->restart(context_.ota_install->context);
+      }
+      break;
+    case OtaPhase::failed:
+      switch (state.error) {
+        case OtaError::download: key = TextId::updates_download_failed; break;
+        case OtaError::flash: key = TextId::updates_write_failed; break;
+        case OtaError::image: key = TextId::updates_verify_failed; break;
+        case OtaError::boot: key = TextId::updates_boot_failed; break;
+        default: key = TextId::updates_start_failed; break;
+      }
+      ota_failed_ = true;
+      lv_obj_clear_flag(lv_obj_get_parent(ota_exit_.button), LV_OBJ_FLAG_HIDDEN);
+      context_.go_data->pause_for_ota(false);
+      break;
+    default: break;
+  }
+  const auto label = go_text::resolve(locale_, key);
+  if (std::strcmp(lv_label_get_text(ota_status_), label.text) != 0) set_fixed_label(ota_status_, label);
+  if (ota_failed_) return;
+  const auto percent = static_cast<int>(100ULL * state.written / ota_request_.size);
+  if (lv_bar_get_value(ota_bar_) != percent) {
+    lv_bar_set_value(ota_bar_, percent, LV_ANIM_OFF);
+    lv_label_set_text_fmt(ota_percent_, "%d%%", percent);
+  }
+}
+
+void GoApp::close_ota() noexcept {
+  if (!ota_view_) return;
+  lv_obj_del(ota_view_);
+  ota_view_ = nullptr;
+  if (context_.go_data) context_.go_data->pause_for_ota(false);
+  ota_worker_started_ = ota_failed_ = ota_restart_shown_ = false;
 }
 
 std::uint8_t GoApp::missing_setup() const noexcept {
@@ -688,11 +854,40 @@ void GoApp::tick_services(lv_timer_t *timer) {
     }
     wifi->tick(now);
   }
+  if (app.ota_view_ && !app.ota_failed_) {
+    app.tick_ota(now);
+    return;
+  }
   if (app.time_started_) {
     app.time_sync_.tick(now);
     app.clock_.tick(now);
   }
   const bool online = wifi_connected(app.context_.wifi_registration);
+  if (auto *data = app.context_.go_data; data && app.context_.hardware_id) {
+    const char* serial = data->device_serial();
+    const auto interval = *serial ? kSerialRecheckMs : kSerialRetryMs;
+    if (online && (!app.wifi_was_connected_ || now - app.last_registration_ >= interval)) {
+      app.last_registration_ = now;
+      data->request_registration();
+    }
+    if (online && *serial && (!app.firmware_requested_ || !app.wifi_was_connected_ ||
+                              now - app.last_firmware_check_ >= kFirmwareRecheckMs)) {
+      if (data->request_firmware_check()) {
+        app.last_firmware_check_ = now;
+        app.firmware_requested_ = true;
+      }
+    } else if (!*serial) {
+      app.firmware_requested_ = false;
+    }
+    const auto& store = app.context_.text_settings;
+    if (store.valid() && std::strcmp(serial, app.saved_serial_) != 0 &&
+        now - app.last_serial_save_ >= kSerialRetryMs) {
+      app.last_serial_save_ = now;
+      if (store.save(store.context, kSerialSetting, serial)) {
+        std::snprintf(app.saved_serial_, sizeof(app.saved_serial_), "%s", serial);
+      }
+    }
+  }
   if (auto *data = app.context_.go_data; online && data &&
       (!app.wifi_was_connected_ || now - app.last_refresh_ >= 60000U)) {
     app.last_refresh_ = now;
@@ -741,6 +936,25 @@ void GoApp::refresh_status() noexcept {
     const auto value = go_text::resolve(locale_, id);
     if (std::strcmp(lv_label_get_text(label), value.text) != 0) set_fixed_label(label, value);
   };
+  if (home_registration_) {
+    const char* serial = data ? data->device_serial() : "";
+    if (*serial) update(home_registration_, serial);
+    else fixed(home_registration_, TextId::home_unregistered_device);
+  }
+  if (home_update_) {
+    if (data && *data->device_serial() && data->firmware_status().state == goapi::FetchState::ready &&
+        data->firmware_release().availability == goapi::FirmwareAvailability::update_available) {
+      char label[72]{};
+      const auto text = firmware_version_text(locale_, data->firmware_release().version, label, sizeof(label));
+      if (std::strcmp(lv_label_get_text(home_update_.caption), text.text) != 0) {
+        lv_obj_set_style_text_font(home_update_.caption, text.font, 0);
+        lv_label_set_text(home_update_.caption, text.text);
+      }
+      lv_obj_clear_flag(home_update_.button, LV_OBJ_FLAG_HIDDEN);
+    } else {
+      lv_obj_add_flag(home_update_.button, LV_OBJ_FLAG_HIDDEN);
+    }
+  }
   const auto account = online ? connection_status(data) : TextId::monitor_status_offline;
   const bool verified = account == TextId::monitor_status_ready;
   const bool go_connecting = account == TextId::monitor_status_loading;

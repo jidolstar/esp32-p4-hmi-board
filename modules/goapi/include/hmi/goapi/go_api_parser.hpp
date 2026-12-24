@@ -5,8 +5,12 @@
 #include <string_view>
 
 #include "hmi/goapi/go_api_types.hpp"
+#include "hmi/goapi/ota_install.hpp"
 
 namespace hmi::goapi {
+
+inline constexpr std::size_t kDeviceSerialCapacity = 19U;
+bool valid_device_serial(std::string_view serial) noexcept;
 
 class HistoryAggregator;
 
@@ -17,6 +21,24 @@ enum class ParseStatus : std::uint8_t {
   // 서버가 `success: false`를 보냈다. code는 `ApiErrorBody`로 읽는다.
   api_error,
 };
+
+/** 정상 응답의 등록 시리얼을 쓴다. 미등록·관리 제외는 빈 값으로 반환한다. */
+ParseStatus parse_device_registration(std::string_view body, char (&serial)[kDeviceSerialCapacity]) noexcept;
+
+// 세 구성요소 각각 최대 다섯 자리인 GO 제품 버전이다.
+inline constexpr std::size_t kFirmwareVersionCapacity = 18U;
+enum class FirmwareAvailability : std::uint8_t { up_to_date, update_available, unregistered, excluded };
+struct FirmwareReleaseCheck {
+  FirmwareAvailability availability = FirmwareAvailability::up_to_date;
+  char version[kFirmwareVersionCapacity]{};
+  char path[64]{};
+  std::uint32_t size = 0;
+  OtaDigest sha256{};
+};
+bool valid_firmware_version(std::string_view version) noexcept;
+/** 응답의 보드와 제품 버전을 대조하고, 현재보다 새 버전만 업데이트로 받아들인다. */
+ParseStatus parse_firmware_release(std::string_view body, std::string_view board,
+                                  std::string_view current, FirmwareReleaseCheck& result) noexcept;
 
 /** 오류 응답 `{"success":false,"code":...,"message":...}`의 code다. message는 보관하지 않는다. */
 struct ApiErrorBody {

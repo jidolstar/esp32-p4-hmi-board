@@ -11,6 +11,8 @@ namespace {
 
 // 외부 그래프 API의 한 요청 최대 기간이다.
 constexpr std::uint32_t kMaxInstantSeriesRangeSeconds = 7U * 86400U;
+constexpr std::uint32_t kRegistrationTimeoutMs = 5000U;
+constexpr std::size_t kHardwareIdLength = 12U;
 
 bool copy_text(char* output, std::size_t capacity, const char* text) noexcept {
   const std::size_t length = text == nullptr ? 0U : std::strlen(text);
@@ -88,6 +90,12 @@ struct GoDataService::Storage {
   char base_url[kBaseUrlCapacity]{};
   char reachability_url[kBaseUrlCapacity]{};
   char api_key[kApiKeyCapacity]{};
+  char registration_url[kBaseUrlCapacity]{};
+  char firmware_url[kBaseUrlCapacity]{};
+  char firmware_version[kFirmwareVersionCapacity]{};
+  char registration_board[16]{};
+  char hardware_id[kHardwareIdLength + 1U]{};
+  char device_serial[kDeviceSerialCapacity]{};
 };
 
 GoDataService::GoDataService(const http::HttpsClientPort& client,
@@ -133,7 +141,7 @@ bool GoDataService::configure(const ServiceConfig& config) noexcept {
       std::strcmp(api_key, storage_->api_key) == 0) {
     return true;
   }
-  if (active_ != Job::none) {
+  if (active_ != Job::none && active_ != Job::registration && active_ != Job::firmware) {
     client_.cancel(client_.context);
     discard_active_ = true;
   }
@@ -142,6 +150,76 @@ bool GoDataService::configure(const ServiceConfig& config) noexcept {
   std::memcpy(storage_->api_key, api_key, sizeof(api_key));
   configured_ = valid && base_url[0] != '\0';
   return configured_;
+}
+
+bool GoDataService::configure_registration(const char* url, const char* board, const char* hardware_id,
+                                           const char* cached_serial) noexcept {
+  if (!storage_ || !url || !board || !hardware_id || std::strlen(hardware_id) != kHardwareIdLength ||
+      std::strncmp(url, "https://", 8U) != 0) return false;
+  for (char ch : std::string_view(hardware_id)) {
+    if (!(ch >= '0' && ch <= '9') && !(ch >= 'a' && ch <= 'f')) return false;
+  }
+  for (char ch : std::string_view(board)) {
+    if (!(ch >= '0' && ch <= '9') && !(ch >= 'a' && ch <= 'z') && ch != '-') return false;
+  }
+  if (!copy_text(storage_->registration_board, sizeof(storage_->registration_board), board) ||
+      !copy_text(storage_->registration_url, sizeof(storage_->registration_url), url)) return false;
+  copy_text(storage_->hardware_id, sizeof(storage_->hardware_id), hardware_id);
+  if (cached_serial && valid_device_serial(cached_serial)) {
+    copy_text(storage_->device_serial, sizeof(storage_->device_serial), cached_serial);
+  }
+  return true;
+}
+
+void GoDataService::request_registration() noexcept {
+  if (storage_ && storage_->registration_url[0] && active_ != Job::registration) pending_registration_ = true;
+}
+
+const char* GoDataService::device_serial() const noexcept {
+  return storage_ ? storage_->device_serial : "";
+}
+
+bool GoDataService::configure_firmware_check(const char* url, const char* version) noexcept {
+  return storage_ && storage_->registration_url[0] && url && version &&
+      std::strncmp(url, "https://", 8U) == 0 && valid_firmware_version(version) &&
+      copy_text(storage_->firmware_url, sizeof(storage_->firmware_url), url) &&
+      copy_text(storage_->firmware_version, sizeof(storage_->firmware_version), version);
+}
+
+bool GoDataService::request_firmware_check() noexcept {
+  if (!storage_ || !storage_->firmware_url[0] || !storage_->device_serial[0]) return false;
+  if (active_ == Job::firmware || pending_firmware_) return true;
+  pending_firmware_ = true;
+  set_state(firmware_status_, FetchState::loading, FetchError::none);
+  return true;
+}
+
+bool GoDataService::firmware_install_request(OtaInstallRequest& request) const noexcept {
+  if (!storage_ || !storage_->device_serial[0] || firmware_status_.state != FetchState::ready ||
+      firmware_release_.availability != FirmwareAvailability::update_available) return false;
+  const std::string_view endpoint(storage_->firmware_url);
+  const auto slash = endpoint.find('/', sizeof("https://") - 1);
+  if (slash == std::string_view::npos || slash == sizeof("https://") - 1) return false;
+  const auto url = std::snprintf(request.url, sizeof(request.url), "%.*s%s",
+      static_cast<int>(slash), endpoint.data(), firmware_release_.path);
+  const auto body = std::snprintf(request.body, sizeof(request.body),
+      "{\"board\":\"%s\",\"hardware_id\":\"%s\",\"serial\":\"%s\"}",
+      storage_->registration_board, storage_->hardware_id, storage_->device_serial);
+  const auto marker = std::snprintf(request.image_marker, sizeof(request.image_marker), "HMI_RELEASE|go|%s|%s|",
+      firmware_release_.version, storage_->registration_board);
+  request.size = firmware_release_.size;
+  request.sha256 = firmware_release_.sha256;
+  return url > 0 && static_cast<std::size_t>(url) < sizeof(request.url) &&
+      body > 0 && static_cast<std::size_t>(body) < sizeof(request.body) &&
+      marker > 0 && static_cast<std::size_t>(marker) < sizeof(request.image_marker);
+}
+
+void GoDataService::pause_for_ota(bool paused) noexcept {
+  ota_paused_ = paused;
+  if (!paused || active_ == Job::none) return;
+  auto& status = status_for(active_);
+  set_state(status, FetchState::idle, FetchError::none);
+  shutdown();
 }
 
 void GoDataService::clear_data() noexcept {
@@ -335,6 +413,8 @@ bool GoDataService::server_now(KstSeconds& value) const noexcept {
 }
 
 FetchStatus& GoDataService::status_for(Job job) noexcept {
+  if (job == Job::registration) return registration_status_;
+  if (job == Job::firmware) return firmware_status_;
   if (job == Job::reachability) return reachability_status_;
   if (job == Job::latest) {
     return latest_status_;
@@ -490,7 +570,7 @@ void GoDataService::tick(std::uint32_t now_ms) noexcept {
       finish(job, result);
     }
   }
-  start_next();
+  if (!ota_paused_) start_next();
 }
 
 void GoDataService::fail_pending(FetchError error) noexcept {
@@ -526,6 +606,17 @@ void GoDataService::start_next() noexcept {
     }
     pending_reachability_ = false;
     start_job(Job::reachability);
+    return;
+  }
+  if (pending_registration_ && (!network_.has_ip || network_.has_ip(network_.context))) {
+    pending_registration_ = false;
+    start_job(Job::registration);
+    return;
+  }
+  if (pending_firmware_ && (!network_.has_ip || network_.has_ip(network_.context))) {
+    pending_firmware_ = false;
+    if (storage_->device_serial[0]) start_job(Job::firmware);
+    else set_state(firmware_status_, FetchState::idle, FetchError::none);
     return;
   }
   const std::size_t history_slot = pending_history_slot();
@@ -598,19 +689,37 @@ FetchError GoDataService::prepare_and_start(Job job) noexcept {
   request = http::Request{};
   const bool value_api = job == Job::values || (job == Job::daily && !daily_meter_);
   const bool probe = job == Job::reachability;
+  const bool registration = job == Job::registration;
+  const bool firmware = job == Job::firmware;
   const bool series = job == Job::history && storage_->slots[active_slot_].request_series;
-  const char* path = job == Job::catalog || probe ? "/sites" :
+  const char* path = registration || firmware ? "" : job == Job::catalog || probe ? "/sites" :
       value_api ? "/data/value" : series ? "/data/series" : "/data/query";
   const int written =
       std::snprintf(request.url, sizeof(request.url), "%s%s",
+                    registration ? storage_->registration_url :
+                    firmware ? storage_->firmware_url :
                     probe ? storage_->reachability_url : storage_->base_url, path);
   if (written <= 0 || static_cast<std::size_t>(written) >= sizeof(request.url)) {
     return FetchError::internal;
   }
-  if (!probe) add_header(request, "X-API-Key", storage_->api_key);
+  if (!probe && !registration && !firmware) {
+    add_header(request, "X-API-Key", storage_->api_key);
+    if (storage_->device_serial[0]) add_header(request, "X-HMI-Serial", storage_->device_serial);
+  }
   add_header(request, "Accept", "application/json");
   std::size_t body = 0U;
-  if (job == Job::latest) {
+  if (registration || firmware) {
+    request.timeout_ms = kRegistrationTimeoutMs;
+    request.interruptible = true;
+    const int length = firmware ?
+        std::snprintf(request.body, sizeof(request.body),
+            "{\"board\":\"%s\",\"hardware_id\":\"%s\",\"serial\":\"%s\",\"version\":\"%s\"}",
+            storage_->registration_board, storage_->hardware_id, storage_->device_serial, storage_->firmware_version) :
+        std::snprintf(request.body, sizeof(request.body), "{\"board\":\"%s\",\"hardware_id\":\"%s\"}",
+            storage_->registration_board, storage_->hardware_id);
+    if (length <= 0 || static_cast<std::size_t>(length) >= sizeof(request.body)) return FetchError::internal;
+    body = static_cast<std::size_t>(length);
+  } else if (job == Job::latest) {
     body = build_latest_body(storage_->catalog, request.body, sizeof(request.body));
     if (body == 0U) {
       return FetchError::internal;
@@ -737,6 +846,18 @@ void GoDataService::finish(Job job, const http::Result& result) noexcept {
   }
   if (job == Job::catalog) {
     finish_catalog(result.body_bytes);
+  } else if (job == Job::registration) {
+    const auto parsed = parse_device_registration(
+        {reinterpret_cast<const char*>(response_.get()), result.body_bytes}, storage_->device_serial);
+    set_state(status, parsed == ParseStatus::ok ? FetchState::ready : FetchState::failed,
+        parsed == ParseStatus::ok ? FetchError::none : FetchError::malformed);
+  } else if (job == Job::firmware) {
+    const auto parsed = parse_firmware_release(
+        {reinterpret_cast<const char*>(response_.get()), result.body_bytes}, storage_->registration_board,
+        storage_->firmware_version, firmware_release_);
+    set_state(status, parsed == ParseStatus::ok ? FetchState::ready : FetchState::failed,
+        parsed == ParseStatus::ok ? FetchError::none :
+        parsed == ParseStatus::api_error ? FetchError::api_error : FetchError::malformed);
   } else if (job == Job::latest) {
     finish_latest(result.body_bytes);
   } else if (job == Job::values) {

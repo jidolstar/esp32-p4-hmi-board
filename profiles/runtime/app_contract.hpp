@@ -13,7 +13,7 @@ namespace hmi::power { class ScreenPowerController; }
 namespace hmi::mqtt { class MqttMonitor; struct MqttSettingsStore; }
 namespace hmi::storage { class StorageAccessPort; }
 namespace hmi::time { struct TimeSyncPorts; }
-namespace hmi::goapi { class GoDataService; struct ApiKeyStore; }
+namespace hmi::goapi { class GoDataService; struct ApiKeyStore; struct OtaInstallPort; }
 
 namespace hmi::profiles {
 
@@ -50,6 +50,10 @@ struct AppContext {
   hmi::goapi::GoDataService *go_data = nullptr;
   const hmi::goapi::ApiKeyStore *go_api_key_store = nullptr;
   hmi::settings::TextSettingsPort text_settings{};
+  // 공장 하드웨어 식별자다. 호스트가 앱 사용 기간 동안 보유한다.
+  const char *hardware_id = nullptr;
+  // 플랫폼이 소유하는 OTA 파일 기록과 재시작 포트다.
+  const hmi::goapi::OtaInstallPort *ota_install = nullptr;
 };
 
 }  // namespace hmi::profiles
