@@ -101,6 +101,7 @@ MonitoringPage::~MonitoringPage() {
   if (timer_) lv_timer_del(timer_);
   if (root_) lv_obj_del(root_);
   close_detail();
+  close_compare();
 }
 
 bool MonitoringPage::mount(lv_obj_t *parent, const PageContext &context) {
@@ -133,6 +134,11 @@ void MonitoringPage::on_timer(lv_timer_t *timer) {
     if (self.dirty_) self.render();
     return;
   }
+  if (self.comparison_) {
+    self.sync_compare();
+    if (self.dirty_) self.render();
+    return;
+  }
   if (wifi_connected(self.context_->wifi) != self.wifi_online_) {
     self.values_requested_ = false;
     self.dirty_ = true;
@@ -159,9 +165,23 @@ void MonitoringPage::on_action(lv_event_t *event) {
   auto *target = lv_event_get_current_target(event);
   const auto action = reinterpret_cast<std::uintptr_t>(lv_obj_get_user_data(target));
   auto *service = self.context_->data;
+  if (self.comparison_) {
+    if (action == kBack) self.close_compare();
+    else if (action == kCompareMode) {
+      self.comparison_->total = !self.comparison_->total;
+      self.dirty_ = true;
+      self.sync_compare();
+    } else if (action >= kCompareRange && action < kCompareRange + 4 &&
+               self.compare_range_ != action - kCompareRange) {
+      self.compare_range_ = action - kCompareRange;
+      self.request_compare();
+    } else if (action == kRefresh) self.request_compare(true);
+    return;
+  }
   if (self.detail_ && action >= kDetailRange && action < kDetailRange + 4) {
     if (self.detail_->range != action - kDetailRange) {
       self.detail_->range = action - kDetailRange;
+      self.compare_range_ = self.detail_->point.kind == goapi::PointKind::cumulative ? 2 : self.detail_->range;
       self.detail_->cursor = goapi::kMaxBuckets;
       self.request_detail(false);
     }
@@ -198,8 +218,18 @@ void MonitoringPage::on_action(lv_event_t *event) {
     if (self.page_) --self.page_;
   } else if (action == kNext) {
     if (self.page_ + 1 < self.page_count_) ++self.page_;
+  } else if (action == kCompareSelect) {
+    self.selecting_compare_ = !self.selecting_compare_;
+    if (!self.selecting_compare_) self.compare_count_ = 0;
+    self.dirty_ = true;
+    return;
+  } else if (action == kCompareOpen) {
+    self.open_compare();
+    return;
   } else if (action >= kPoint && action - kPoint < self.visible_points_.size()) {
-    self.open_detail(self.visible_points_[action - kPoint].data());
+    const auto *id = self.visible_points_[action - kPoint].data();
+    if (self.selecting_compare_) self.toggle_compare(id);
+    else self.open_detail(id);
     return;
   } else if (action >= kFilter && action - kFilter < std::size(kCategories)) {
     self.filter_ = action - kFilter;
@@ -240,6 +270,11 @@ void MonitoringPage::render() {
     render_detail();
     return;
   }
+  if (comparison_) {
+    render_compare();
+    return;
+  }
+  prune_compare();
   auto &theme = context_->theme;
   const auto locale = context_->locale;
   auto *data = context_->data;
@@ -386,9 +421,9 @@ void MonitoringPage::render() {
   status_color(fixed(bar, shown_status), theme, shown_status);
   goapi::KstSeconds now = 0;
   if (data) (void)data->server_now(now);
-  if (catalog && data->catalog_status().has_data) {
+  if (catalog && data->catalog_status().has_data && !(site && selecting_compare_ && page_count_ > 1)) {
     char stamp[12];
-    if (data->latest_status().has_data && data->latest_completed_at()) {
+    if (!(site && selecting_compare_) && data->latest_status().has_data && data->latest_completed_at()) {
       time_text(data->latest_completed_at(), stamp);
       meta(bar, stamp, &hmi_go_settings_status_16_regular);
     }
@@ -417,7 +452,8 @@ void MonitoringPage::render() {
     auto next = action(bar, TextId::monitor_next, kNext);
     if (next && page_ + 1 == page_count_) lv_obj_add_state(next.button, LV_STATE_DISABLED);
   }
-  create_refresh_button(bar);
+  if (site) add_compare_controls(bar);
+  if (!site || !selecting_compare_) create_refresh_button(bar);
 
   if (!matching) {
     auto *empty = create_panel(root_, theme, PanelRole::card, {LV_PCT(100), LV_SIZE_CONTENT, 20, 10});
@@ -428,8 +464,11 @@ void MonitoringPage::render() {
     return;
   }
   if (site) {
-    auto *filters = create_segmented_group(root_, theme);
+    auto *filter_row = row(root_, PanelRole::plain, LV_SIZE_CONTENT);
+    if (!filter_row) return;
+    auto *filters = create_segmented_group(filter_row, theme);
     if (!filters) return;
+    lv_obj_set_flex_grow(filters, 1);
     lv_obj_t *selected = nullptr;
     for (std::size_t i = 0; i < totals.size(); ++i) {
       if (!totals[i]) continue;
@@ -443,6 +482,14 @@ void MonitoringPage::render() {
       }
     }
     if (selected && filter_ != 0) lv_obj_scroll_to_view(selected, LV_ANIM_OFF);
+    if (selecting_compare_) {
+      auto *hint = fixed(filter_row, TextId::monitor_compare_hint, TextRole::kMuted);
+      if (hint) {
+        lv_obj_set_width(hint, lv_disp_get_hor_res(lv_obj_get_disp(root_)) >= 1200 ? 350 : 310);
+        lv_label_set_long_mode(hint, LV_LABEL_LONG_WRAP);
+        lv_obj_set_style_text_align(hint, LV_TEXT_ALIGN_RIGHT, 0);
+      }
+    }
   } else fixed(root_, TextId::monitor_sites, TextRole::kTitle);
 
   auto *grid = create_panel(root_, theme, PanelRole::plain, {LV_PCT(100), 0, 0, 10,
@@ -523,7 +570,19 @@ void MonitoringPage::render() {
       }
       const auto index = visible[slot];
       const auto &point = catalog->points[index];
-      if (point.kind != goapi::PointKind::unknown) {
+      const bool chosen = selecting_compare_ && selected_slot(point.id) < compare_count_;
+      const bool blocked = selecting_compare_ && !chosen &&
+          (compare_count_ == kCompareSlots || !compare_compatible(point));
+      if (selecting_compare_) {
+        const auto &palette = theme.palette();
+        lv_obj_set_style_bg_color(card, lv_color_hex(chosen ? palette.tonal_container :
+            blocked ? palette.background : palette.surface), 0);
+        if (chosen) {
+          lv_obj_set_style_border_width(card, 2, 0);
+          lv_obj_set_style_border_color(card, lv_color_hex(palette.primary), 0);
+        }
+      }
+      if (selecting_compare_ ? !blocked : point.kind != goapi::PointKind::unknown) {
         std::memcpy(visible_points_[slot].data(), point.id, sizeof(point.id));
         lv_obj_add_flag(card, LV_OBJ_FLAG_CLICKABLE);
         require_pointer_release_inside(card);
@@ -533,8 +592,16 @@ void MonitoringPage::render() {
       const auto reading = readings ? (*readings)[index] : goapi::Reading{};
       const auto *values = data->values();
       const auto *daily = values ? &(*values)[index] : nullptr;
-      auto *name = dynamic(card, name_or_id(point.name, point.id), TextRole::kBody);
-      if (name) configure_multiline(name, LV_PCT(100), 48, 5);
+      auto *name_row = selecting_compare_ ? row(card, PanelRole::plain, 48) : card;
+      auto *name = name_row ? dynamic(name_row, name_or_id(point.name, point.id), TextRole::kBody) : nullptr;
+      if (name) {
+        configure_multiline(name, selecting_compare_ ? 0 : LV_PCT(100), 48, 5);
+        if (selecting_compare_) lv_obj_set_flex_grow(name, 1);
+      }
+      if (chosen && name_row) {
+        auto *mark = create_label(name_row, LV_SYMBOL_OK, theme, TextRole::kBody);
+        if (mark) lv_obj_set_style_text_color(mark, lv_color_hex(theme.palette().primary), 0);
+      }
       const bool accumulated = point.kind == goapi::PointKind::cumulative;
       const bool daily_ready = daily && daily->has_usage && daily->today.valid;
       const bool valid = accumulated ? daily_ready : reading.valid;

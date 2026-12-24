@@ -15,7 +15,8 @@
       "sources": {
         "common": [
           "pages/monitoring/monitoring_page.cpp",
-          "pages/monitoring/point_detail.cpp"
+          "pages/monitoring/point_detail.cpp",
+          "pages/monitoring/point_compare.cpp"
         ],
         "windows": [],
         "hmi": []

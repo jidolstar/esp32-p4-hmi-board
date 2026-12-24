@@ -80,6 +80,7 @@ void MonitoringPage::open_detail(const char *id) {
   const auto &site = catalog->sites[detail_->point.site];
   std::snprintf(detail_->site.data(), detail_->site.size(), "%s", *site.name ? site.name : site.id);
   detail_->range = cumulative(detail_->point) ? 1 : 2;
+  compare_range_ = 2;
   detail_->reading = (*data->readings())[point];
   detail_->values = (*data->values())[point];
   detail_->updated = data->latest_completed_at();

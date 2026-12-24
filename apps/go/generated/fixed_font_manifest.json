@@ -1,5 +1,5 @@
 {
-  "content_hash": "7ebb20e15ea9999589b067bd43066fccd933cf25de54a12ad08b90d569b1c361",
+  "content_hash": "8158f268a78fbb40ba0246583badd630f39b645d431b39e20f6d903de667eb9a",
   "generator": "tools/assets/typography/generate.py",
   "header": {
     "bytes": 1840,
@@ -38,14 +38,14 @@
     },
     {
       "bpp": 4,
-      "bytes": 92980,
-      "glyph_count": 111,
+      "bytes": 98021,
+      "glyph_count": 116,
       "id": "settings_heading_20_bold",
       "output": "fonts/fixed/settings_heading_20_bold.c",
       "roles": [
         "section_title"
       ],
-      "sha256": "5369140fbb4567851e0ffe7fb73b314131a2da46bd9c772bca67c65749f8122e",
+      "sha256": "c724535390c818e4c6a6a560768caa98f3ef3aaa5498fca5f566d7f5f8f48b8d",
       "size": 20,
       "source": "tools/assets/typography/source/pyeojin-gothic/PyeojinGothic-Bold.ttf",
       "weight": "bold"
@@ -66,14 +66,14 @@
     },
     {
       "bpp": 4,
-      "bytes": 157633,
-      "glyph_count": 217,
+      "bytes": 165301,
+      "glyph_count": 226,
       "id": "control_18_bold",
       "output": "fonts/fixed/control_18_bold.c",
       "roles": [
         "control"
       ],
-      "sha256": "6f579e8e42d9c9db9e2598d338c138786c847099d7719a887b22fc659ab956dc",
+      "sha256": "2fecff3caaa9f900819e88925d3c90f70fcc7c340d7ebc2420e961da094de3a3",
       "size": 18,
       "source": "tools/assets/typography/source/pyeojin-gothic/PyeojinGothic-Bold.ttf",
       "weight": "bold"
@@ -164,14 +164,14 @@
     },
     {
       "bpp": 4,
-      "bytes": 171232,
-      "glyph_count": 279,
+      "bytes": 174017,
+      "glyph_count": 283,
       "id": "settings_status_16_regular",
       "output": "fonts/fixed/settings_status_16_regular.c",
       "roles": [
         "placeholder"
       ],
-      "sha256": "d711b8c927757ad367d72875f0cf1f27ff81ef908e1fcfb4e8205c379e653cd0",
+      "sha256": "81ac2c99c4885f1125481cc4ee434104bf9a6abcc577376a71cd362585432d7b",
       "size": 16,
       "source": "tools/assets/typography/source/pyeojin-gothic/PyeojinGothic-Regular.ttf",
       "weight": "regular"
