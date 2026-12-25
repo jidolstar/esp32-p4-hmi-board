@@ -1,4 +1,4 @@
-#include "monitoring_page.hpp"
+#include "graph_comparison.hpp"
 
 #include <algorithm>
 #include <cmath>
@@ -11,6 +11,7 @@
 #include "hmi/goapi/history_comparison.hpp"
 #include "hmi/i18n/format.hpp"
 #include "hmi/ui/layout.hpp"
+#include "hmi/ui/time_series_traces.hpp"
 #include "i18n/catalog.hpp"
 
 namespace hmi::apps::go {
@@ -40,84 +41,44 @@ void time_label(goapi::KstSeconds seconds, char *out, std::size_t size, bool dat
 }
 }  // namespace
 
-std::size_t MonitoringPage::selected_slot(const char *id) const noexcept {
-  for (std::size_t i = 0; i < compare_count_; ++i)
-    if (std::strcmp(compare_ids_[i].data(), id) == 0) return i;
-  return compare_count_;
+void GraphComparison::attach(const PageContext &context, ui::RepositoryFont &font,
+                             lv_obj_t *root) noexcept {
+  context_ = &context;
+  font_ = &font;
+  root_ = root;
+  wifi_online_ = wifi_connected(context.wifi);
 }
 
-bool MonitoringPage::compare_compatible(const goapi::Point &point) const noexcept {
-  if (!compare_count_) return true;
-  const auto &catalog = *context_->data->catalog();
-  const auto first = catalog.find_point(compare_ids_[0].data());
-  return first < catalog.point_count && point.kind == catalog.points[first].kind &&
-      std::strcmp(point.unit, catalog.points[first].unit) == 0;
+void GraphComparison::detach() noexcept {
+  close_modal();
+  context_ = nullptr;
+  font_ = nullptr;
+  root_ = nullptr;
 }
 
-void MonitoringPage::toggle_compare(const char *id) noexcept {
-  const auto slot = selected_slot(id);
-  if (slot < compare_count_) {
-    for (std::size_t i = slot; i + 1 < compare_count_; ++i) compare_ids_[i] = compare_ids_[i + 1];
-    --compare_count_;
-  } else {
-    const auto *catalog = context_->data ? context_->data->catalog() : nullptr;
-    if (!catalog || compare_count_ == kCompareSlots) return;
-    const auto point = catalog->find_point(id);
-    if (point >= catalog->point_count || !compare_compatible(catalog->points[point])) return;
-    std::snprintf(compare_ids_[compare_count_++].data(), goapi::kIdCapacity, "%s", id);
-  }
-  dirty_ = true;
+void GraphComparison::format_number(double value, char *out, std::size_t size) noexcept {
+  if (!format_grouped_decimal(value, 2, out, size)) std::snprintf(out, size, "%.4g", value);
 }
 
-void MonitoringPage::prune_compare() noexcept {
-  const auto *catalog = context_->data ? context_->data->catalog() : nullptr;
-  if (!catalog) return;
-  std::size_t kept = 0;
-  const goapi::Point *first = nullptr;
-  for (std::size_t i = 0; i < compare_count_; ++i) {
-    const auto index = catalog->find_point(compare_ids_[i].data());
-    if (index >= catalog->point_count) continue;
-    const auto &point = catalog->points[index];
-    if (!first) first = &point;
-    if (point.kind == first->kind && std::strcmp(point.unit, first->unit) == 0)
-      compare_ids_[kept++] = compare_ids_[i];
-  }
-  compare_count_ = kept;
-}
-
-void MonitoringPage::add_compare_controls(lv_obj_t *parent) {
-  auto &theme = context_->theme;
-  const auto label = go_text::resolve(context_->locale, TextId::monitor_compare_select);
-  const auto mode = create_action(parent, theme, label,
-      selecting_compare_ ? ButtonVariant::kFilled : ButtonVariant::kOutlined, on_action, this);
-  if (mode) lv_obj_set_user_data(mode.button, reinterpret_cast<void *>(kCompareSelect));
-  if (!selecting_compare_) return;
-  const auto caption = go_text::resolve(context_->locale, TextId::monitor_compare_open);
-  const auto count = i18n::FormatArgument::number("count", static_cast<std::uint32_t>(compare_count_));
-  char text[100]{};
-  i18n::format_to(caption.text, &count, 1, text, sizeof(text));
-  const auto open = create_action(parent, theme, {text, caption.font}, ButtonVariant::kFilled, on_action, this);
-  if (open) {
-    lv_obj_set_user_data(open.button, reinterpret_cast<void *>(kCompareOpen));
-    if (compare_count_ < 2) lv_obj_add_state(open.button, LV_STATE_DISABLED);
-  }
-}
-
-void MonitoringPage::open_compare() {
+void GraphComparison::open_compare() {
   prune_compare();
   if (compare_count_ < 2) return;
   comparison_.reset(new (std::nothrow) Comparison{});
-  if (comparison_) request_compare();
+  if (!comparison_) return;
+  stage_ = Stage::graph;
+  remember();
+  request_compare();
 }
 
-void MonitoringPage::close_compare() noexcept {
+void GraphComparison::close_compare() noexcept {
   if (!comparison_) return;
   context_->data->cancel_history();
   comparison_.reset();
+  stage_ = picker_->item_count >= 2 ? Stage::items : Stage::kinds;
   dirty_ = true;
 }
 
-void MonitoringPage::request_compare(bool refresh) noexcept {
+void GraphComparison::request_compare(bool refresh) noexcept {
   auto &view = *comparison_;
   auto &data = *context_->data;
   const auto *catalog = data.catalog();
@@ -141,7 +102,7 @@ void MonitoringPage::request_compare(bool refresh) noexcept {
   sync_compare();
 }
 
-void MonitoringPage::sync_compare() noexcept {
+void GraphComparison::sync_compare() noexcept {
   auto &view = *comparison_;
   auto &data = *context_->data;
   const auto previous = compare_count_;
@@ -218,7 +179,7 @@ void MonitoringPage::sync_compare() noexcept {
   dirty_ = true;
 }
 
-void MonitoringPage::render_compare() {
+void GraphComparison::render_content() {
   auto &view = *comparison_;
   const auto *available = context_->data->catalog();
   if (!available) {
@@ -248,26 +209,27 @@ void MonitoringPage::render_compare() {
     if (button) lv_obj_set_user_data(button.button, reinterpret_cast<void *>(code));
     return button;
   };
-  auto *bar = row(root_, PanelRole::header, 64, 7);
+  auto *bar = row(panel_, PanelRole::header, 64, 7);
   if (!bar) return;
-  action(bar, TextId::monitor_detail_list, 1);
+  action(bar, TextId::monitor_detail_list, kBack);
   fixed(bar, TextId::monitor_compare_title, TextRole::kTitle);
   bool same_site = true;
   for (std::size_t i = 1; i < compare_count_; ++i)
     same_site = same_site && catalog.points[catalog.find_point(compare_ids_[i].data())].site == point.site;
-  auto *site_name = same_site ? create_label(bar, theme, {*site.name ? site.name : site.id, font_.get()},
+  auto *site_name = same_site ? create_label(bar, theme, {*site.name ? site.name : site.id, font_->get()},
                                             TextRole::kMuted) : nullptr;
   if (site_name) {
     lv_obj_set_style_max_width(site_name, 220, 0);
     lv_label_set_long_mode(site_name, LV_LABEL_LONG_DOT);
   }
   if (!spacer(bar)) return;
+  action(bar, TextId::monitor_compare_close, kClose);
   if (wifi_online_) {
-    const auto refresh = action(bar, view.loading ? TextId::monitor_refreshing : TextId::monitor_refresh, 2);
+    const auto refresh = action(bar, view.loading ? TextId::monitor_refreshing : TextId::monitor_refresh, kRefresh);
     if (refresh && view.loading) lv_obj_add_state(refresh.button, LV_STATE_DISABLED);
   }
 
-  auto *controls = row(root_, PanelRole::plain, LV_SIZE_CONTENT, 0);
+  auto *controls = row(panel_, PanelRole::plain, LV_SIZE_CONTENT, 0);
   if (!controls) return;
   for (std::size_t i = 0; i < std::size(kPeriods); ++i)
     action(controls, kPeriods[i], kCompareRange + i, i == compare_range_);
@@ -282,14 +244,14 @@ void MonitoringPage::render_compare() {
                              TextRole::kMuted);
   else if (view.truncated) fixed(controls, TextId::monitor_detail_truncated, TextRole::kMuted);
 
-  auto *card = create_panel(root_, theme, PanelRole::card, {LV_PCT(100), 0, 11, 5,
+  auto *card = create_panel(panel_, theme, PanelRole::card, {LV_PCT(100), 0, 11, 5,
       LV_FLEX_FLOW_COLUMN, LV_FLEX_ALIGN_START, LV_FLEX_ALIGN_START, 1});
   if (!card) return;
   auto *caption = row(card, PanelRole::plain, LV_SIZE_CONTENT, 0);
   if (!caption) return;
   fixed(caption, cumulative ? (view.total ? TextId::monitor_compare_total : TextId::monitor_compare_usage)
                            : TextId::monitor_detail_average);
-  (void)create_label(caption, theme, {point.unit, font_.get()}, TextRole::kMuted);
+  (void)create_label(caption, theme, {point.unit, font_->get()}, TextRole::kMuted);
   if (view.size && spacer(caption)) {
     char start[20], end[20], range[60];
     time_label(view.from, start, sizeof(start), true, true);
@@ -306,7 +268,7 @@ void MonitoringPage::render_compare() {
     lv_obj_add_event_cb(view.plot, on_compare_plot, LV_EVENT_DRAW_MAIN_END, this);
     lv_obj_add_event_cb(view.plot, on_compare_plot, LV_EVENT_PRESSED, this);
     lv_obj_add_event_cb(view.plot, on_compare_plot, LV_EVENT_PRESSING, this);
-    view.tooltip = create_label(view.plot, theme, {"", font_.get()}, TextRole::kMuted);
+    view.tooltip = create_label(view.plot, theme, {"", font_->get()}, TextRole::kMuted);
     if (view.tooltip) {
       lv_obj_add_flag(view.tooltip, LV_OBJ_FLAG_IGNORE_LAYOUT | LV_OBJ_FLAG_HIDDEN);
       lv_obj_set_style_bg_color(view.tooltip, lv_color_hex(theme.palette().elevated), 0);
@@ -342,7 +304,7 @@ void MonitoringPage::render_compare() {
         lv_obj_set_style_bg_opa(segment, LV_OPA_COVER, 0);
       }
     }
-    auto *name = create_label(heading, theme, {*item.name ? item.name : item.id, font_.get()}, TextRole::kBody);
+    auto *name = create_label(heading, theme, {*item.name ? item.name : item.id, font_->get()}, TextRole::kBody);
     if (name) {
       lv_obj_set_style_text_color(name, trace_color(theme, i), 0);
       lv_obj_set_width(name, 0);
@@ -358,14 +320,11 @@ void MonitoringPage::render_compare() {
   }
 }
 
-void MonitoringPage::on_compare_plot(lv_event_t *event) {
-  auto &self = *static_cast<MonitoringPage *>(lv_event_get_user_data(event));
+void GraphComparison::on_compare_plot(lv_event_t *event) {
+  auto &self = *static_cast<GraphComparison *>(lv_event_get_user_data(event));
   auto &view = *self.comparison_;
   const auto area = plot_area(view.plot, view.axis);
   if (area.x2 <= area.x1 || !view.size) return;
-  const auto &catalog = *self.context_->data->catalog();
-  const bool bars = !view.total && catalog.points[catalog.find_point(self.compare_ids_[0].data())]
-      .kind == goapi::PointKind::cumulative;
   if (lv_event_get_code(event) == LV_EVENT_DRAW_MAIN_END) {
     const auto &theme = self.context_->theme;
     const auto &palette = theme.palette();
@@ -385,14 +344,13 @@ void MonitoringPage::on_compare_plot(lv_event_t *event) {
     std::array<PlotTrace, kCompareSlots> traces{};
     for (std::size_t i = 0; i < self.compare_count_; ++i)
       traces[i] = {{view.values[i].data(), view.size}, trace_color(theme, i), static_cast<lv_coord_t>(i ? 8 / i : 0)};
-    draw_plot_traces(draw, area, view.axis, {traces.data(), self.compare_count_}, bars, view.cursor, ink);
+    draw_plot_traces(draw, area, view.axis, {traces.data(), self.compare_count_}, view.cursor, ink);
   } else if (auto *input = lv_indev_get_act()) {
     lv_point_t position{};
     lv_indev_get_point(input, &position);
     if (position.x < area.x1 || position.x > area.x2 || position.y < area.y1 || position.y > area.y2) return;
     const auto fraction = static_cast<double>(position.x - area.x1) / (area.x2 - area.x1);
-    const auto slot = bars ? std::min(view.size - 1, static_cast<std::size_t>(fraction * view.size))
-                           : static_cast<std::size_t>(std::lround(fraction * (view.size - 1)));
+    const auto slot = static_cast<std::size_t>(std::lround(fraction * (view.size - 1)));
     if (view.cursor == slot) return;
     view.cursor = slot;
     self.update_compare_tooltip();
@@ -400,7 +358,7 @@ void MonitoringPage::on_compare_plot(lv_event_t *event) {
   }
 }
 
-void MonitoringPage::update_compare_tooltip() noexcept {
+void GraphComparison::update_compare_tooltip() noexcept {
   auto &view = *comparison_;
   if (!view.tooltip || view.cursor >= view.size) return;
   const auto &catalog = *context_->data->catalog();

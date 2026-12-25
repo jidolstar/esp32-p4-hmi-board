@@ -9,14 +9,15 @@
       "order": 100,
       "section": "monitor",
       "entry": {
-        "header": "pages/monitoring/monitoring_page.hpp",
-        "type": "hmi::apps::go::MonitoringPage"
+        "header": "pages/monitoring/graph_compare/graph_comparison.hpp",
+        "type": "hmi::apps::go::MonitoringWithComparison"
       },
       "sources": {
         "common": [
           "pages/monitoring/monitoring_page.cpp",
           "pages/monitoring/point_detail.cpp",
-          "pages/monitoring/point_compare.cpp"
+          "pages/monitoring/graph_compare/graph_comparison.cpp",
+          "pages/monitoring/graph_compare/comparison_picker.cpp"
         ],
         "windows": [],
         "hmi": []

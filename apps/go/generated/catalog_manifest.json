@@ -1,5 +1,5 @@
 {
-  "content_hash": "f8ca42349790e805fb7d95f87fa08b549f5a897761da2cc58163dc2dd037c4ef",
+  "content_hash": "86339766ace4e4a8447bf1548b79b39f92cb8f38619302b4672d878dd6d458e8",
   "cpp_namespace": "hmi::apps::go::generated",
   "entries": [
     {
@@ -570,18 +570,38 @@
       "role": "placeholder"
     },
     {
-      "key": "monitor.compare.hint",
+      "key": "monitor.compare.close",
       "placeholders": [],
-      "role": "placeholder"
+      "role": "control"
     },
     {
-      "key": "monitor.compare.open",
+      "key": "monitor.compare.count",
       "placeholders": [
         {
           "name": "count",
           "type": "u32"
         }
       ],
+      "role": "placeholder"
+    },
+    {
+      "key": "monitor.compare.hint",
+      "placeholders": [],
+      "role": "placeholder"
+    },
+    {
+      "key": "monitor.compare.items",
+      "placeholders": [],
+      "role": "section_title"
+    },
+    {
+      "key": "monitor.compare.kind",
+      "placeholders": [],
+      "role": "section_title"
+    },
+    {
+      "key": "monitor.compare.open",
+      "placeholders": [],
       "role": "control"
     },
     {
@@ -590,8 +610,23 @@
       "role": "placeholder"
     },
     {
+      "key": "monitor.compare.recent",
+      "placeholders": [],
+      "role": "control"
+    },
+    {
       "key": "monitor.compare.select",
       "placeholders": [],
+      "role": "control"
+    },
+    {
+      "key": "monitor.compare.selected",
+      "placeholders": [
+        {
+          "name": "count",
+          "type": "u32"
+        }
+      ],
       "role": "control"
     },
     {
@@ -603,6 +638,11 @@
       "key": "monitor.compare.total",
       "placeholders": [],
       "role": "control"
+    },
+    {
+      "key": "monitor.compare.unavailable",
+      "placeholders": [],
+      "role": "body"
     },
     {
       "key": "monitor.compare.usage",
@@ -2252,10 +2292,10 @@
   "schema_version": 1,
   "sources": {
     "i18n/catalog.json": "48a91dc5fb6aef4c32e3cfc587e747804c3984d8be73ebb50daf865e7b08bc7a",
-    "i18n/en.yaml": "b0a00bd52de517f124f1fdb01af6a22c689673770cb0e6e2e63345db043ae33b",
-    "i18n/ko.yaml": "8e48b25af5f0fbd910a8d172185da951ab59397acb7e43b87e2bda3243ce69a1",
-    "i18n/typography.yaml": "7512556ec89a19d421660ed6644c59a97cd1df7b67fd2e8a5bdc3b1526814f1a"
+    "i18n/en.yaml": "f362aacf8192d2e073b158b963e8e9aa8b2930b7c2b6b9e9fb98d1992edc1997",
+    "i18n/ko.yaml": "6e102556f618744f4c01eef56d350269c2e86184676ba444a441ab72100206bf",
+    "i18n/typography.yaml": "ea8e4fa5c8ce1fc1bcf293551ced338742188543c1e2b696b890dc13b8524a7e"
   },
   "symbol_prefix": "hmi_go",
-  "text_count": 405
+  "text_count": 412
 }

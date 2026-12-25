@@ -104,6 +104,13 @@ roles:
   monitor.sites_back: control
   monitor.compare.select: control
   monitor.compare.open: control
+  monitor.compare.kind: section_title
+  monitor.compare.items: section_title
+  monitor.compare.close: control
+  monitor.compare.recent: control
+  monitor.compare.selected: control
+  monitor.compare.count: placeholder
+  monitor.compare.unavailable: body
   monitor.compare.title: section_title
   monitor.compare.hint: placeholder
   monitor.compare.usage: control

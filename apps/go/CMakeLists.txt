@@ -11,6 +11,21 @@ add_test(NAME hmi_go_interaction_1024 COMMAND hmi_go_app_test --compact)
 set_tests_properties(hmi_go_interaction hmi_go_interaction_1024 PROPERTIES
   ENVIRONMENT "SDL_VIDEODRIVER=dummy")
 
+get_target_property(go_sources hmi_selected_app SOURCES)
+if(go_sources MATCHES "/graph_compare/graph_comparison[.]cpp")
+  add_executable(hmi_go_comparison_test tests/graph_comparison_test.cpp)
+  target_link_libraries(hmi_go_comparison_test PRIVATE hmi_selected_app hmi_windows_lvgl)
+  if(MSVC)
+    target_compile_options(hmi_go_comparison_test PRIVATE /UNDEBUG)
+  else()
+    target_compile_options(hmi_go_comparison_test PRIVATE -UNDEBUG)
+  endif()
+  add_test(NAME hmi_go_comparison COMMAND hmi_go_comparison_test)
+  add_test(NAME hmi_go_comparison_1024 COMMAND hmi_go_comparison_test --compact)
+  set_tests_properties(hmi_go_comparison hmi_go_comparison_1024 PROPERTIES
+    ENVIRONMENT "SDL_VIDEODRIVER=dummy")
+endif()
+
 function(add_go_contract_test target source)
   add_executable(${target} "${PROJECT_SOURCE_DIR}/${source}")
   target_link_libraries(${target} PRIVATE hmi_selected_app)

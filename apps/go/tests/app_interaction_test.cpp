@@ -2,7 +2,6 @@
 #include <cassert>
 #include <cstdio>
 #include <cstring>
-#include <fstream>
 #include <string>
 #include <vector>
 #include <windows.h>
@@ -22,6 +21,7 @@
 #include "hmi/ui/time_series_plot.hpp"
 #include "modules/qr/tests/qr_fixtures.hpp"
 #include "monitoring_fixture.hpp"
+#include "interaction_support.hpp"
 #include "level_settings_adapter.hpp"
 #include "power/memory_screen_power_settings.hpp"
 #include "power/registry_screen_power_settings.hpp"
@@ -32,6 +32,8 @@
 #include "time/virtual_time_sync_ports.hpp"
 
 namespace {
+
+using namespace hmi::apps::go::tests;
 
 using hmi::apps::go::generated::TextId;
 using hmi::apps::go::generated::text;
@@ -144,7 +146,6 @@ struct FixtureTransport {
   hmi::http::Result result;
   const std::string *sites = nullptr;
   const std::string *latest = nullptr;
-  const std::array<std::string, 3> *compare_history = nullptr;
   const std::string *firmware = nullptr;
   unsigned firmware_checks = 0;
   const char *required_key = nullptr;
@@ -224,15 +225,8 @@ struct FixtureTransport {
       if (url.find("/sites") != std::string_view::npos) reply = fake.sites ? std::string_view(*fake.sites) : go_fixture::kSites;
       else if (fake.history_request) {
         ++fake.history_calls;
-        if (fake.compare_history) {
-          for (std::size_t i = 0; i < fake.compare_history->size(); ++i) {
-            const auto id = "\"cmp" + std::to_string(i) + "\"";
-            if (std::strstr(request.body, id.c_str())) reply = (*fake.compare_history)[i];
-          }
-        } else {
-          history = detail_history(std::strstr(request.body, "\"c2\"") != nullptr);
-          reply = history;
-        }
+        history = detail_history(std::strstr(request.body, "\"c2\"") != nullptr);
+        reply = history;
       } else if (url.find("/data/query") != std::string_view::npos)
         reply = fake.latest ? std::string_view(*fake.latest) : go_fixture::kLatest;
       else if (url.find("/data/value") != std::string_view::npos)
@@ -265,67 +259,6 @@ struct FixtureTransport {
   }
 };
 
-lv_obj_t *find_label(lv_obj_t *node, std::string_view caption, const lv_font_t *font = nullptr) {
-  if (lv_obj_has_flag(node, LV_OBJ_FLAG_HIDDEN)) return nullptr;
-  if (lv_obj_check_type(node, &lv_label_class) && (caption.empty() || caption == lv_label_get_text(node)) &&
-      (!font || lv_obj_get_style_text_font(node, LV_PART_MAIN) == font)) return node;
-  for (std::uint32_t index = 0; index < lv_obj_get_child_cnt(node); ++index) {
-    if (auto *label = find_label(lv_obj_get_child(node, index), caption, font)) return label;
-  }
-  return nullptr;
-}
-
-lv_obj_t *require_label(TextId id, Locale locale) {
-  lv_obj_update_layout(lv_scr_act());
-  lv_obj_update_layout(lv_layer_top());
-  auto *label = find_label(lv_scr_act(), text(locale, id));
-  if (!label) label = find_label(lv_layer_top(), text(locale, id));
-  if (!label) std::fprintf(stderr, "Missing label: %s\n", text(locale, id).data());
-  assert(label);
-  lv_area_t area{};
-  lv_obj_get_coords(label, &area);
-  assert(area.x1 >= 0 && area.y1 >= 0);
-  assert(area.x2 < lv_disp_get_hor_res(nullptr) && area.y2 < lv_disp_get_ver_res(nullptr));
-  return label;
-}
-
-lv_obj_t *button_for(TextId id, Locale locale) {
-  auto *button = lv_obj_get_parent(require_label(id, locale));
-  assert(lv_obj_check_type(button, &lv_btn_class));
-  assert(lv_obj_get_width(button) >= hmi::ui::kTouchTarget);
-  assert(lv_obj_get_height(button) >= hmi::ui::kTouchTarget);
-  return button;
-}
-
-void pointer_at(SdlLvglPort &port, Uint32 type, int x, int y) {
-  SDL_Event event{};
-  event.type = type;
-  if (type == SDL_MOUSEMOTION) {
-    event.motion.x = x;
-    event.motion.y = y;
-  } else {
-    event.button.button = SDL_BUTTON_LEFT;
-    event.button.x = x;
-    event.button.y = y;
-  }
-  assert(SDL_PushEvent(&event) == 1 && port.process_events());
-  SDL_Delay(LV_INDEV_DEF_READ_PERIOD + 5);
-  port.tick();
-}
-
-void click_at(SdlLvglPort &port, lv_obj_t *object) {
-  lv_area_t bounds{};
-  lv_obj_get_coords(object, &bounds);
-  const auto x = (bounds.x1 + bounds.x2) / 2;
-  const auto y = (bounds.y1 + bounds.y2) / 2;
-  pointer_at(port, SDL_MOUSEBUTTONDOWN, x, y);
-  pointer_at(port, SDL_MOUSEBUTTONUP, x, y);
-  SDL_Delay(8);
-  port.tick();
-}
-
-void click(SdlLvglPort &port, TextId id, Locale locale) { click_at(port, button_for(id, locale)); }
-
 lv_obj_t *verify_settings_header(TextId id, Locale locale, bool detail) {
   auto *title = find_label(lv_scr_act(), text(locale, id), &hmi_go_card_title_24_bold);
   if (!title) std::fprintf(stderr, "Missing settings header: %s\n", text(locale, id).data());
@@ -334,149 +267,6 @@ lv_obj_t *verify_settings_header(TextId id, Locale locale, bool detail) {
   assert((back != nullptr) == detail);
   if (back) assert(lv_obj_get_style_text_font(back, 0) == &hmi_go_control_18_bold);
   return title;
-}
-
-void pump_data(SdlLvglPort &port, hmi::goapi::GoDataService &service) {
-  for (unsigned i = 0; i < 9; ++i) {
-    SDL_Delay(30);
-    port.tick();
-    service.tick(lv_tick_get());
-  }
-  lv_obj_update_layout(lv_scr_act());
-}
-
-void capture(SdlLvglPort &port, const char *scene) {
-  const auto *prefix = SDL_getenv("HMI_TEST_SCREENSHOT_PREFIX");
-  if (!prefix) return;
-  char path[512]{};
-  const int length = std::snprintf(path, sizeof(path), "%s-%s-%d.bmp", prefix, scene,
-                                   static_cast<int>(lv_disp_get_hor_res(nullptr)));
-  assert(length > 0 && static_cast<std::size_t>(length) < sizeof(path));
-  lv_refr_now(nullptr);
-  assert(port.save_screenshot(path));
-}
-
-void test_comparison(SdlLvglPort &port, const char *board_id) {
-  using namespace hmi;
-  constexpr auto ko = Locale::ko_kr;
-  const auto *directory = SDL_getenv("HMI_TEST_COMPARE_DATA");
-  const auto fixture_file = [&](const char *name) {
-    std::ifstream input(std::string(directory) + "/" + name, std::ios::binary);
-    assert(input);
-    return std::string(std::istreambuf_iterator<char>(input), {});
-  };
-  std::string sites = R"({"success":true,"data":{"site_list":[{"id":"compare-site","name":"비교 농장","point_list":[)";
-  std::string latest = R"({"success":true,"data":{"fields":["data_id","received_at","value","value_status"],"point_list":[)";
-  constexpr const char *names[] = {"유량 A", "유량 B", "유량 C", "유량 D", "순간 유량"};
-  std::array<std::string, 3> histories;
-  for (std::size_t i = 0; i < std::size(names); ++i) {
-    const auto id = "cmp" + std::to_string(i);
-    if (i) { sites += ','; latest += ','; }
-    sites += "{\"id\":\"" + id + "\",\"name\":\"" + names[i] + "\",\"unit\":\"L\",\"kind\":\"" +
-        (i == 4 ? "instant" : "cumulative") + "\"}";
-    latest += "{\"point_id\":\"" + id +
-        "\",\"data_list\":[[\"1\",\"2026-12-17 09:40:00\",\"1000000\",\"available\"]]}";
-    if (i >= histories.size()) continue;
-    const auto offset = std::to_string(i * 100);
-    histories[i] =
-        R"({"success":true,"data":{"fields":["data_id","received_at","value","value_status"],"point_list":[{"point_id":")" +
-        id + R"(","data_list":[["1","2026-12-17 09:40:00","1001)" + offset +
-        R"(","available"],["2","2026-12-17 09:35:00","1000)" + offset +
-        R"(","available"],["3","2026-12-17 09:30:00","999000","available"]]}]},"meta":{"mode":"history","next_cursor":null}})";
-  }
-  sites += R"(]}]},"meta":{"generated_at":"2026-12-17 09:42:18"}})";
-  latest += "]}}";
-  if (directory) {
-    sites = fixture_file("sites.json");
-    latest = fixture_file("latest.json");
-    const char *files[] = {"history0.json", "history1.json", "history2.json"};
-    for (std::size_t i = 0; i < histories.size(); ++i) histories[i] = fixture_file(files[i]);
-  }
-  FixtureTransport fixture{};
-  fixture.sites = &sites;
-  fixture.latest = &latest;
-  fixture.compare_history = &histories;
-  goapi::GoDataService data(fixture.port(), {nullptr, [](void *) noexcept { return true; }});
-  assert(data.begin() && data.configure({"https://go-fixture.invalid/v1", "test-fixture"}));
-  platform::connectivity::VirtualWifiSta radio;
-  platform::connectivity::MemoryWifiStationSettingsStore store;
-  connectivity::WifiStationCredential network{};
-  constexpr char ssid[] = "Guest-Network";
-  std::memcpy(network.ssid, ssid, sizeof(ssid));
-  network.ssid_length = sizeof(ssid) - 1;
-  assert(store.save(network));
-  connectivity::WifiStaRegistration wifi(radio, store);
-  profiles::AppContext context{};
-  context.board_id = board_id;
-  context.wifi_registration = &wifi;
-  context.go_data = &data;
-  apps::go::GoApp app;
-  assert(app.begin(context));
-  for (int i = 0; i < 8 && !data.connection_verified(); ++i) pump_data(port, data);
-  assert(data.connection_verified());
-  pump_data(port, data);
-  click(port, TextId::home_start, ko);
-  lv_obj_t *site = nullptr;
-  for (int i = 0; i < 8 && !site; ++i) {
-    pump_data(port, data);
-    site = find_label(lv_scr_act(), "비교 농장");
-  }
-  assert(site);
-  click_at(port, lv_obj_get_parent(site));
-  pump_data(port, data);
-  click(port, TextId::monitor_compare_select, ko);
-  pump_data(port, data);
-  const auto select = [&](std::size_t i) {
-    auto *name = find_label(lv_scr_act(), names[i]);
-    assert(name);
-    click_at(port, lv_obj_get_parent(lv_obj_get_parent(name)));
-    pump_data(port, data);
-  };
-  const auto open = [](const char *caption) {
-    auto *label = find_label(lv_scr_act(), caption);
-    assert(label);
-    auto *button = lv_obj_get_parent(label);
-    assert(lv_obj_get_x2(button) < lv_disp_get_hor_res(nullptr));
-    return button;
-  };
-  select(0);
-  assert(lv_obj_has_state(open("비교 보기 1/3"), LV_STATE_DISABLED));
-  select(4);
-  assert(lv_obj_has_state(open("비교 보기 1/3"), LV_STATE_DISABLED));
-  select(1);
-  select(2);
-  select(3);
-  capture(port, "compare-selection");
-  click_at(port, open("비교 보기 3/3"));
-  pump_data(port, data);
-  click(port, TextId::monitor_detail_six_hours, ko);
-  for (int i = 0; i < 10 && !data.history_status(2).has_data; ++i) pump_data(port, data);
-  pump_data(port, data);
-  double combined_usage = 0;
-  for (std::size_t i = 0; i < histories.size(); ++i) {
-    assert(data.history_status(i).has_data && data.history(i)->stats(true).count > 0);
-    combined_usage += data.history(i)->stats(true).usage;
-    assert(data.history_info(i).range_seconds == 21600);
-  }
-  assert(combined_usage > 0);
-  capture(port, "compare-interval-usage");
-  const auto calls = fixture.history_calls;
-  click(port, TextId::monitor_compare_total, ko);
-  pump_data(port, data);
-  assert(fixture.history_calls == calls);
-  capture(port, "compare-counter-total");
-  click(port, TextId::monitor_detail_list, ko);
-  pump_data(port, data);
-  click_at(port, open("비교 보기 3/3"));
-  pump_data(port, data);
-  assert(data.history_info(0).range_seconds == 21600);
-  click(port, TextId::monitor_detail_list, ko);
-  pump_data(port, data);
-  click(port, TextId::monitor_compare_select, ko);
-  pump_data(port, data);
-  click(port, TextId::monitor_compare_select, ko);
-  pump_data(port, data);
-  assert(lv_obj_has_state(open("비교 보기 0/3"), LV_STATE_DISABLED));
 }
 
 void test_firmware_update_notice(SdlLvglPort &port, const char *board_id) {
@@ -1360,8 +1150,6 @@ int main(int argc, char **argv) {
   const bool visible = SDL_getenv("HMI_TEST_SHOW_WINDOW") != nullptr;
   SdlLvglPort port;
   assert(port.begin("GO interaction", visible, compact ? 1024 : 1280, compact ? 600 : 800));
-  test_comparison(port, compact ? "jc1060p470c" : "jc8012p4a1");
-  if (SDL_getenv("HMI_TEST_COMPARE_DATA")) return 0;
   test_windows_wifi_credentials_reopen();
   const auto *axis_font = &hmi_go_settings_status_16_regular;
   lv_font_glyph_dsc_t comma{};
