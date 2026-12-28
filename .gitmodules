@@ -1,3 +1,6 @@
 [submodule "_doc/JC8012P4A1_BSP_ESP32P4"]
 	path = _doc/JC8012P4A1_BSP_ESP32P4
 	url = https://github.com/profi-max/JC8012P4A1_BSP_ESP32P4.git
+[submodule "_doc/JC1060P470C_I_W_Y"]
+	path = _doc/JC1060P470C_I_W_Y
+	url = https://github.com/jidolstar/JC1060P470C_I_W_Y.git
