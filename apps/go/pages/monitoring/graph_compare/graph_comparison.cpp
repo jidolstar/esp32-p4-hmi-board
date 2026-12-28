@@ -124,7 +124,10 @@ void GraphComparison::sync_compare() noexcept {
     const auto &info = data.history_info(i);
     const bool matches = info.point == catalog->find_point(compare_ids_[i].data()) &&
         info.range_seconds == kSeconds[compare_range_] && info.min_width == 0;
-    if (matches && data.history_pending(i)) ++loading;
+    const bool pending = matches && data.history_pending(i);
+    changed = changed || view.pending[i] != pending;
+    view.pending[i] = pending;
+    if (pending) ++loading;
     else if (!matches || status.state == FetchState::failed) ++failed;
     if (matches && status.has_data) {
       histories[i] = data.history(i);
@@ -223,11 +226,12 @@ void GraphComparison::render_content() {
     lv_label_set_long_mode(site_name, LV_LABEL_LONG_DOT);
   }
   if (!spacer(bar)) return;
-  action(bar, TextId::monitor_compare_close, kClose);
   if (wifi_online_) {
     const auto refresh = action(bar, view.loading ? TextId::monitor_refreshing : TextId::monitor_refresh, kRefresh);
     if (refresh && view.loading) lv_obj_add_state(refresh.button, LV_STATE_DISABLED);
   }
+
+  action(bar, TextId::monitor_compare_close, kClose);
 
   auto *controls = row(panel_, PanelRole::plain, LV_SIZE_CONTENT, 0);
   if (!controls) return;
@@ -274,6 +278,7 @@ void GraphComparison::render_content() {
       lv_obj_set_style_bg_color(view.tooltip, lv_color_hex(theme.palette().elevated), 0);
       lv_obj_set_style_bg_opa(view.tooltip, LV_OPA_COVER, 0);
       lv_obj_set_style_pad_all(view.tooltip, 8, 0);
+      lv_obj_set_style_text_line_space(view.tooltip, 5, 0);
       lv_obj_set_style_radius(view.tooltip, 8, 0);
       update_compare_tooltip();
     }
@@ -310,6 +315,10 @@ void GraphComparison::render_content() {
       lv_obj_set_width(name, 0);
       lv_obj_set_flex_grow(name, 1);
       lv_label_set_long_mode(name, LV_LABEL_LONG_DOT);
+    }
+    if (view.pending[i]) {
+      fixed(entry, TextId::monitor_reading_loading, TextRole::kMuted);
+      continue;
     }
     char number[45] = "--", text[110];
     if (view.stats[i].count) format_number(cumulative ? view.stats[i].usage : view.stats[i].average,

@@ -1,8 +1,8 @@
 {
   "assets": [
     {
-      "bytes": 5016,
-      "crc32": "0x59D01D7A",
+      "bytes": 5132,
+      "crc32": "0xCDC7CDDC",
       "id": "common",
       "path": "assets/fonts/user_18_common.bin",
       "ranges": [
@@ -15,6 +15,14 @@
           "last": "0x00B0"
         },
         {
+          "first": "0x00B7",
+          "last": "0x00B7"
+        },
+        {
+          "first": "0x2103",
+          "last": "0x2103"
+        },
+        {
           "first": "0x25A1",
           "last": "0x25A1"
         },
@@ -23,7 +31,7 @@
           "last": "0x3163"
         }
       ],
-      "sha256": "860a2ef746d25f866ac1d1768d6ee257ed903a6bca7e7ae16cd77e4362340dd3"
+      "sha256": "b75e7fa9ffc3f37d5b109f9e95ac860b7897a19a67e508ee01e119a097d63d29"
     },
     {
       "bytes": 3912,
@@ -2303,12 +2311,12 @@
   ],
   "bpp": 2,
   "cache_capacity": 176,
-  "content_hash": "de80609c0063c4f987028b99b76ae803894f76b123eb6cf2299d20cd76f4c376",
+  "content_hash": "b137c4bbfe1f87f5ef0dcb9a80722e3071bf8f254e5cc5acdc7d8e1d5678aa8a",
   "generator": "tools/assets/typography/generate_user.py",
   "header": {
-    "bytes": 17524,
+    "bytes": 17580,
     "path": "user_font_manifest.hpp",
-    "sha256": "d4078ac48ff679784f2a95f756caf32d8353a6c73f23b4335aee47beb458842a"
+    "sha256": "9dc59c1a5caf5c9153fa9a892824e9fbeb064524845d76b8d221dddbfd3564ce"
   },
   "replacement_codepoint": "0x25A1",
   "schema_version": 1,

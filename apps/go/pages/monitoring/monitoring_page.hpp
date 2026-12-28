@@ -2,6 +2,7 @@
 
 #include <optional>
 #include <array>
+#include <bitset>
 #include <memory>
 
 #include "hmi/goapi/go_data_service.hpp"
@@ -43,6 +44,7 @@ class MonitoringPage final : public Page {
     goapi::Reading reading{};
     goapi::DailyValues values{};
     std::array<ui::PlotSample, goapi::kMaxBuckets> samples{};
+    std::bitset<goapi::kMaxDailyDays + 1U> partial_days{};
     goapi::HistoryStats stats{};
     goapi::KstSeconds origin = 0;
     goapi::KstSeconds updated = 0;

@@ -14,10 +14,10 @@ class GraphComparison final : public MonitoringPage::SiteTools {
   void theme_changed() noexcept override { dirty_ = true; }
 
  private:
-  enum class Stage { notice, kinds, items, graph };
+  enum class Stage { notice, kinds, items, recent, graph };
   static constexpr std::uintptr_t kBack = 1, kRefresh = 2, kClose = 3, kLaunch = 5, kCompareOpen = 6,
                                   kCompareMode = 7, kPrevious = 8, kNext = 9, kRecent = 10;
-  static constexpr std::uintptr_t kCompareRange = 520, kItem = 1024, kGroup = 2048;
+  static constexpr std::uintptr_t kReplay = 100, kCompareRange = 520, kItem = 1024, kGroup = 2048;
   static constexpr std::size_t kCompareSlots = goapi::kHistorySlots;
   static void on_action(lv_event_t *event);
   static void format_number(double value, char *out, std::size_t size) noexcept;
@@ -27,6 +27,7 @@ class GraphComparison final : public MonitoringPage::SiteTools {
   struct Comparison {
     std::array<std::array<double, goapi::kMaxBuckets>, kCompareSlots> values{};
     std::array<goapi::HistoryStats, kCompareSlots> stats{};
+    std::array<bool, kCompareSlots> pending{};
     std::array<std::uint32_t, kCompareSlots> revisions{};
     goapi::KstSeconds origin = 0;
     goapi::KstSeconds from = 0, to = 0;
@@ -40,7 +41,18 @@ class GraphComparison final : public MonitoringPage::SiteTools {
     ui::PlotYAxis axis{};
   };
   struct Group { std::uint16_t point = 0, count = 0; };
+  static constexpr std::size_t kRecentLimit = 10;
+  // 카탈로그 갱신 때 저장된 ID를 다시 검증하므로 모달에는 인덱스만 유지한다.
+  struct Recent {
+    std::array<std::uint16_t, kCompareSlots> points{};
+    std::size_t group = 0, count = 0;
+  };
   struct Picker {
+    std::array<Recent, kRecentLimit> recent{};
+    std::size_t recent_count = 0, recent_page = 0;
+    Stage previous = Stage::kinds;
+    std::uint32_t values_revision = 0;
+    bool values_requested = false;
     std::array<Group, goapi::kMaxPoints> groups{};
     std::array<std::uint16_t, goapi::kMaxPoints> items{};
     std::size_t group_count = 0, item_count = 0, valid_groups = 0;
@@ -57,7 +69,8 @@ class GraphComparison final : public MonitoringPage::SiteTools {
   void close_modal() noexcept;
   void refresh_picker() noexcept;
   void choose_group(std::size_t group, bool restore = true) noexcept;
-  bool restore_recent(bool any_kind, bool apply = true) noexcept;
+  void load_recent() noexcept;
+  void apply_recent(const Recent &entry) noexcept;
   void remember() noexcept;
   void toggle_compare(std::size_t point) noexcept;
   void prune_compare() noexcept;

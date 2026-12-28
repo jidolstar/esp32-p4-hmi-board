@@ -90,6 +90,8 @@
       "hmi_go_windows_smoke_jc1060p470c",
       "hmi_go_interaction",
       "hmi_go_interaction_1024",
+      "hmi_go_comparison",
+      "hmi_go_comparison_1024",
       "hmi_go_json",
       "hmi_go_api_parser",
       "hmi_go_api_history",

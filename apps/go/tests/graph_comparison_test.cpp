@@ -1,3 +1,4 @@
+#include <algorithm>
 #include <array>
 #include <cstring>
 #include <fstream>
@@ -24,7 +25,13 @@ struct CompareTransport {
       const std::string_view url(request.url);
       std::string_view reply;
       if (url.ends_with("/sites")) reply = transport.sites;
-      else if (url.ends_with("/data/value")) reply = R"({"success":true,"data":{"type":"extrema","items":[]}})";
+      else if (url.ends_with("/data/value")) {
+        const std::string_view body(request.body);
+        if (body.find("extrema") != body.npos) reply = R"({"success":true,"data":{"type":"extrema","items":[]}})";
+        else if (body.find("\"cmp0\"") != body.npos)
+          reply = R"({"success":true,"data":{"type":"usage","items":[{"point_id":"cmp0","today":{"value":"12.5"}}]}})";
+        else reply = R"({"success":true,"data":{"type":"usage","items":[]}})";
+      }
       else if (url.ends_with("/data/query")) {
         const std::string_view body(request.body);
         if (body.find("\"history\"") == std::string_view::npos) reply = transport.latest;
@@ -136,6 +143,7 @@ void test_comparison(SdlLvglPort &port, const char *board_id) {
     auto *types = modal(TextId::monitor_compare_kind);
     auto *single = find_label(types, "유량 (L) · 평균");
     assert(single && !lv_obj_has_flag(lv_obj_get_parent(single), LV_OBJ_FLAG_CLICKABLE));
+    check_repository_font(single);
     capture(port, "compare-kinds");
     choose(types, "유량 (L) · 누적값");
     require_label(TextId::monitor_compare_items, ko);
@@ -147,7 +155,12 @@ void test_comparison(SdlLvglPort &port, const char *board_id) {
     return lv_obj_get_parent(label);
   };
   launch();
+  assert(find_label(picker(), text(ko, TextId::monitor_compare_today_usage)));
   select(0);
+  if (!directory) {
+    assert(find_label(picker(), "12.5 L"));
+    assert(!find_label(picker(), "689 L"));
+  }
   assert(lv_obj_has_state(compare_button(), LV_STATE_DISABLED));
   assert(!find_label(picker(), names[4]));
   if (!directory) {
@@ -164,6 +177,20 @@ void test_comparison(SdlLvglPort &port, const char *board_id) {
   assert(find_label(picker(), "선택 3 / 3"));
   capture(port, "compare-selection");
   click_at(port, compare_button());
+  if (!directory) {
+    // 첫 응답만 완료시키고 다음 두 요청은 대기 상태로 유지한다.
+    for (int i = 0; i < 15 && !data.history_status(0).has_data; ++i) data.tick(lv_tick_get());
+    SDL_Delay(250);
+    port.tick();
+    auto *graph = modal(TextId::monitor_compare_title);
+    for (std::size_t i = 0; i < histories.size(); ++i) {
+      auto *name = find_label(graph, names[i]);
+      assert(name);
+      auto *entry = lv_obj_get_parent(lv_obj_get_parent(name));
+      assert(bool(find_label(entry, text(ko, TextId::monitor_reading_loading))) == (i != 0));
+    }
+    capture(port, "compare-pending");
+  }
   pump_data(port, data);
   click(port, TextId::monitor_detail_six_hours, ko);
   for (int i = 0; i < 10 && !data.history_status(2).has_data; ++i) pump_data(port, data);
@@ -175,7 +202,24 @@ void test_comparison(SdlLvglPort &port, const char *board_id) {
     assert(data.history_info(i).range_seconds == 21600);
   }
   assert(combined_usage > 0);
+  auto *graph = modal(TextId::monitor_compare_title);
+  auto *refresh = find_label(graph, text(ko, TextId::monitor_refresh));
+  auto *close = find_label(graph, text(ko, TextId::monitor_compare_close));
+  assert(refresh && close && lv_obj_get_x(lv_obj_get_parent(refresh)) < lv_obj_get_x(lv_obj_get_parent(close)));
   capture(port, "compare-interval-usage");
+  auto *plot = lv_obj_get_child(lv_obj_get_child(graph, -1), 1);
+  assert(plot && lv_obj_has_flag(plot, LV_OBJ_FLAG_CLICKABLE));
+  lv_area_t bounds{};
+  lv_obj_get_coords(plot, &bounds);
+  const auto x = bounds.x2 - 24, y = (bounds.y1 + bounds.y2) / 2;
+  pointer_at(port, SDL_MOUSEBUTTONDOWN, x, y);
+  pointer_at(port, SDL_MOUSEBUTTONUP, x, y);
+  auto *tooltip = lv_obj_get_child(plot, -1);
+  assert(tooltip && !lv_obj_has_flag(tooltip, LV_OBJ_FLAG_HIDDEN));
+  const std::string_view lines(lv_label_get_text(tooltip));
+  assert(std::count(lines.begin(), lines.end(), '\n') == 3);
+  check_repository_font(tooltip);
+  capture(port, "compare-tooltip");
   const auto calls = fixture.history_calls;
   click(port, TextId::monitor_compare_total, ko);
   pump_data(port, data);
@@ -191,10 +235,45 @@ void test_comparison(SdlLvglPort &port, const char *board_id) {
   pump_data(port, data);
   click(port, TextId::nav_home, ko);
   pump_data(port, data);
+  const auto &settings = context.text_settings;
+  const auto history = [&]() {
+    char saved[2800]{};
+    assert(settings.load(settings.context, "go_compare_v1", saved, sizeof(saved)));
+    return std::string(saved);
+  };
+  if (!directory) {
+    auto saved = history();
+    const auto prefix = saved.substr(0, saved.find("cmp0"));
+    for (int i = 5; i <= 13; ++i) saved += prefix + "cmp0\tcmp" + std::to_string(i) + "\n";
+    assert(settings.save(settings.context, "go_compare_v1", saved.c_str()));
+  }
   enter_site();
   launch();
   assert(find_label(picker(), "선택 3 / 3"));
+  if (!directory) {
+    select(2);
+    click_at(port, compare_button());
+    pump_data(port, data);
+    const auto saved = history();
+    assert(std::count(saved.begin(), saved.end(), '\n') == 10 && saved.find("cmp13") == saved.npos);
+    assert(saved.substr(0, saved.find('\n')).ends_with("cmp0\tcmp1"));
+    click(port, TextId::monitor_detail_list, ko);
+    pump_data(port, data);
+  }
   choose(picker(), text(ko, TextId::monitor_compare_recent));
+  auto *recent = modal(TextId::monitor_compare_recent);
+  capture(port, "compare-recent");
+  if (!directory) {
+    choose(recent, text(ko, TextId::monitor_next));
+    assert(find_label(modal(TextId::monitor_compare_recent), "추가 유량 12"));
+    choose(modal(TextId::monitor_compare_recent), text(ko, TextId::monitor_previous));
+  }
+  choose(modal(TextId::monitor_compare_recent), names[2]);
+  if (!directory) {
+    const auto saved = history();
+    assert(std::count(saved.begin(), saved.end(), '\n') == 10);
+    assert(saved.substr(0, saved.find('\n')).ends_with("cmp0\tcmp1\tcmp2"));
+  }
   require_label(TextId::monitor_compare_title, ko);
   click(port, TextId::monitor_compare_close, ko);
   pump_data(port, data);

@@ -68,7 +68,7 @@
         "roles": [
           "status"
         ],
-        "extra_characters": "0123456789:,. /-+%°ACFLmptheusndsy",
+        "extra_characters": "0123456789:,. /-+%°℃'ACFLmptheusndsy",
         "compressed": false
       },
       {
@@ -124,7 +124,7 @@
         "roles": [
           "placeholder"
         ],
-        "extra_characters": " !\"#$%&'()*+,-./0123456789:;<=>?@ABCDEFGHIJKLMNOPQRSTUVWXYZ[\\]^_`abcdefghijklmnopqrstuvwxyz{|}~",
+        "extra_characters": " !\"#$%&'()*+,-./0123456789:;<=>?@ABCDEFGHIJKLMNOPQRSTUVWXYZ[\\]^_`abcdefghijklmnopqrstuvwxyz{|}~°℃",
         "compressed": false
       },
       {
@@ -150,6 +150,8 @@
         "ranges": [
           "0x20-0x7E",
           "0xB0",
+          "0xB7",
+          "0x2103",
           "0x25A1",
           "0x3131-0x3163"
         ]

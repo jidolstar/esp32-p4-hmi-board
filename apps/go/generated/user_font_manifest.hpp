@@ -10,7 +10,7 @@
 namespace hmi::apps::go::generated {
 
 inline constexpr std::array<hmi::ui::FontAsset, 176U> kUserFontAssets = {{
-    {"assets/fonts/user_18_common.bin", 5016U, 0x59D01D7AU},
+    {"assets/fonts/user_18_common.bin", 5132U, 0xCDC7CDDCU},
     {"assets/fonts/user_18_hangul_ac00.bin", 3912U, 0x24D151B9U},
     {"assets/fonts/user_18_hangul_ac40.bin", 3964U, 0x1531A1E4U},
     {"assets/fonts/user_18_hangul_ac80.bin", 3828U, 0x8C79D1CAU},
@@ -188,9 +188,11 @@ inline constexpr std::array<hmi::ui::FontAsset, 176U> kUserFontAssets = {{
     {"assets/fonts/user_18_hangul_d780.bin", 2276U, 0x640E9827U}
 }};
 
-inline constexpr std::array<hmi::ui::FontRange, 179U> kUserFontRanges = {{
+inline constexpr std::array<hmi::ui::FontRange, 181U> kUserFontRanges = {{
     {0x0020U, 0x007EU, 0U},
     {0x00B0U, 0x00B0U, 0U},
+    {0x00B7U, 0x00B7U, 0U},
+    {0x2103U, 0x2103U, 0U},
     {0x25A1U, 0x25A1U, 0U},
     {0x3131U, 0x3163U, 0U},
     {0xAC00U, 0xAC3FU, 1U},

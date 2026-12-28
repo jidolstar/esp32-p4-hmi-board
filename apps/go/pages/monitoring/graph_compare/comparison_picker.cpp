@@ -19,7 +19,7 @@ using namespace ui;
 using goapi::PointKind;
 constexpr char kRecentKey[] = "go_compare_v1";
 constexpr std::size_t kRecentBytes = 2800;
-constexpr std::size_t kRecentLimit = 12;
+constexpr std::size_t kRecentPageSize = 5;
 constexpr lv_coord_t kItemHeight = 54, kKindHeight = 62;
 
 std::size_t items_per_page(bool kinds, bool wide) noexcept {
@@ -69,6 +69,8 @@ void GraphComparison::prune_compare() noexcept {
 
 void GraphComparison::refresh_picker() noexcept {
   auto &p = *picker_;
+  p.recent_count = 0;
+  p.values_requested = false;
   p.group_count = p.item_count = p.valid_groups = 0;
   p.group = goapi::kMaxPoints;
   p.catalog_revision = context_->data->catalog_status().revision;
@@ -93,6 +95,7 @@ void GraphComparison::refresh_picker() noexcept {
       p.items[p.item_count++] = point_index;
     }
   }
+  load_recent();
 }
 
 void GraphComparison::choose_group(std::size_t group, bool restore) noexcept {
@@ -104,22 +107,28 @@ void GraphComparison::choose_group(std::size_t group, bool restore) noexcept {
   p.page = 0;
   compare_count_ = 0;
   refresh_picker();
-  if (restore) restore_recent(false);
+  if (restore) {
+    for (std::size_t i = 0; i < p.recent_count; ++i) {
+      if (p.recent[i].group != group) continue;
+      apply_recent(p.recent[i]);
+      break;
+    }
+  }
   stage_ = Stage::items;
   dirty_ = true;
 }
 
-bool GraphComparison::restore_recent(bool any_kind, bool apply) noexcept {
-  if (!context_->device) return false;
+void GraphComparison::load_recent() noexcept {
+  if (!context_->device) return;
   const auto &port = context_->device->text_settings;
   std::unique_ptr<char[]> buffer(new (std::nothrow) char[kRecentBytes]{});
-  if (!buffer || !port.valid() || !port.load(port.context, kRecentKey, buffer.get(), kRecentBytes)) return false;
+  if (!buffer || !port.valid() || !port.load(port.context, kRecentKey, buffer.get(), kRecentBytes)) return;
   const auto *catalog = context_->data->catalog();
-  if (!catalog) return false;
+  if (!catalog) return;
   auto &p = *picker_;
   const auto site = catalog->find_site(site_id_.data());
   std::string_view records(buffer.get());
-  while (!records.empty()) {
+  while (!records.empty() && p.recent_count < kRecentLimit) {
     auto record = take(records, '\n');
     const auto id = take(record, '\t');
     const auto kind = take(record, '\t');
@@ -128,31 +137,39 @@ bool GraphComparison::restore_recent(bool any_kind, bool apply) noexcept {
     std::size_t group = 0;
     for (; group < p.group_count; ++group) {
       const auto &sample = catalog->points[p.groups[group].point];
-      if (p.groups[group].count >= 2 && kind.front() == '0' + int(sample.kind) && unit == sample.unit &&
-          (any_kind || item_matches(sample))) break;
+      if (p.groups[group].count >= 2 && kind.front() == '0' + int(sample.kind) && unit == sample.unit) break;
     }
     if (group == p.group_count) continue;
     const auto &sample = catalog->points[p.groups[group].point];
-    std::array<PointId, kCompareSlots> ids{};
+    Recent entry{};
+    entry.group = group;
     std::size_t count = 0;
-    while (!record.empty() && count < ids.size()) {
+    while (!record.empty() && count < kCompareSlots) {
       const auto saved = take(record, '\t');
       const auto index = catalog->find_point(saved);
       if (index >= catalog->point_count) continue;
       const auto &point = catalog->points[index];
       if (point.site != site || point.kind != sample.kind || unit != point.unit || !visible(point)) continue;
-      if (std::any_of(ids.begin(), ids.begin() + count, [&](const PointId &old) { return saved == old.data(); })) continue;
-      std::memcpy(ids[count++].data(), point.id, sizeof(point.id));
+      const auto end = entry.points.begin() + count;
+      if (std::find(entry.points.begin(), end, index) != end) continue;
+      entry.points[count++] = static_cast<std::uint16_t>(index);
     }
     if (count < 2) continue;
-    if (apply) {
-      choose_group(group, false);
-      compare_ids_ = ids;
-      compare_count_ = count;
-    }
-    return true;
+    entry.count = count;
+    const auto end = p.recent.begin() + p.recent_count;
+    if (std::any_of(p.recent.begin(), end, [&](const Recent &old) {
+          return old.count == count && std::is_permutation(entry.points.begin(), entry.points.begin() + count,
+                                                          old.points.begin());
+        })) continue;
+    p.recent[p.recent_count++] = entry;
   }
-  return false;
+}
+
+void GraphComparison::apply_recent(const Recent &entry) noexcept {
+  const auto &catalog = *context_->data->catalog();
+  compare_count_ = entry.count;
+  for (std::size_t i = 0; i < entry.count; ++i)
+    std::memcpy(compare_ids_[i].data(), catalog.points[entry.points[i]].id, goapi::kIdCapacity);
 }
 
 void GraphComparison::remember() noexcept {
@@ -176,14 +193,30 @@ void GraphComparison::remember() noexcept {
     const auto line = take(remaining, '\n');
     auto fields = line;
     const auto site = take(fields, '\t'), type = take(fields, '\t'), unit = take(fields, '\t');
-    if (site == site_id_.data() && type.size() == 1 && type.front() == kind && unit == picker_->unit.data()) continue;
+    if (site == site_id_.data() && type.size() == 1 && type.front() == kind && unit == picker_->unit.data()) {
+      // 선택 순서가 달라도 같은 조합이면 최신 순서로 한 번만 저장한다.
+      std::size_t matched = 0;
+      while (!fields.empty()) {
+        const auto saved = take(fields, '\t');
+        const auto end = compare_ids_.begin() + compare_count_;
+        if (std::none_of(compare_ids_.begin(), end, [&](const PointId &id) { return saved == id.data(); })) {
+          matched = 0;
+          break;
+        }
+        ++matched;
+      }
+      if (matched == compare_count_ && fields.empty()) continue;
+    }
     if (used + line.size() + 1 >= kRecentBytes) break;
     std::memcpy(out.get() + used, line.data(), line.size());
     used += line.size();
     out[used++] = '\n';
     ++kept;
   }
-  if (std::strcmp(out.get(), old.get()) != 0) port.save(port.context, kRecentKey, out.get());
+  if (std::strcmp(out.get(), old.get()) != 0 && port.save(port.context, kRecentKey, out.get())) {
+    picker_->recent_count = 0;
+    load_recent();
+  }
 }
 
 void GraphComparison::toggle_compare(std::size_t index) noexcept {
@@ -259,7 +292,22 @@ void GraphComparison::tick() noexcept {
     }
     dirty_ = true;
   }
+  if (stage_ == Stage::recent && !picker_->recent_count) stage_ = Stage::kinds;
   if (comparison_) sync_compare();
+  if (stage_ == Stage::items && picker_->kind == PointKind::cumulative) {
+    auto &p = *picker_;
+    const auto &status = data.values_status();
+    if (p.values_revision != status.revision) {
+      p.values_revision = status.revision;
+      dirty_ = true;
+    }
+    // 기존 모니터링 요청을 덮어쓰지 않고 현재 페이지의 집계만 한 번 요청한다.
+    const auto size = items_per_page(false, lv_disp_get_hor_res(lv_obj_get_disp(panel_)) >= 1200);
+    const auto first = p.page * size;
+    if (!p.values_requested && first < p.item_count && wifi_connected(context_->wifi) &&
+        status.state != goapi::FetchState::loading && status.state != goapi::FetchState::waiting_network)
+      p.values_requested = context_->data->request_values(p.items.data() + first, std::min(size, p.item_count - first));
+  }
   if (stage_ == Stage::items && picker_->latest_revision != data.latest_status().revision) {
     picker_->latest_revision = data.latest_status().revision;
     dirty_ = true;
@@ -291,12 +339,20 @@ void GraphComparison::on_action(lv_event_t *event) {
     }
     return;
   }
-  auto &page = self.stage_ == Stage::kinds ? p.kind_page : p.page;
+  auto &page = self.stage_ == Stage::recent ? p.recent_page : self.stage_ == Stage::kinds ? p.kind_page : p.page;
+  if (action == kPrevious || action == kNext) p.values_requested = false;
   if (action == kPrevious && page) --page;
   else if (action == kNext && page + 1 < p.pages) ++page;
-  else if (action == kBack) self.stage_ = Stage::kinds;
-  else if (action == kRecent) {
-    if (self.restore_recent(self.stage_ == Stage::kinds)) self.open_compare();
+  else if (action == kBack) self.stage_ = self.stage_ == Stage::recent ? p.previous : Stage::kinds;
+  else if (action == kRecent && p.recent_count) {
+    p.previous = self.stage_;
+    p.recent_page = 0;
+    self.stage_ = Stage::recent;
+  } else if (self.stage_ == Stage::recent && action >= kReplay && action - kReplay < p.recent_count) {
+    const auto entry = p.recent[action - kReplay];
+    self.choose_group(entry.group, false);
+    self.apply_recent(entry);
+    self.open_compare();
   } else if (action == kCompareOpen) self.open_compare();
   else if (action >= kGroup && action - kGroup < p.group_count) self.choose_group(action - kGroup);
   else if (action >= kItem && action - kItem < goapi::kMaxPoints) self.toggle_compare(action - kItem);
@@ -310,6 +366,8 @@ void GraphComparison::render() {
   const auto maximum = lv_disp_get_ver_res(display) - (wide ? 52 : 36);
   auto height = maximum;
   if (stage_ == Stage::notice) height = 176;
+  else if (stage_ == Stage::recent)
+    height = 188 + 69 * std::min(kRecentPageSize, picker_->recent_count);
   else if (stage_ == Stage::kinds || stage_ == Stage::items) {
     const bool kinds = stage_ == Stage::kinds;
     const auto count = kinds ? picker_->group_count : picker_->item_count;
@@ -349,13 +407,14 @@ void GraphComparison::render_picker() {
         LV_FLEX_FLOW_ROW, LV_FLEX_ALIGN_START, LV_FLEX_ALIGN_START, 1});
   };
   const bool kinds = stage_ == Stage::kinds;
+  const bool recent = stage_ == Stage::recent;
   auto *header = row(panel_, 50);
   if (!header) return;
-  if (stage_ == Stage::items && p.group_count > 1) action(header, TextId::common_back, kBack);
+  if (recent || (stage_ == Stage::items && p.group_count > 1)) action(header, TextId::common_back, kBack);
   fixed(header, stage_ == Stage::notice ? TextId::monitor_compare_select :
-      kinds ? TextId::monitor_compare_kind : TextId::monitor_compare_items, TextRole::kTitle);
+      recent ? TextId::monitor_compare_recent : kinds ? TextId::monitor_compare_kind : TextId::monitor_compare_items, TextRole::kTitle);
   spacer(header);
-  if (stage_ != Stage::notice && restore_recent(kinds, false))
+  if (!recent && stage_ != Stage::notice && p.recent_count)
     action(header, TextId::monitor_compare_recent, kRecent);
   action(header, TextId::monitor_compare_close, kClose);
 
@@ -367,30 +426,68 @@ void GraphComparison::render_picker() {
     return;
   }
   const auto &site = catalog->sites[site_index];
+  const auto count = recent ? p.recent_count : kinds ? p.group_count : p.item_count;
   auto *metadata = row(panel_, 24);
   if (metadata) {
     char detail[150]{};
     char category[48]{};
-    if (!kinds) monitor::category_label(locale, p.unit.data(), p.kind, category, sizeof(category));
+    if (!kinds && !recent) monitor::category_label(locale, p.unit.data(), p.kind, category, sizeof(category));
     char size[36]{};
-    const auto count = i18n::FormatArgument::number("count", static_cast<std::uint32_t>(kinds ? p.group_count : p.item_count));
-    i18n::format_to(generated::text(locale, TextId::monitor_compare_count), &count, 1, size, sizeof(size));
+    const auto arg = i18n::FormatArgument::number("count", static_cast<std::uint32_t>(count));
+    i18n::format_to(generated::text(locale, TextId::monitor_compare_count), &arg, 1, size, sizeof(size));
     std::snprintf(detail, sizeof(detail), "%s%s%s%s%s%s / %s", *site.name ? site.name : site.id,
-        kinds ? "" : " / ", category, !kinds && p.unit[0] ? " (" : "", kinds ? "" : p.unit.data(),
-        !kinds && p.unit[0] ? ")" : "", size);
-    (void)create_label(metadata, theme, {detail, font_->get()}, TextRole::kMuted);
+        kinds || recent ? "" : " / ", category, !kinds && !recent && p.unit[0] ? " (" : "", kinds || recent ? "" : p.unit.data(),
+        !kinds && !recent && p.unit[0] ? ")" : "", size);
+    auto *info = create_label(metadata, theme, {detail, font_->get()}, TextRole::kMuted);
+    if (stage_ == Stage::items && p.kind == PointKind::cumulative) {
+      if (info) {
+        lv_obj_set_style_max_width(info, LV_PCT(75), 0);
+        lv_label_set_long_mode(info, LV_LABEL_LONG_DOT);
+      }
+      spacer(metadata);
+      fixed(metadata, TextId::monitor_compare_today_usage, TextRole::kMuted);
+    }
   }
 
   const bool wide = lv_disp_get_hor_res(lv_obj_get_disp(panel_)) >= 1200;
   constexpr std::size_t columns = 3;
-  const auto page_size = items_per_page(kinds, wide);
-  const auto count = kinds ? p.group_count : p.item_count;
-  auto &page = kinds ? p.kind_page : p.page;
+  const auto page_size = recent ? kRecentPageSize : items_per_page(kinds, wide);
+  auto &page = recent ? p.recent_page : kinds ? p.kind_page : p.page;
   p.pages = std::max<std::size_t>(1, (count + page_size - 1) / page_size);
   page = std::min(page, p.pages - 1);
   const auto first = page * page_size, end = std::min(count, first + page_size);
   const auto *readings = context_->data->readings();
+  const auto *values = context_->data->values();
   for (auto index = first; index < end;) {
+    if (recent) {
+      const auto &entry = p.recent[index];
+      auto *tile = create_panel(panel_, theme, PanelRole::card, {LV_PCT(100), kKindHeight, 12, 12,
+          LV_FLEX_FLOW_ROW, LV_FLEX_ALIGN_START, LV_FLEX_ALIGN_CENTER});
+      if (!tile) return;
+      const auto &sample = catalog->points[entry.points[0]];
+      char category[48]{}, title[80]{};
+      monitor::category_label(locale, sample.unit, sample.kind, category, sizeof(category));
+      std::snprintf(title, sizeof(title), "%u. %s  %s", unsigned(index + 1), category, sample.unit);
+      auto *label = create_label(tile, theme, {title, font_->get()}, TextRole::kMuted);
+      if (label) {
+        lv_obj_set_width(label, LV_PCT(23));
+        lv_label_set_long_mode(label, LV_LABEL_LONG_DOT);
+      }
+      for (std::size_t i = 0; i < entry.count; ++i) {
+        const auto &point = catalog->points[entry.points[i]];
+        auto *name = create_label(tile, theme, {*point.name ? point.name : point.id, font_->get()}, TextRole::kBody);
+        if (!name) continue;
+        lv_obj_set_width(name, 0);
+        lv_obj_set_flex_grow(name, 1);
+        lv_label_set_long_mode(name, LV_LABEL_LONG_DOT);
+      }
+      lv_obj_add_flag(tile, LV_OBJ_FLAG_CLICKABLE);
+      require_pointer_release_inside(tile);
+      lv_obj_set_user_data(tile, reinterpret_cast<void *>(kReplay + index));
+      lv_obj_add_event_cb(tile, on_action, LV_EVENT_CLICKED, this);
+      ++index;
+      continue;
+    }
     auto *line = row(panel_, kinds ? kKindHeight : kItemHeight);
     if (!line) break;
     for (std::size_t column = 0; column < columns; ++column, ++index) {
@@ -431,8 +528,11 @@ void GraphComparison::render_picker() {
       if (kinds) {
         const auto arg = i18n::FormatArgument::number("count", p.groups[index].count);
         i18n::format_to(generated::text(locale, TextId::monitor_compare_count), &arg, 1, amount, sizeof(amount));
-      } else if (readings && (*readings)[point_index].valid) {
-        format_number((*readings)[point_index].value, amount, sizeof(amount));
+      } else if (point.kind == PointKind::cumulative
+                     ? values && (*values)[point_index].has_usage && (*values)[point_index].today.valid
+                     : readings && (*readings)[point_index].valid) {
+        format_number(point.kind == PointKind::cumulative ? (*values)[point_index].today.value
+                                                         : (*readings)[point_index].value, amount, sizeof(amount));
         const auto used = std::strlen(amount);
         std::snprintf(amount + used, sizeof(amount) - used, "%s%s", *point.unit ? " " : "", point.unit);
       }
@@ -459,7 +559,7 @@ void GraphComparison::render_picker() {
   if (space) lv_obj_set_flex_grow(space, 1);
   auto *footer = row(panel_, 51);
   if (!footer) return;
-  if (!kinds) {
+  if (!kinds && !recent) {
     char selected[64]{};
     const auto arg = i18n::FormatArgument::number("count", static_cast<std::uint32_t>(compare_count_));
     const auto caption = go_text::resolve(locale, TextId::monitor_compare_selected);
@@ -476,7 +576,7 @@ void GraphComparison::render_picker() {
     auto *next = action(footer, TextId::monitor_next, kNext);
     if (next && page + 1 == p.pages) lv_obj_add_state(next, LV_STATE_DISABLED);
   }
-  if (!kinds) {
+  if (!kinds && !recent) {
     auto *compare = action(footer, TextId::monitor_compare_open, kCompareOpen, ButtonVariant::kFilled);
     if (compare && compare_count_ < 2) lv_obj_add_state(compare, LV_STATE_DISABLED);
   }

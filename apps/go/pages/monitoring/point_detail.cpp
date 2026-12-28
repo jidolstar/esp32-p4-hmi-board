@@ -174,7 +174,8 @@ void MonitoringPage::sync_detail() noexcept {
   detail.updated = data.latest_completed_at();
   detail.displayed_range = detail.range;
   detail.cursor = goapi::kMaxBuckets;
-  detail.truncated = !daily && data.history_info().truncated;
+  detail.truncated = daily ? data.daily()->truncated : data.history_info().truncated;
+  detail.partial_days.reset();
   detail.stats = {};
   if (daily) {
     KstSeconds now = detail.updated;
@@ -191,6 +192,7 @@ void MonitoringPage::sync_detail() noexcept {
       if (!day.valid || day.date < detail.origin || day.date >= today) continue;
       const auto slot = static_cast<std::size_t>((day.date - detail.origin) / kDay);
       detail.samples[slot] = {day.value, day.value, day.value, true};
+      detail.partial_days.set(slot, day.quality == goapi::ValueQuality::partial);
       auto &stats = detail.stats;
       stats.min = stats.count ? std::min(stats.min, day.value) : day.value;
       stats.max = stats.count ? std::max(stats.max, day.value) : day.value;
@@ -202,6 +204,7 @@ void MonitoringPage::sync_detail() noexcept {
     if (detail.values.has_usage && detail.values.today.valid) {
       const auto value = detail.values.today.value;
       detail.samples[days] = {value, value, value, true};
+      detail.partial_days.set(days, detail.values.today.quality == goapi::ValueQuality::partial);
       stats.usage += value;
     }
   } else {
@@ -400,6 +403,8 @@ void MonitoringPage::render_detail() {
   } else {
     fixed(detail.plot, loading ? TextId::monitor_detail_fetching :
         detail.failed ? TextId::monitor_status_error : TextId::monitor_detail_empty, TextRole::kMuted);
+    if (cached && detail.truncated)
+      fixed(detail.plot, TextId::monitor_detail_truncated, TextRole::kMuted);
   }
 
   auto *stats = row(root_, PanelRole::card, 49, 9);
@@ -473,10 +478,15 @@ void MonitoringPage::update_detail_tooltip() noexcept {
   stamp(begin, from, sizeof(from), true, !daily);
   stamp(begin + detail.width, to, sizeof(to), false, true);
   char text[200];
-  if (daily)
-    std::snprintf(text, sizeof(text), "%s %s\n%s %s", number, detail.point.unit, from,
-        detail.cursor + 1 == detail.size ? generated::text(locale, TextId::monitor_detail_today).data() : "");
-  else if (usage)
+  if (daily) {
+    const bool partial = detail.partial_days.test(detail.cursor);
+    const bool today = detail.cursor + 1 == detail.size;
+    std::snprintf(text, sizeof(text), "%s %s\n%s%s%s%s%s", number, detail.point.unit, from,
+        today ? " " : "",
+        today ? generated::text(locale, TextId::monitor_detail_today).data() : "",
+        partial ? "\n" : "",
+        partial ? generated::text(locale, TextId::monitor_detail_partial_day).data() : "");
+  } else if (usage)
     std::snprintf(text, sizeof(text), "%s %s\n%s–%s", number, detail.point.unit, from, to);
   else
     std::snprintf(text, sizeof(text), "%s %s\n%s %s · %s %s\n%s–%s", number, detail.point.unit,

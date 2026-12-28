@@ -3,6 +3,7 @@
 #include <cassert>
 #include <cstdio>
 #include <string_view>
+#include <vector>
 
 #include "generated/text_catalog.hpp"
 #include "hmi/goapi/go_data_service.hpp"
@@ -14,6 +15,28 @@ using generated::TextId;
 using generated::text;
 using i18n::Locale;
 using hmi::platform::windows::SdlLvglPort;
+
+inline void check_repository_font(lv_obj_t *label) {
+  const auto *font = lv_obj_get_style_text_font(label, LV_PART_MAIN);
+  for (const auto cp : {'\n', '\r'}) {
+    lv_font_glyph_dsc_t glyph{};
+    assert(lv_font_get_glyph_dsc(font, &glyph, cp, 'A'));
+    assert(!glyph.adv_w && !glyph.box_w && !glyph.box_h && !glyph.is_placeholder);
+    assert(!lv_font_get_glyph_bitmap(font, cp));
+  }
+  // 압축 글꼴은 다음 조회 때 같은 버퍼를 재사용하므로 픽셀을 먼저 복사한다.
+  const auto bitmap = [font](std::uint32_t cp) {
+    lv_font_glyph_dsc_t glyph{};
+    assert(lv_font_get_glyph_dsc(font, &glyph, cp, 0));
+    const auto *pixels = lv_font_get_glyph_bitmap(font, cp);
+    assert(pixels && glyph.box_w && glyph.box_h && glyph.bpp == 2);
+    const auto bytes = (glyph.box_w * glyph.box_h * glyph.bpp + 7) / 8;
+    return std::vector<std::uint8_t>(pixels, pixels + bytes);
+  };
+  const auto missing = bitmap(U'□');
+  assert(bitmap(0x10FFFF) == missing);
+  for (const auto cp : {U'·', U'°', U'℃', U'L', U'량'}) assert(bitmap(cp) != missing);
+}
 
 inline lv_obj_t *find_label(lv_obj_t *node, std::string_view caption, const lv_font_t *font = nullptr) {
   if (lv_obj_has_flag(node, LV_OBJ_FLAG_HIDDEN)) return nullptr;

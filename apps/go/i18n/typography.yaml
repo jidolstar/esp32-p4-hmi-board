@@ -105,6 +105,7 @@ roles:
   monitor.compare.select: control
   monitor.compare.open: control
   monitor.compare.kind: section_title
+  monitor.compare.today_usage: status
   monitor.compare.items: section_title
   monitor.compare.close: control
   monitor.compare.recent: control
@@ -135,6 +136,7 @@ roles:
   monitor.detail.daily_meta: placeholder
   monitor.detail.usage: placeholder
   monitor.detail.today: placeholder
+  monitor.detail.partial_day: placeholder
   monitor.detail.bounds: placeholder
   monitor.detail.received: placeholder
   monitor.detail.previous: placeholder

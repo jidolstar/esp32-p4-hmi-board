@@ -222,6 +222,7 @@ struct FixtureTransport {
       }
       std::string_view reply;
       std::string history;
+      std::string daily;
       if (url.find("/sites") != std::string_view::npos) reply = fake.sites ? std::string_view(*fake.sites) : go_fixture::kSites;
       else if (fake.history_request) {
         ++fake.history_calls;
@@ -229,14 +230,25 @@ struct FixtureTransport {
         reply = history;
       } else if (url.find("/data/query") != std::string_view::npos)
         reply = fake.latest ? std::string_view(*fake.latest) : go_fixture::kLatest;
-      else if (url.find("/data/value") != std::string_view::npos)
-        reply = std::strstr(request.body, "\"daily_water\"") ?
-            R"({"success":true,"data":{"type":"daily_water","items":[{"days":[
-            {"date":"2026-12-14","values":[{"point_id":"dp_10","value":"21460"}]},
+      else if (url.find("/data/value") != std::string_view::npos) {
+        if (std::strstr(request.body, "\"daily_water\"")) {
+          daily = R"({"success":true,"data":{"type":"daily_water","items":[{"days":[)";
+          for (int day = 1; day <= 31; ++day) {
+            char entry[100];
+            std::snprintf(entry, sizeof(entry),
+                R"({"date":"2026-10-%02d","values":[{"point_id":"dp_10","value":"5"}]},)", day);
+            daily += entry;
+          }
+          daily += R"(
+            {"date":"2026-12-14","values":[{"point_id":"dp_10","value":"21460","quality":"partial"}]},
             {"date":"2026-12-15","values":[{"point_id":"dp_10","value":"23080"}]},
-            {"date":"2026-12-16","values":[{"point_id":"dp_10","value":"14290"}]}]}]}})" :
-            fake.sites ? R"({"success":true,"data":{"type":"extrema","items":[]}})" :
-            std::strstr(request.body, "usage") ? go_fixture::kUsage : go_fixture::kExtrema;
+            {"date":"2026-12-16","values":[{"point_id":"dp_10","value":"14290"}]}]}]}})";
+          reply = daily;
+        } else {
+          reply = fake.sites ? R"({"success":true,"data":{"type":"extrema","items":[]}})" :
+              std::strstr(request.body, "usage") ? go_fixture::kUsage : go_fixture::kExtrema;
+        }
+      }
       if (reply.empty() || reply.size() > capacity) return false;
       std::memcpy(out, reply.data(), reply.size());
       fake.result = {};
@@ -961,6 +973,7 @@ void test_original_settings(SdlLvglPort &port, const char *board_id) {
   require_label(TextId::display_data_sites_title, ko);
   auto *site_name = find_label(lv_scr_act(), "가상농장");
   assert(site_name);
+  check_repository_font(site_name);
   auto *site_row = lv_obj_get_parent(lv_obj_get_parent(site_name));
   auto *site_switch = lv_obj_get_child(site_row, -1);
   assert(site_switch && lv_obj_check_type(site_switch, &lv_switch_class));
@@ -1303,7 +1316,32 @@ int main(int argc, char **argv) {
   assert(service.daily_info().days == 7 && service.daily_status().state == hmi::goapi::FetchState::ready);
   require_label(TextId::monitor_detail_usage, ko);
   assert(find_label(lv_scr_act(), "59,530 L"));
-  capture(port, "detail-daily-ko");
+  const auto check_daily_quality = [&](const char *scene) {
+    assert(service.daily()->truncated);
+    auto *daily_plot = lv_obj_get_parent(require_label(TextId::monitor_detail_truncated, ko));
+    auto *daily_tooltip = lv_obj_get_child(daily_plot, -1);
+    lv_area_t area{};
+    lv_obj_get_coords(daily_plot, &area);
+    const auto y = (area.y1 + area.y2) / 2;
+    const auto warning = text(ko, TextId::monitor_detail_partial_day);
+    bool saw_warning = false;
+    for (int x = area.x1 + 10; x < area.x2 - 5; x += 10) {
+      pointer_at(port, SDL_MOUSEBUTTONDOWN, x, y);
+      pointer_at(port, SDL_MOUSEBUTTONUP, x, y);
+      if (!lv_obj_has_flag(daily_tooltip, LV_OBJ_FLAG_HIDDEN) &&
+          std::string_view(lv_label_get_text(daily_tooltip)).find(warning) != std::string_view::npos) {
+        saw_warning = true;
+        break;
+      }
+    }
+    assert(saw_warning);
+    capture(port, scene);
+  };
+  check_daily_quality("detail-daily-7-partial-ko");
+  click(port, TextId::monitor_detail_month, ko);
+  for (int attempt = 0; attempt < 4; ++attempt) pump_data(port, service);
+  assert(service.daily_info().days == 30 && service.daily_status().state == hmi::goapi::FetchState::ready);
+  check_daily_quality("detail-daily-30-partial-ko");
   click(port, TextId::monitor_detail_list, ko);
   pump_data(port, service);
   require_first_slot("자돈사 7동 유량");
@@ -1364,6 +1402,13 @@ int main(int argc, char **argv) {
   pointer_at(port, SDL_MOUSEBUTTONDOWN, chart_x, chart_y);
   auto *tooltip = lv_obj_get_child(plot, -1);
   assert(tooltip && !lv_obj_has_flag(tooltip, LV_OBJ_FLAG_HIDDEN));
+  for (const auto cp : {U'°', U'℃', U'\''}) {
+    lv_font_glyph_dsc_t glyph{};
+    assert(lv_font_get_glyph_dsc(lv_obj_get_style_text_font(tooltip, LV_PART_MAIN), &glyph, cp, 0));
+    assert(glyph.box_w && glyph.box_h);
+    assert(lv_font_get_glyph_dsc(&hmi_go_monitor_14_regular, &glyph, cp, 0));
+    assert(glyph.box_w && glyph.box_h);
+  }
   const std::string tooltip_before_drag(lv_label_get_text(tooltip));
   const auto chart_drag_x = (chart_x + chart.x2) / 2;
   pointer_at(port, SDL_MOUSEMOTION, chart_drag_x, chart_y);
