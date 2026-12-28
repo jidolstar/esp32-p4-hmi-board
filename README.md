@@ -13,7 +13,7 @@
 | `go_run_windows.bat` | 7인치(1024×600) 또는 10.1인치(1280×800) 시뮬레이터 실행 |
 | `go_prepare.bat` | Windows와 보드별 PlatformIO 빌드 입력 생성 |
 | `go_build.bat` | Windows, 보드 하나 또는 두 보드, 전체 빌드 |
-| `go_release.bat` | 두 보드의 GO 앱 이미지와 릴리스 메타데이터 생성 |
+| `go_release.bat` | 관리자 로그인, 다음 버전 조회, 두 보드 빌드, 릴리스 등록 및 게시 선택 |
 | `go_run_hmi.bat` | 선택한 보드와 COM 포트로 펌웨어 빌드 및 업로드 |
 | `go_generate_fonts.bat` | GO 카탈로그와 고정 글꼴, 사이트·포인트 이름용 글꼴 생성. `--check`로 생성 결과 검사 |
 
@@ -21,13 +21,32 @@
 .\go_run_windows.bat --board jc1060p470c
 .\go_prepare.bat --host all
 .\go_build.bat --host hmi --board all
-.\go_release.bat --version 1.0.0
+.\go_release.bat
 .\go_generate_fonts.bat --check
 ```
 
 HMI 빌드 결과는 `.pio/build/hmi/hmi-jc1060p470c-go/firmware.bin`과 `.pio/build/hmi/hmi-jc8012p4a1-go/firmware.bin`에 생성됩니다. 실기기 실행 메뉴에서는 연결한 보드의 실제 COM 포트를 선택합니다.
 
-릴리스용 BAT는 두 이미지와 SHA-256을 담은 릴리스 목록을 `build/go-releases/`에 함께 생성합니다. [GO 관리자 릴리스 등록](https://ewave-go-admin.appabest.com/hmi-firmware)에서 두 보드 파일을 선택하고 BAT에 지정한 제품 버전과 같은 번호로 등록합니다. 명령에서 버전을 생략하면 [프로필의 기본 버전](apps/go/release_version.txt)이 사용됩니다.
+### GO 릴리스
+
+인자 없이 실행하면 [운영 관리자](https://go-secure.polylink.co.kr/hmi-firmware)에 연결합니다. 같은 작업은 `.\tools\project.bat go-release`로 실행할 수 있습니다.
+
+1. 열린 브라우저에서 Google 관리자 계정으로 로그인합니다. 직접 실행한 터미널에 표시된 연결 코드를 5분 안에 입력하고 승인합니다. 승인 권한은 다음 버전 한 건에 한하며 최대 1시간 동안 유효합니다. 등록이 끝날 때까지 관리자 계정에서 로그아웃하지 마세요.
+2. 서버가 알려 준 버전을 확인하고 변경 이력을 여러 줄로 입력합니다. 마침표 하나만 입력한 줄로 마칩니다. 바로 마침표를 입력하면 이력을 생략합니다.
+3. 두 보드의 앱을 빌드합니다. 버전과 보드 표시를 검사한 뒤 두 이미지와 변경 이력, SHA-256을 담은 release.json을 build/go-releases/ 아래에 보관합니다.
+4. 빌드가 성공하면 두 이미지를 자동으로 업로드합니다. 서버가 반환한 크기와 SHA-256이 로컬 파일과 일치하면 게시 여부를 한 번 묻습니다. Y를 입력하면 즉시 게시합니다. N 또는 Enter를 누르면 서버에 등록된 상태로 남아 관리자 화면에서 나중에 게시할 수 있습니다.
+
+이미 빌드한 패키지는 `.\go_release.bat --package <패키지_폴더>`로 다시 빌드하지 않고 등록할 수 있습니다. 서버의 다음 버전과 일치해야 하며 저장된 변경 이력을 그대로 사용합니다.
+
+빌드 중 같은 버전이 먼저 등록되면 새 버전으로 다시 실행합니다. 전송 중 연결이 끊기면 재시도 전에 관리자에서 등록 및 게시 상태를 확인합니다.
+
+| 명령 | 대상 |
+| --- | --- |
+| `.\go_release.bat --server dev` | [개발 관리자](https://ewave-go-admin.appabest.com/hmi-firmware) |
+| `.\go_release.bat --version 1.0.14` | 지정한 버전으로 로컬 패키지만 생성 |
+| `.\go_release.bat --local` | [프로필 기본 버전](apps/go/release_version.txt)으로 로컬 패키지만 생성 |
+
+서버 연결에는 GO 관리자 웹의 연결 승인 화면과 /api/admin/hmi/cli/ API가 함께 배포되어 있어야 합니다. 서버에는 변경 이력 열을 추가하는 마이그레이션, 요청 간에 공유되는 잠금 지원 캐시, 두 이미지를 한 번에 받을 수 있는 업로드 설정이 필요합니다. 서버 배포 전에는 로컬 패키지를 만들어 관리자에서 수동 등록할 수 있습니다.
 
 HMI에서 **설정 → Wi-Fi**를 열고 네트워크를 검색해 접속합니다. 숨겨진 네트워크의 SSID는 **직접 입력**에서 입력합니다. **설정 → GO 계정 → API 키 등록·변경**에서 발급받은 GO API 키를 입력하고 **저장 및 조회**를 누릅니다. 조회 결과는 GO 계정 화면에서 확인할 수 있습니다.
 

@@ -196,7 +196,8 @@ def build_profile(
     return _run_hmi_profile(repository_root, profile.id, profile.select_hmi_board(board_id))
 
 
-def build_go_release(repository_root: Path, registry: ProfileRegistry, requested_version: str | None) -> int:
+def build_go_release(repository_root: Path, registry: ProfileRegistry, requested_version: str | None,
+                     changelog: str = "") -> tuple[int, Path | None]:
     profile = registry.get("go")
     version = profile_release_version(profile, requested_version)
     if version is None or tuple(map(int, version.split("."))) < (1, 0, 0):
@@ -213,7 +214,7 @@ def build_go_release(repository_root: Path, registry: ProfileRegistry, requested
             result = build_profile(repository_root, registry, "hmi", profile.id, board_id=board,
                                    version_override=version)
             if result != 0:
-                return result
+                return result, None
             binary = repository_root / ".pio" / "build" / "hmi" / platformio_environment_name(board, profile.id) / "firmware.bin"
             image = binary.read_bytes()
             marker = release_identity(profile.id, version, board).encode("ascii")
@@ -224,16 +225,14 @@ def build_go_release(repository_root: Path, registry: ProfileRegistry, requested
             artifacts.append({"board": board, "file": filename, "size": len(image),
                               "sha256": hashlib.sha256(image).hexdigest()})
         (package / "release.json").write_text(
-            json.dumps({"profile": profile.id, "version": version, "artifacts": artifacts}, indent=2) + "\n",
+            json.dumps({"profile": profile.id, "version": version, "changelog": changelog, "artifacts": artifacts}, indent=2) + "\n",
             encoding="utf-8",
         )
         package.rename(target)
     print(f"Release {version}: {target.relative_to(repository_root)}")
     for artifact in artifacts:
         print(f"  {artifact['file']}")
-    print("Admin: https://ewave-go-admin.appabest.com/hmi-firmware")
-    print(f"Select both apps in Release registration and use product version {version}.")
-    return 0
+    return 0, target
 
 
 def upload_profile(

@@ -9,7 +9,6 @@ import sys
 from pathlib import Path
 
 from hmi_project.commands import (
-    build_go_release,
     build_profile,
     check_isolation,
     check_profile,
@@ -19,6 +18,7 @@ from hmi_project.commands import (
     run_windows_profile,
     upload_profile,
 )
+from hmi_project.release import SERVERS, run_release
 from hmi_project.generate import GenerationError
 from hmi_project.manifest import ManifestError, load_registry
 from hmi_project.samples_launcher import configure_launcher, launch_profile
@@ -62,8 +62,12 @@ def make_parser() -> argparse.ArgumentParser:
     build_parser.add_argument("--profile", required=True)
     build_parser.add_argument("--board", help="select HMI board ID")
     build_parser.add_argument("--version", help="override the product version of a versioned profile")
-    release_parser = subparsers.add_parser("go-release", help="build and package the two GO HMI app images")
-    release_parser.add_argument("--version", help="GO product version from the release registration screen")
+    release_parser = subparsers.add_parser("go-release", help="connect to GO admin, build both HMI images and optionally publish")
+    mode = release_parser.add_mutually_exclusive_group()
+    mode.add_argument("--version", help="build locally only with this explicit version")
+    mode.add_argument("--local", action="store_true", help="build locally with the profile version")
+    release_parser.add_argument("--package", type=Path, help="upload a previously built GO package directory without rebuilding")
+    mode.add_argument("--server", choices=SERVERS, help="interactive release server (default: production)")
 
     run_parser = subparsers.add_parser("run", help="build and run a Windows or HMI profile")
     run_parser.add_argument("--host", required=True, choices=("windows", "hmi"))
@@ -107,7 +111,9 @@ def main(argv: list[str] | None = None) -> int:
             return build_profile(root, registry, args.host, args.profile, board_id=args.board,
                                  version_override=args.version)
         if args.command == "go-release":
-            return build_go_release(root, registry, args.version)
+            if args.package is not None and (args.local or args.version is not None):
+                make_parser().error("--package cannot be combined with --local or --version")
+            return run_release(root, registry, args)
         if args.command == "run":
             if args.host == "hmi":
                 if not args.port:
