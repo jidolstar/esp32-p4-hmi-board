@@ -1,0 +1,124 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>GO HMI 펌웨어 관리와 업로드 | 서버 구현·운영 가이드</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#f3f6f9;color:#192f46;font:16px/1.75 "Malgun Gothic",sans-serif;word-break:keep-all;overflow-wrap:anywhere}
+header{background:#102c46;color:white;border-bottom:5px solid #30c3ad}header div,main{max-width:1150px;margin:auto;padding:40px 4%}header p{color:#d0e4f4;margin:0}small,h3{color:#006c63}header small{color:#70ecce;letter-spacing:.1em;font-weight:bold}h1{font-size:clamp(28px,4vw,42px);line-height:1.3;margin:12px 0}
+main{display:grid;grid-template-columns:165px minmax(0,1fr);gap:30px;padding-top:28px}nav{position:sticky;top:24px;align-self:start}nav a{display:block;text-decoration:none;padding:7px 0;color:#334e67;font-weight:bold;font-size:15px}a{color:#125bb0;text-underline-offset:3px}a:hover{text-decoration:underline}
+section{background:white;border:1px solid #d9e2ea;border-radius:14px;padding:clamp(16px,3vw,32px);margin-bottom:20px;scroll-margin:16px}h2{margin:0 0 14px;font-size:23px;line-height:1.4}h2 span{color:#008377;margin-right:12px}h3{font-size:17px;margin:22px 0 6px}p{margin:8px 0}ol,ul{padding-left:1.4em}li{margin:6px 0}code,pre{font: .91em/1.6 Consolas,monospace}code{background:#edf3fa;padding:2px 4px;border-radius:4px;word-break:break-all}pre{background:#122e46;color:#e0f7ff;border-radius:8px;padding:16px;white-space:pre-wrap;word-break:break-all}
+table{border-collapse:collapse;width:100%;margin:14px 0;font-size:15px}td,th{text-align:left;vertical-align:top;border-bottom:1px solid #dbe4ec;padding:10px}th{background:#edf3f8}td:first-child{width:33%;font-weight:bold}aside{background:#e6f7f3;border-left:4px solid #008377;padding:12px 16px;margin:16px 0}.warn{background:#fff4df;border-color:#c67c11}
+@media(max-width:800px){main{display:block;padding:14px 3%}nav{position:static;display:flex;flex-wrap:wrap;gap:0 16px;margin-bottom:14px}th,td{padding:7px 4px;font-size:14px}}
+@media print{body{background:white;font-size:10pt}nav{display:none}main,header div{display:block;padding:0}header,header p,header small,pre{background:white;color:black}section{border:none;padding:12px 0;margin:0}tr,pre,aside{break-inside:avoid}h2,h3{break-after:avoid}td,th{font-size:10pt}}
+</style>
+</head>
+<body>
+<header><div><small>GO HMI · SERVER GUIDE &nbsp; / &nbsp; web_go 9478b55</small>
+<h1>펌웨어 관리와 업로드</h1>
+<p>7인치와 10.1인치 앱을 하나의 버전으로 관리하고, 등록된 기기에 맞는 업데이트를 제공하는 방법</p></div></header>
+<main>
+<nav aria-label="목차"><a href="#flow">01　등록과 게시</a><a href="#server">02　서버 구성</a><a href="#upload">03　업로드 규격</a><a href="#cli">04　CLI 연동</a><a href="#admin">05　관리자 화면</a><a href="#ota">06　기기와 OTA</a><a href="#issues">07　장애 대응</a><a href="#test">08　검증과 근거</a></nav>
+<article>
+<section id="flow"><h2><span>01</span>등록과 게시를 구분한다</h2>
+<aside><strong>등록 완료 후 “지금 게시할까요?”에서 N을 누르면 서버에 미게시 상태로 남는다.</strong> 관리자는 나중에 같은 버전을 게시할 수 있다. 기기는 게시된 버전만 조회한다.</aside>
+<ol><li>프로젝트 루트에서 <code>.\go_release.bat</code>를 실행한다. 기본 대상은 <a href="https://go-secure.polylink.co.kr/hmi-firmware">운영 관리자</a>다. 연동 시험은 <code>.\go_release.bat --server dev</code>로 <a href="https://ewave-go-admin.appabest.com/hmi-firmware">개발 관리자</a>를 사용한다.</li>
+<li>브라우저의 <code>/login#release-cli</code>에서 관리자 Google 계정으로 로그인하고 터미널에 표시된 코드를 승인한다. 서버가 다음 버전을 알려준다.</li>
+<li>변경 이력을 여러 줄로 입력하고 마침표 하나만 쓴 줄로 끝낸다. 두 보드 빌드와 업로드가 자동으로 진행된다. CLI는 서버가 돌려준 두 파일의 크기와 SHA-256이 로컬과 일치해야 등록 완료를 표시한다.</li>
+<li><strong>Y 또는 yes</strong>로 두 보드를 함께 게시한다. Enter 또는 N이면 여기서 종료한다. 게시 여부와 실제 기기 설치 여부는 각각 릴리스와 기기등록부에서 확인한다.</li></ol>
+<h3>로컬 작업과 재시도</h3>
+<pre>.\go_release.bat --version 1.0.15
+.\go_release.bat --package ".\build\go-releases\go-1.0.15-예시"</pre>
+<p>첫 줄은 지정한 버전으로 로컬 패키지만 만든다. 프로필 버전을 쓰려면 <code>--version 1.0.15</code> 대신 <code>--local</code>을 쓴다. 두 번째 줄은 실제 생성된 폴더명으로 바꿔 실행한다. 서버에 등록되지 않았고 승인받은 다음 버전과 같을 때만 저장된 이미지와 이력을 재사용한다. 같은 옵션을 <code>.\tools\project.bat go-release</code>에도 붙일 수 있다.</p>
+</section>
+<section id="server"><h2><span>02</span>서버 구성과 배포 순서</h2>
+<table><thead><tr><th>경계</th><th>운영 경로와 책임</th></tr></thead><tbody>
+<tr><td>관리자 웹 · CLI</td><td><code>https://go-secure.polylink.co.kr/api/admin/hmi</code><br>릴리스, 관리자 승인, 기기등록부를 담당한다. 기존 <code>/api/admin/firmware</code>와 별도다.</td></tr>
+<tr><td>기기용 API</td><td><code>https://go.polylink.co.kr/api/hmi/v1</code><br>등록 상태, 최신 버전, 바이너리를 제공한다. 관리자 경로를 공개 호스트에 노출하지 않는다.</td></tr>
+<tr><td>저장 계층</td><td>두 API가 동일한 DB와 영구 파일 저장소를 읽어야 한다. 여러 인스턴스에서 승인 코드와 잠금을 공유하도록 공용 캐시를 구성한다.</td></tr></tbody></table>
+<ol><li>DB와 파일을 함께 백업한다. Laravel의 HMI 테이블 생성, 버전 잠금, 변경 이력 마이그레이션을 순서대로 적용한다. <code>hmi_release_version_lock</code>에 잠금용 행이 하나 있는지 확인한다.</li>
+<li>Laravel <code>local</code> 디스크의 비공개 영구 경로에 쓰기·읽기 권한을 준다. 컨테이너 교체 후에도 같은 파일이 보이도록 마운트한다. 캐시와 분산 잠금 동작을 확인한다.</li>
+<li>HTTPS 프록시가 <code>Authorization</code>과 multipart 본문을 전달하도록 설정한다. 파일당 최대 6,400 KiB, 두 파일 합계 12.5 MiB에 폼 여유분이 필요하다. 설정 예시는 PHP <code>upload_max_filesize=16M</code>, <code>post_max_size=24M</code>, Nginx <code>client_max_body_size 24m</code>이다. 외부 프록시도 확인한다.</li>
+<li>백엔드 라우트와 인증 미들웨어를 배포하고 라우트 캐시를 갱신한다. 관리자 프런트의 승인 화면과 릴리스 화면을 함께 배포한 뒤 개발 환경에서 08의 시나리오를 검증한다.</li></ol>
+</section>
+<section id="upload"><h2><span>03</span>두 앱을 한 요청으로 받는다</h2>
+<p><code>multipart/form-data</code>에 다음 필드를 넣는다. 전체 플래시 병합 파일, 부트로더, 파티션 테이블은 받지 않는다. 각 보드의 앱 <code>firmware.bin</code>을 패키지 이름으로 전송한다.</p>
+<table><thead><tr><th>필드</th><th>값 예시와 검증</th></tr></thead><tbody>
+<tr><td><code>version</code></td><td><code>1.0.15</code> · CLI는 승인 버전과 일치해야 한다. 웹 API에서 생략하면 서버가 다음 버전을 할당한다.</td></tr>
+<tr><td><code>changelog</code></td><td>선택 입력, 최대 10,000자. 두 보드가 공유한다.</td></tr>
+<tr><td><code>images[jc1060p470c]</code></td><td>7인치 · <code>go-jc1060p470c-1.0.15.bin</code></td></tr>
+<tr><td><code>images[jc8012p4a1]</code></td><td>10.1인치 · <code>go-jc8012p4a1-1.0.15.bin</code></td></tr></tbody></table>
+<p>각 파일은 1~6,400 KiB의 .bin이다. CLI 경로는 첫 바이트 <code>0xE9</code>와 내부 문자열 <code>HMI_RELEASE|go|{version}|{board}|</code>까지 검사한다. 로컬 <code>release.json</code>의 profile, version, changelog, artifacts(보드·파일·바이트·해시)는 CLI 검증용이다. 서버로 JSON 파일을 올리지 않는다.</p>
+<h3>저장과 동시성 처리</h3>
+<ol><li>서버가 직접 바이트 수와 SHA-256을 계산한다. 각 파일을 <code>hmi-firmware/{uuid}/ota.bin</code>에 저장한다. 공개 URL이나 사용자 파일명을 저장 키로 사용하지 않는다.</li>
+<li>DB 트랜잭션에서 버전 잠금 행을 가져와 최신 버전을 다시 조회한다. 미게시 버전도 포함한다. 최초는 <code>1.0.0</code>이고 각 숫자는 선행 0 없이 최대 99999다. <code>version_order</code>의 각 부분을 5자리로 채워 1.0.10이 1.0.9 다음에 오게 한다.</li>
+<li>최신보다 높은 버전만 허용한다. 동일 버전으로 <code>hmi_releases</code>에 보드별 두 행을 함께 넣고 <code>published_at</code>을 비워 둔다. 실패하면 이번에 쓴 파일을 정리한다. 동시 등록으로 버전이 바뀌면 새 버전으로 다시 빌드한다.</li>
+<li>게시 요청에서 릴리스 ID로 버전을 구하고 같은 버전의 행을 잠근다. 저장 파일의 크기와 해시를 전부 재검사한 뒤 한 트랜잭션에서 게시 시각을 기록한다.</li></ol>
+<aside class="warn"><strong>추가 권장 사항</strong>　현재 웹 수동 업로드에는 CLI와 같은 내부 식별자 검사가 없다. 수동 등록 시 빌드 버전을 명시하고 보드별 원본을 대조한다. 서버를 보강할 때 두 경로의 검사를 통합하고 게시 직전 두 보드가 모두 있는지도 확인한다. SHA-256은 무결성 확인용이다. 발행자 인증이 필요하면 서명 검증을 별도로 설계한다.</aside></section>
+<section id="cli"><h2><span>04</span>CLI 승인과 업로드 API</h2>
+<p>기본 경로는 <code>/api/admin/hmi/cli</code>다. 성공 JSON은 <code>{"success":true,"data":{…}}</code>로 감싼다. 아래는 data 기준이다.</p>
+<table><thead><tr><th>순서 · 경로</th><th>인증과 응답 처리</th></tr></thead><tbody>
+<tr><td>① POST /start</td><td>인증 없이 연결을 시작한다. 64자리 16진수 secret은 CLI에만 보관하고 10자리 code만 사용자에게 표시한다. expires_in은 300초다.</td></tr>
+<tr><td>② POST /approve</td><td>브라우저의 관리자 Bearer 토큰과 <code>{"code":"A123456789"}</code>를 보낸다. 코드를 소진하고 관리자 로그인에 세션을 연결한다. 승인 버전은 예약이 아니다.</td></tr>
+<tr><td>③ GET /status</td><td>이 단계부터 CLI는 <code>Authorization: Bearer &lt;secret&gt;</code>을 쓴다. 3초 간격으로 조회한다. pending이 false가 되면 version, boards, max_changelog_chars를 확인한다.</td></tr>
+<tr><td>④ POST /stage</td><td>03의 폼을 전송한다. 세션당 한 번만 등록한다. HTTP 200 응답에서 version과 releases 배열의 board별 <code>artifacts.ota.size</code>, <code>artifacts.ota.sha256</code>을 대조한다.</td></tr>
+<tr><td>⑤ POST /publish</td><td>게시 동의 시 <code>{"version":"1.0.15"}</code>를 보낸다. 해당 세션이 등록한 릴리스만 게시한다. 응답 version을 확인한다. 서버가 세션을 폐기한다.</td></tr>
+<tr><td>⑥ DELETE /session</td><td>취소, 미게시 종료, 오류 시 연결을 정리한다. 이미 저장된 릴리스는 유지된다.</td></tr></tbody></table>
+<p>승인 후 유효 기간은 최대 1시간이다. 관리자 로그아웃, 토큰 만료, 계정 비활성화 시 재승인한다. 서버는 secret의 SHA-256을 캐시 키에 사용하고 세션별 잠금으로 경쟁 요청을 직렬화한다. 토큰, 연결 코드, 업로드 본문을 로그나 이슈에 남기지 않는다.</p>
+</section>
+<section id="admin"><h2><span>05</span>관리자 화면과 기기등록부</h2>
+<p>관리자 인증이 필요한 <code>/api/admin/hmi</code> 아래 경로다. 목록은 버전별로 묶고 그 안에 보드명, 크기, SHA-256을 표시한다. MB와 KB는 1,024 기준으로 소수 첫째 자리까지 표시하고 툴팁에는 정확한 바이트를 남긴다.</p>
+<table><thead><tr><th>메서드 · 하위 경로</th><th>처리</th></tr></thead><tbody>
+<tr><td>GET 기본 경로</td><td>boards, versions.latest와 next, max_changelog_chars, releases, devices를 읽는다. 게시 상태는 published_at으로 판별한다.</td></tr>
+<tr><td>POST /releases</td><td>03의 두 파일을 수동 등록한다. HTTP 201과 version을 받으면 목록을 다시 조회해 각 행의 id를 얻는다.</td></tr>
+<tr><td>PATCH /releases/{id}/changelog</td><td>changelog를 보내 같은 버전의 변경 이력을 함께 수정한다. null로 지울 수 있다.</td></tr>
+<tr><td>POST /releases/{id}/publish</td><td>선택한 행과 같은 버전 전체를 게시한다. 완료 후 두 보드의 게시 시각을 확인한다.</td></tr>
+<tr><td>GET /releases/{id}/image</td><td>해당 보드의 앱 바이너리를 내려받아 대조한다. 관리자에게는 미게시 이미지도 허용된다.</td></tr>
+<tr><td>PATCH /devices/{id}</td><td>alias(최대 80자) 또는 excluded(불리언)를 보낸다. 제외하면 해당 기기의 OTA 접근이 차단된다.</td></tr></tbody></table>
+<h3>USB 설치 기록은 별도로 처리한다</h3>
+<p><code>POST /installations</code>에 hardware_id(16진수 12자리), board, attempt_id(UUID), 해당 보드의 게시된 release_id를 보낸다. 설치 후 <code>PATCH /installations/{attempt}</code>로 status를 기록한다. confirmed에는 실제 hardware_id와 version이 필요하다. 최초 확인 후 <code>go-hmi-YYYYMM-NNNN</code> 형식의 일련번호를 사용한다. 실패나 취소는 failed 또는 cancelled로 종료한다.</p></section>
+<section id="ota"><h2><span>06</span>기기가 업데이트를 받는 조건</h2>
+<p>기기용 <code>/api/hmi/v1</code> 아래 세 요청 모두 POST다. 진입 제한은 분당 60회다.</p>
+<ol><li><code>/registration</code>에 hardware_id와 board를 보낸다. registered이면 serial을 사용한다. unregistered이면 설치 확인 이력, excluded이면 관리자의 제외 설정을 확인한다.</li>
+<li><code>/releases/latest</code>에 아래처럼 serial과 현재 version을 추가한다. 등록 기기의 reported_version과 last_seen_at을 기록하고, 같은 보드의 최고 게시 버전을 비교한다.</li></ol>
+<pre>{"hardware_id":"001122AABBCC","board":"jc1060p470c",
+ "serial":"go-hmi-202612-0001","version":"1.0.14"}</pre>
+<p>높은 게시 버전이 없으면 up_to_date다. 아래는 update_available 응답 예시다. 숫자와 해시는 설명용이다.</p>
+<pre>{
+  "success": true,
+  "data": {
+    "status": "update_available",
+    "release": {
+      "id": 123, "board": "jc1060p470c", "version": "1.0.15",
+      "ota": {
+        "size": 3003152,
+        "sha256": "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef",
+        "path": "/api/hmi/v1/releases/123/ota"
+      }
+    }
+  }
+}</pre>
+<p>기기는 같은 호스트의 <code>release.ota.path</code>로 hardware_id, board, serial을 보낸다. 서버는 등록 상태와 보드, 게시 여부를 다시 검사하고 <code>application/octet-stream</code>으로 반환한다. 기기는 비활성 OTA 파티션에 기록하고 크기, 해시와 앱 식별자를 확인한 뒤 부팅 대상을 전환한다. 다음 조회에서 보고 버전과 접속 시각을 확인한다.</p></section>
+<section id="issues"><h2><span>07</span>장애 대응</h2>
+<aside class="warn"><strong>전송 중 끊겼다면 재실행 전에 같은 서버의 릴리스 목록부터 확인한다.</strong> 해당 버전이 있으면 두 파일의 크기·해시와 게시 시각을 대조한다. 미게시 상태라면 검증 후 웹에서 게시할 수 있다. 이미 게시됐다면 기기 보고 버전을 확인한다.</aside>
+<table><thead><tr><th>증상</th><th>확인 순서와 조치</th></tr></thead><tbody>
+<tr><td>start 404</td><td>빌드와 등록 전 단계다. 관리자 호스트, 프록시, CLI 백엔드 배포와 라우트 캐시를 확인한다. 백엔드에서 <code>php artisan route:list --path=api/admin/hmi</code>로 POST 경로를 찾는다. 웹 화면만 열려도 API는 누락될 수 있다.</td></tr>
+<tr><td>401 · 403 · 410</td><td>관리자 권한, 토큰 전달, 코드 만료·사용 여부를 확인한다. 새 연결을 승인한다. 빌드가 끝났다면 목록 확인 후 01의 패키지 재사용 조건을 적용한다.</td></tr>
+<tr><td>409</td><td>등록 중이면 승인 버전과 최신 버전, 중복 요청을 확인한다. 게시 중이면 저장소 마운트와 원본 크기·해시를 대조한다. 불일치 시 게시를 중단한다.</td></tr>
+<tr><td>413 · 422</td><td>413이면 프록시부터 PHP까지 본문 제한을 확인한다. 422이면 두 필드명, 파일 크기, 확장자, 버전, 내부 보드 식별자와 변경 이력 길이를 점검한다.</td></tr>
+<tr><td>429 · 5xx · 타임아웃</td><td>호출 빈도를 낮춘다. 서버 오류는 요청 시각과 경로로 로그를 찾아 캐시 잠금, DB, 디스크 여유와 권한을 확인한다. 등록·게시 요청은 자동 재전송하지 않는다.</td></tr>
+<tr><td>OTA 404 · 업데이트 없음</td><td>등록·제외 상태, serial과 보드, 게시 시각, 현재 버전을 확인한다. 최신 조회가 준 경로와 실제 저장 파일도 대조한다.</td></tr></tbody></table>
+<p><strong>잘못된 게시</strong>　현재 관리 API에는 게시 취소·삭제·강제 다운그레이드가 없다. 필요하면 영향 기기를 제외하고, 정상 소스를 더 높은 버전으로 다시 빌드해 두 보드를 검증한 뒤 게시한다. 기존 버전의 파일을 덮어쓰지 않는다.</p></section>
+<section id="test"><h2><span>08</span>배포 전 검증과 구현 근거</h2>
+<p>web_go의 격리된 테스트 DB와 저장소에서 실행한다. 운영 환경에서 시험용 릴리스를 만들지 않는다.</p>
+<pre>.\scripts\test-backend.ps1 --filter HmiFirmwareTest
+npm --prefix frontend run build:admin</pre>
+<ul><li>승인 전 등록, 만료 코드, 다른 세션의 게시 요청이 거부되는지 확인한다.</li>
+<li>한 파일 누락, CLI 보드 뒤바뀜, 같은 버전 동시 등록 시 불완전한 릴리스가 남지 않는지 확인한다.</li>
+<li>등록 후 N으로 종료하고 관리자 목록에는 보이며 기기 최신 조회에는 나오지 않는지 확인한다.</li>
+<li>시험 저장소에서 한 파일이 손상되면 두 보드 모두 미게시로 남아야 한다. 정상 게시 후 보드별 내려받은 해시를 대조하고 제외 기기와 다른 보드의 접근도 검사한다.</li></ul>
+<h3>소스 바로가기</h3>
+<p>HMI 저장소 · <a href="../tools/hmi_project/release.py">승인·전송</a> / <a href="../tools/hmi_project/commands.py">패키징</a> / <a href="../apps/go/page_contract.hpp">기기 주소</a> / <a href="../modules/goapi/src/go_api_parser.cpp">응답 해석</a> / <a href="../platform/hmi/ota/esp_ota_installer.hpp">OTA 설치</a></p>
+<p>web_go · <a href="https://github.com/eWave-git/web_go/blob/9478b55b9e83e816aa53abd39c23436ca814be55/backend/routes/api/admin.php">관리자 경로</a> / <a href="https://github.com/eWave-git/web_go/blob/9478b55b9e83e816aa53abd39c23436ca814be55/backend/app/Http/Controllers/Api/Admin/HmiReleaseCliController.php">CLI</a> / <a href="https://github.com/eWave-git/web_go/blob/9478b55b9e83e816aa53abd39c23436ca814be55/backend/app/Http/Controllers/Api/Admin/HmiFirmwareController.php">관리자</a> / <a href="https://github.com/eWave-git/web_go/blob/9478b55b9e83e816aa53abd39c23436ca814be55/backend/app/Services/Hmi/HmiFirmware.php">저장·게시</a> / <a href="https://github.com/eWave-git/web_go/blob/9478b55b9e83e816aa53abd39c23436ca814be55/backend/app/Services/Hmi/HmiRegistration.php">기기 등록</a> / <a href="https://github.com/eWave-git/web_go/blob/9478b55b9e83e816aa53abd39c23436ca814be55/backend/app/Http/Controllers/Api/Public/HmiFirmwareController.php">기기 API</a></p>
+</section></article></main></body></html>
