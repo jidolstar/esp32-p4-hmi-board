@@ -24,6 +24,8 @@ class VirtualStorageAccess final : public storage::StorageAccessPort {
     }
     auto generation = snapshot_.media_generation;
     if (!inserted_) {
+      snapshot_ = {0, 0, StorageResult::no_media, false, false, false, generation};
+    } else if (mount_failure_) {
       snapshot_ = {0, 0, StorageResult::mount_failed, false, false, false, generation};
     } else if (operation == StorageOperation::expose_usb) {
       snapshot_ = {0, 0, StorageResult::usb_shared, true, !host_connected_, false, ++generation};
@@ -105,8 +107,11 @@ class VirtualStorageAccess final : public storage::StorageAccessPort {
     snapshot_.media_ready = false;
     snapshot_.total_bytes = 0U;
     snapshot_.free_bytes = 0U;
-    if (!snapshot_.usb_active) snapshot_.result = storage::StorageResult::mount_failed;
+    if (!snapshot_.usb_active)
+      snapshot_.result = inserted ? storage::StorageResult::idle : storage::StorageResult::no_media;
   }
+  /** 삽입된 카드의 FAT 마운트 실패를 다음 상태 조회에서 재현한다. */
+  void set_mount_failure(bool failed) noexcept { mount_failure_ = failed; }
   void replace_media() noexcept {
     set_inserted(false);
     ++card_id_;
@@ -125,6 +130,7 @@ class VirtualStorageAccess final : public storage::StorageAccessPort {
   std::string root_;
   storage::WavStream wav_;
   bool inserted_ = true;
+  bool mount_failure_ = false;
   bool host_connected_ = false;
   bool file_work_ = false;
   std::uint32_t card_id_ = 1U;

@@ -1,5 +1,5 @@
 {
-  "content_hash": "29afeda93856dd1ed4afe507c25a484df8ff774112edeee02a18a36838d2ad33",
+  "content_hash": "bd39af8c9771f91ab788c0837a6f9d62c8e99779537b7cd49cf94fddc420e4ac",
   "cpp_namespace": "hmi::apps::go::generated",
   "entries": [
     {
@@ -1809,6 +1809,11 @@
       "role": "placeholder"
     },
     {
+      "key": "storage.message.mount_failed",
+      "placeholders": [],
+      "role": "error"
+    },
+    {
       "key": "storage.message.no_media",
       "placeholders": [],
       "role": "error"
@@ -1845,6 +1850,16 @@
     },
     {
       "key": "storage.status.failed",
+      "placeholders": [],
+      "role": "error"
+    },
+    {
+      "key": "storage.status.mount_failed",
+      "placeholders": [],
+      "role": "error"
+    },
+    {
+      "key": "storage.status.no_media",
       "placeholders": [],
       "role": "error"
     },
@@ -2302,10 +2317,10 @@
   "schema_version": 1,
   "sources": {
     "i18n/catalog.json": "48a91dc5fb6aef4c32e3cfc587e747804c3984d8be73ebb50daf865e7b08bc7a",
-    "i18n/en.yaml": "5e91bb0d4472b263408abcbba8eb82d334ed0bba0d8fbb6b539172e3287a6c40",
-    "i18n/ko.yaml": "e62010f45b6dd6bf3b66a24012ea5dbf67207d1aa63f00d1832234510a73e684",
-    "i18n/typography.yaml": "5d6f22e2b1d1210af816e048af64bfc6b948c2e4dd28ea13defce75839be427c"
+    "i18n/en.yaml": "80d5a761ecc571bf525d27c33e4c5c4b0a1b3f7287bd764a92ba7ce010fb6301",
+    "i18n/ko.yaml": "bb625ae3fe0701eb64033b2479bd1d0dae2765a8d07187096b6446bddb4f97c1",
+    "i18n/typography.yaml": "87046a0a12e5918fe4e2c95a6bdf99486f5473870d9e0039179689d151a5ee86"
   },
   "symbol_prefix": "hmi_go",
-  "text_count": 414
+  "text_count": 417
 }

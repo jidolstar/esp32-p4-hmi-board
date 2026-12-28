@@ -47,6 +47,7 @@ void Storage::ExclusiveLease::release() noexcept {
 }
 
 bool Storage::ready() const noexcept { return storage_->ready(); }
+bool Storage::card_not_detected() const noexcept { return storage_->card_not_detected(); }
 
 std::FILE* Storage::ExclusiveLease::open_read(const char* path) const noexcept {
   return storage_ ? storage_->open_read_stream(path) : nullptr;

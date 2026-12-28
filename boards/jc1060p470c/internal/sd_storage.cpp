@@ -20,6 +20,7 @@ namespace hmi::boards::jc1060p470c::internal {
 namespace {
 
 constexpr std::uint8_t kMaxOpenFiles = 5U;
+thread_local esp_err_t mount_error = ESP_FAIL;
 constexpr std::uint32_t kMountRetryDelayMs = 80U;
 constexpr std::uint32_t kMountFrequenciesKhz[] = {
     SDMMC_FREQ_DEFAULT,
@@ -29,6 +30,18 @@ constexpr std::uint32_t kMountFrequenciesKhz[] = {
 };  // 카드 초기 응답이 불안정하면 clock을 낮춰 호환성을 우선한다.
 
 }  // namespace
+
+// Arduino SD_MMC.begin()이 bool로 반환하기 전의 ESP-IDF 오류를 같은 태스크에서 읽는다.
+// 기존 Arduino의 마운트, raw USB 접근, LDO 정리 흐름은 그대로 사용한다.
+// https://github.com/espressif/arduino-esp32/blob/3.3.9/libraries/SD_MMC/src/SD_MMC.cpp
+extern "C" esp_err_t __real_esp_vfs_fat_sdmmc_mount(
+    const char*, const sdmmc_host_t*, const void*, const esp_vfs_fat_sdmmc_mount_config_t*, sdmmc_card_t**);
+extern "C" esp_err_t __wrap_esp_vfs_fat_sdmmc_mount(
+    const char* path, const sdmmc_host_t* host, const void* slot,
+    const esp_vfs_fat_sdmmc_mount_config_t* config, sdmmc_card_t** card) {
+  mount_error = __real_esp_vfs_fat_sdmmc_mount(path, host, slot, config, card);
+  return mount_error;
+}
 
 SdStorage::~SdStorage() { end(); }
 
@@ -41,17 +54,21 @@ bool SdStorage::begin() {
 }
 
 bool SdStorage::mount() {
+  card_not_detected_.store(false, std::memory_order_relaxed);
   if (!SD_MMC.setPins(config::kSdClock, config::kSdCommand, config::kSdData0,
                       config::kSdData1, config::kSdData2, config::kSdData3)) {
     HMI_LOG_ERROR("[storage] SDMMC pin setup failed\r\n");
     return false;
   }
 
+  bool no_response = true;
   for (const std::uint32_t frequency_khz : kMountFrequenciesKhz) {
     HMI_LOG_INFO("[storage] SDMMC mount try freq=%ukHz\r\n",
                  static_cast<unsigned>(frequency_khz));
+    mount_error = ESP_FAIL;
     if (!SD_MMC.begin(config::kSdMountPath, false, false, frequency_khz,
                       kMaxOpenFiles)) {
+      no_response = no_response && mount_error == ESP_ERR_TIMEOUT;
       SD_MMC.end();
       delay(kMountRetryDelayMs);
       continue;
@@ -65,6 +82,7 @@ bool SdStorage::mount() {
     }
 
     if (!read_capacity(false)) {
+      no_response = false;
       SD_MMC.end();
       delay(kMountRetryDelayMs);
       continue;
@@ -77,6 +95,7 @@ bool SdStorage::mount() {
     return true;
   }
 
+  card_not_detected_.store(no_response, std::memory_order_relaxed);
   HMI_LOG_ERROR("[storage] SDMMC mount failed at all frequencies\r\n");
   return false;
 }

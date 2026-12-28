@@ -149,6 +149,7 @@ roles:
   sd_storage.status.ready: status
   sd_storage.status.verified: status
   sd_storage.status.mount_failed: error
+  sd_storage.status.no_media: error
   sd_storage.status.io_failed: error
   sd_storage.status.unavailable: error
   sd_storage.capacity.total: body

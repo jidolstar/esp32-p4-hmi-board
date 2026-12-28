@@ -97,6 +97,7 @@ struct Storage::Media {
 Storage::~Storage() { end(); }
 
 bool Storage::begin() noexcept {
+  card_not_detected_ = false;
   if (media_) {
     return ready();
   }
@@ -119,6 +120,9 @@ bool Storage::begin() noexcept {
     config.disk_status_check_enable = true;
     const internal::SdmmcBusGuard bus;
     error = esp_vfs_fat_sdmmc_mount(kMountPath, &host, &slot, &config, &media->card);
+    // 슬롯에 감지 핀이 없어 카드 초기화 시간 초과를 미감지로 표시한다.
+    // https://github.com/espressif/esp-idf/blob/v5.5.4/components/fatfs/vfs/vfs_fat_sdmmc.c
+    card_not_detected_ = error == ESP_ERR_TIMEOUT;
   }
 #if HMI_SD_WIFI_PROBE
   if (hmi::diagnostics::sd_wifi::card_options.tracing) {

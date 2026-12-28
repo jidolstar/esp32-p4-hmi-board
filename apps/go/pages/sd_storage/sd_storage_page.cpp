@@ -124,13 +124,19 @@ void SdStoragePage::refresh() {
   auto *port = context_->device ? context_->device->storage : nullptr;
   const auto value = port ? port->snapshot() : StorageSnapshot{0, 0, Result::unavailable};
   auto state = TextId::storage_status_unavailable;
-  auto message = TextId::storage_message_no_media;
+  auto message = TextId::storage_message_error;
   if (value.usb_active) {
     state = value.result == Result::usb_shared ? TextId::storage_status_pc_active : TextId::storage_status_waiting;
     message = TextId::storage_message_locked;
   } else if (value.result == Result::busy) {
     state = TextId::storage_status_connecting;
     message = TextId::storage_message_busy;
+  } else if (value.result == Result::no_media || value.result == Result::idle) {
+    state = TextId::storage_status_no_media;
+    message = TextId::storage_message_no_media;
+  } else if (value.result == Result::mount_failed) {
+    state = TextId::storage_status_mount_failed;
+    message = TextId::storage_message_mount_failed;
   } else if (value.result == Result::usb_failed || value.result == Result::io_failed) {
     state = TextId::storage_status_failed;
     message = TextId::storage_message_error;

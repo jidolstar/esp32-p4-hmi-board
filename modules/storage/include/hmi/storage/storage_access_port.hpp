@@ -10,7 +10,7 @@ enum class StorageOperation : std::uint8_t { inspect, verify_file, expose_usb, r
 enum class StorageOwner : std::uint8_t { none, hmi, usb_msc };
 enum class StorageResult : std::uint8_t {
   idle, busy, ready, verified, mount_failed, io_failed, unavailable,
-  usb_shared, usb_failed, usb_waiting, usb_not_connected
+  usb_shared, usb_failed, usb_waiting, usb_not_connected, no_media
 };
 
 inline constexpr std::uint32_t kUsbHostWaitMs = 5000;

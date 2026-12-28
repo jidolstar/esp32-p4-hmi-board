@@ -134,8 +134,8 @@ hmi::platform::QrCameraProbe qr_probe;
 #endif
 
 #if HMI_SD_WIFI_PROBE
-#if !HMI_PROFILE_HAS_STORAGE || !HMI_PROFILE_HAS_CONNECTIVITY || defined(HMI_WIFI_BRINGUP_PROBE) || defined(HMI_WIFI_SERIAL_CREDENTIALS)
-#error SD/Wi-Fi comparison requires storage and Hosted without the other Wi-Fi probes
+#if !HMI_PROFILE_HAS_STORAGE || !HMI_PROFILE_HAS_CONNECTIVITY
+#error SD/Wi-Fi comparison requires storage and Hosted
 #endif
 bool sd_probe_running = false;
 

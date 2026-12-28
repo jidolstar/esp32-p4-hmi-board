@@ -91,6 +91,8 @@ class Storage {
   Storage& operator=(const Storage&) = delete;
 
   [[nodiscard]] bool ready() const noexcept;
+  /** 마지막 마운트 시도에서 카드가 응답하지 않았는지 반환한다. */
+  [[nodiscard]] bool card_not_detected() const noexcept;
   [[nodiscard]] StorageStatus status() const noexcept;
   /** 저장소 작업자가 실제 FAT 용량을 조회하고 오류 시 한 번 다시 마운트한다. */
   [[nodiscard]] StorageStatus check_capacity() noexcept;

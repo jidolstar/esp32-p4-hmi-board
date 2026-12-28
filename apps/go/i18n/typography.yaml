@@ -220,6 +220,8 @@ roles:
   storage.value.capacity: placeholder
   storage.status.ready: placeholder
   storage.status.unavailable: error
+  storage.status.no_media: error
+  storage.status.mount_failed: error
   storage.status.connecting: placeholder
   storage.status.waiting: placeholder
   storage.status.pc_active: placeholder
@@ -231,6 +233,7 @@ roles:
   storage.message.ready: body
   storage.message.returned: placeholder
   storage.message.no_media: error
+  storage.message.mount_failed: error
   storage.message.busy: error
   storage.message.error: error
   storage.message.locked: placeholder

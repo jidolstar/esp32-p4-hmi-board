@@ -29,6 +29,9 @@ class SdStorage {
   bool begin();
   void end() noexcept;
   [[nodiscard]] bool ready() const noexcept;
+  [[nodiscard]] bool card_not_detected() const noexcept {
+    return card_not_detected_.load(std::memory_order_relaxed);
+  }
   [[nodiscard]] StorageStatus status() const noexcept;
   [[nodiscard]] StorageStatus check_capacity() noexcept;
   [[nodiscard]] std::uint32_t generation() const noexcept {
@@ -78,6 +81,7 @@ class SdStorage {
   bool remove_tree_impl(const char* full_path, unsigned depth) noexcept;
 
   std::atomic<bool> mounted_{false};
+  std::atomic<bool> card_not_detected_{false};
   std::atomic<std::uint32_t> generation_{0U};
   StorageAccessGuard access_{};
   // 32-bit CPU에서 갤러리 worker와 상태 조회가 64-bit 용량 캐시를 공유한다.

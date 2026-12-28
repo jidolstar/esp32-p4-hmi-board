@@ -150,6 +150,7 @@ texts:
   sd_storage.status.ready: "SD card recognized."
   sd_storage.status.verified: "File read and write verified."
   sd_storage.status.mount_failed: "Could not mount the card. Insert a FAT-formatted card and check again."
+  sd_storage.status.no_media: "No SD card detected. Insert a card, then check again."
   sd_storage.status.io_failed: "SD card operation failed. Check the card and try again."
   sd_storage.status.unavailable: "SD storage service is unavailable."
   sd_storage.capacity.total: "Total: {whole:u32}.{decimal:u32} GiB"

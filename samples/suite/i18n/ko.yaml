@@ -150,6 +150,7 @@ texts:
   sd_storage.status.ready: "SD 카드를 인식했습니다."
   sd_storage.status.verified: "파일 읽기와 쓰기를 확인했습니다."
   sd_storage.status.mount_failed: "카드를 열 수 없습니다. FAT로 포맷된 카드를 넣고 다시 확인하세요."
+  sd_storage.status.no_media: "SD 카드가 감지되지 않습니다. 카드를 넣은 뒤 다시 확인하세요."
   sd_storage.status.io_failed: "SD 카드 작업에 실패했습니다. 카드를 확인하고 다시 시도하세요."
   sd_storage.status.unavailable: "SD 저장소 서비스를 사용할 수 없습니다."
   sd_storage.capacity.total: "전체 용량: {whole:u32}.{decimal:u32} GiB"

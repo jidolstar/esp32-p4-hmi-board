@@ -1,5 +1,5 @@
 {
-  "content_hash": "0e085d912de158bc7e56aaa533fbb92749b6ab7e0536372daa603fe26f96eaa1",
+  "content_hash": "d15ecf3fc0f463efe2fdc4d4e39d57c4926d6175c14532fa62722a4de35d0898",
   "cpp_namespace": "hmi::samples::suite::generated",
   "entries": [
     {
@@ -1554,6 +1554,11 @@
       "role": "error"
     },
     {
+      "key": "sd_storage.status.no_media",
+      "placeholders": [],
+      "role": "error"
+    },
+    {
       "key": "sd_storage.status.ready",
       "placeholders": [],
       "role": "status"
@@ -2509,10 +2514,10 @@
   "schema_version": 1,
   "sources": {
     "i18n/catalog.json": "e6b7aec4af6fb6f1a603a8858ee77742031952718c9aa6a0f7b3eaa6b0972ae3",
-    "i18n/en.yaml": "25f4e8f3d115c92983ae94f62dad869f2d87c79d356e53e756d3c1ad32a4d3e3",
-    "i18n/ko.yaml": "2a4637709bb3bbc15332048fe10ef6ed025377ecb6d41fa3013adac5f09440b3",
-    "i18n/typography.yaml": "7d48502421f7e5735fab29c29b682140f40875b7c1fd7a99a803a4b529b03c69"
+    "i18n/en.yaml": "858954f9403f650dfd3e9e90cede68f998069a51dad2a0c26b15113ebc44b7dd",
+    "i18n/ko.yaml": "afecaea9f3792542ef273acf96a2707b4bad27de7cfb9814a8ca7cced6fc047d",
+    "i18n/typography.yaml": "49b9d06c17bdb757f306b4b8c720d019a69af98eeb7b03f63e1288442f21025a"
   },
   "symbol_prefix": "hmi_sample_suite",
-  "text_count": 470
+  "text_count": 471
 }

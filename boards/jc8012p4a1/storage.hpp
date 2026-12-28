@@ -37,6 +37,8 @@ class Storage {
   Storage(const Storage &) = delete;
   Storage &operator=(const Storage &) = delete;
   [[nodiscard]] bool ready() const noexcept { return media_ != nullptr && !raw_; }
+  /** 마지막 마운트 시도에서 카드가 응답하지 않았는지 저장소 작업 태스크가 확인한다. */
+  [[nodiscard]] bool card_not_detected() const noexcept { return card_not_detected_; }
   /** 용량 조회가 실패하면 재마운트 후 한 번 복구한다. 열린 파일이 없어야 한다. */
   [[nodiscard]] StorageStatus check_capacity() noexcept;
   /** 파일을 배타적으로 생성하고 동기화한다. 이름 충돌 시 기존 파일을 보존한다. */
@@ -71,6 +73,7 @@ class Storage {
   [[nodiscard]] StorageUsbStatus usb_status() const noexcept;
   Media *media_ = nullptr;
   bool raw_ = false;
+  bool card_not_detected_ = false;
 };
 
 }  // namespace hmi::boards::jc8012p4a1

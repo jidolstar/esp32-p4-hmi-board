@@ -2,6 +2,7 @@
 /.local/
 /.generated/
 /.pio/
+/diagnostics/jc8012p4a1_camera_probe/.pio/
 /build/
 /dist/
 /tools/assets/typography/node_modules/

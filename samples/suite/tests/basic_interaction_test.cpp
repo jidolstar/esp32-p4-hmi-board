@@ -714,7 +714,7 @@ bool verify_storage(SdlLvglPort &port, lv_obj_t *screen,
                     hmi::platform::windows::VirtualStorageAccess &card) {
   card.set_inserted(false);
   if (!reveal_dashboard_card(screen, "SD Storage") || !click_label(port, "SD Storage") ||
-      !find_label(screen, "Could not mount the card. Insert a FAT-formatted card and check again.") ||
+      !find_label(screen, "No SD card detected. Insert a card, then check again.") ||
       find_label(screen, "Total: 32.0 GiB") || !capture_scene(port, "sd-storage-missing")) {
     return false;
   }
@@ -723,6 +723,13 @@ bool verify_storage(SdlLvglPort &port, lv_obj_t *screen,
     return false;
   }
   card.set_inserted(true);
+  card.set_mount_failure(true);
+  if (!click_label(port, "Check card") ||
+      !find_label(screen, "Could not mount the card. Insert a FAT-formatted card and check again.") ||
+      find_label(screen, "Total: 32.0 GiB") || !capture_scene(port, "sd-storage-mount-failed")) {
+    return false;
+  }
+  card.set_mount_failure(false);
   if (!click_label(port, "Check card") || !find_label(screen, "SD card recognized.") ||
       !find_label(screen, "Total: 32.0 GiB") || !find_label(screen, "Free: 24.0 GiB")) {
     return false;
@@ -779,7 +786,7 @@ bool verify_storage(SdlLvglPort &port, lv_obj_t *screen,
   }
   card.set_inserted(false);
   return click_label(port, "Check card") &&
-         find_label(screen, "Could not mount the card. Insert a FAT-formatted card and check again.") &&
+         find_label(screen, "No SD card detected. Insert a card, then check again.") &&
          !find_label(screen, "Free: 24.0 GiB") && click_label(port, "Back to Dashboard") &&
          find_label(screen, "Sample Dashboard");
 }

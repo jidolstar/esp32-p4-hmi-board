@@ -59,9 +59,14 @@ void verify_file_work_and_failed_return() {
   port.set_inserted(false);
   port.set_usb_host_connected(false);
   assert(port.request(StorageOperation::reclaim_usb));
-  assert(storage.snapshot().result == StorageResult::mount_failed);
+  assert(storage.snapshot().result == StorageResult::no_media);
   assert(storage.snapshot().owner() == StorageOwner::none);
   port.set_inserted(true);
+  port.set_mount_failure(true);
+  assert(storage.request(StorageOperation::inspect));
+  assert(storage.snapshot().result == StorageResult::mount_failed);
+  assert(storage.snapshot().owner() == StorageOwner::none);
+  port.set_mount_failure(false);
   assert(storage.request(StorageOperation::inspect));
   assert(storage.snapshot().owner() == StorageOwner::hmi);
   assert(storage.snapshot().media_generation != first.media_generation);

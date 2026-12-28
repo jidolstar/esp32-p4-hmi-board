@@ -995,8 +995,21 @@ void test_original_settings(SdlLvglPort &port, const char *board_id) {
 
   click(port, TextId::dashboard_card_sd_storage_title, ko);
   require_label(TextId::storage_card_capacity, ko);
-  assert(find_label(lv_scr_act(), "32.0 GiB"));
+  storage.set_inserted(false);
   click(port, TextId::storage_action_refresh, ko);
+  require_label(TextId::storage_status_no_media, ko);
+  require_label(TextId::storage_message_no_media, ko);
+  capture(port, "sd-storage-missing-ko");
+  storage.set_inserted(true);
+  storage.set_mount_failure(true);
+  click(port, TextId::storage_action_refresh, ko);
+  require_label(TextId::storage_status_mount_failed, ko);
+  require_label(TextId::storage_message_mount_failed, ko);
+  assert(!find_label(lv_scr_act(), "32.0 GiB"));
+  capture(port, "sd-storage-mount-failed-ko");
+  storage.set_mount_failure(false);
+  click(port, TextId::storage_action_refresh, ko);
+  assert(find_label(lv_scr_act(), "32.0 GiB"));
   click(port, TextId::storage_action_verify, ko);
   require_label(TextId::storage_message_verified, ko);
   capture(port, "sd-storage-ko");

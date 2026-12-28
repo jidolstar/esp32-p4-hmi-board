@@ -19,6 +19,7 @@ TextId status_text(StorageResult result) {
     case StorageResult::busy: return TextId::sd_storage_status_busy;
     case StorageResult::ready: return TextId::sd_storage_status_ready;
     case StorageResult::verified: return TextId::sd_storage_status_verified;
+    case StorageResult::no_media: return TextId::sd_storage_status_no_media;
     case StorageResult::mount_failed: return TextId::sd_storage_status_mount_failed;
     case StorageResult::io_failed: return TextId::sd_storage_status_io_failed;
     case StorageResult::unavailable: return TextId::sd_storage_status_unavailable;

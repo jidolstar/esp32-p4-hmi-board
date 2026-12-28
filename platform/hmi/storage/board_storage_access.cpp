@@ -23,6 +23,10 @@ using storage::WavStatus;
 constexpr std::uint32_t kStreamWav = 0x102;
 constexpr std::uint32_t kFileWork = 0x103;
 
+StorageResult mount_failure(const board_target::Storage &card) noexcept {
+  return card.card_not_detected() ? StorageResult::no_media : StorageResult::mount_failed;
+}
+
 #if HMI_SD_WIFI_PROBE
 constexpr std::uint32_t kProbeBaseline = 0x100;
 constexpr std::uint32_t kProbeMatrix = 0x101;
@@ -117,7 +121,7 @@ void BoardStorageAccess::stream_wav(StorageSnapshot& current) noexcept {
   if (!board_storage::prepare_files(board_)) {
     wav_.fail(WavStatus::no_card);
     observe_media(current, 0U);
-    current.result = StorageResult::mount_failed;
+    current.result = mount_failure(board_.storage());
     return;
   }
   const auto mounted_id = board_storage::media_id(board_.storage());
@@ -147,7 +151,8 @@ void BoardStorageAccess::stream_wav(StorageSnapshot& current) noexcept {
   if (!ended) {
     current.result = StorageResult::io_failed;
     if (!cancel_wav_.load(std::memory_order_acquire)) wav_.fail(WavStatus::read_failed);
-  } else if (current.result == StorageResult::idle || current.result == StorageResult::mount_failed) {
+  } else if (current.result == StorageResult::idle || current.result == StorageResult::mount_failed ||
+             current.result == StorageResult::no_media) {
     current.result = StorageResult::ready;
   }
 }
@@ -191,6 +196,7 @@ void BoardStorageAccess::run_probe(bool matrix) noexcept {
       const auto result = run(StorageOperation::inspect);
       const auto stats = end_bus_sample();
       const char *outcome = result.result == StorageResult::ready ? "ok" :
+                            result.result == StorageResult::no_media ? "no-media" :
                             result.result == StorageResult::mount_failed ? "mount-failed" : "io-failed";
       if (stats.guard_budget_exceeded) {
         outcome = "guard-budget";
@@ -289,7 +295,7 @@ void BoardStorageAccess::worker() noexcept {
         const bool ended = !mounted || board_storage::finish_files(board_);
         observe_media(current, still_mounted && ended ? mounted_id : 0U);
         if (!still_mounted) {
-          current.result = StorageResult::mount_failed;
+          current.result = mount_failure(board_.storage());
         } else if (!ended) {
           current.result = StorageResult::io_failed;
         } else {
@@ -342,7 +348,7 @@ StorageSnapshot BoardStorageAccess::run(StorageOperation operation, std::uint64_
         return {0, 0, usb.host_detected ? StorageResult::usb_shared : StorageResult::usb_waiting,
                 true, usb.can_release, usb.io_failed};
       }
-      case board_storage::UsbStart::card_failed: return {0, 0, StorageResult::mount_failed};
+      case board_storage::UsbStart::card_failed: return {0, 0, mount_failure(board_.storage())};
       case board_storage::UsbStart::usb_failed: return {0, 0, StorageResult::usb_failed};
     }
   }
@@ -357,19 +363,20 @@ StorageSnapshot BoardStorageAccess::run(StorageOperation operation, std::uint64_
       return {0, 0, StorageResult::io_failed};
     }
     if (released == board_storage::UsbRelease::mount_failed) {
-      return {0, 0, StorageResult::mount_failed};
+      return {0, 0, mount_failure(board_.storage())};
     }
     // 성공하면 새 FAT 마운트로 용량을 다시 확인하고 파일 접근을 복구한다.
     operation = StorageOperation::inspect;
   }
   if (!board_.begin_storage()) {
-    return {0, 0, StorageResult::mount_failed};
+    return {0, 0, mount_failure(board_.storage())};
   }
   auto &card = board_.storage();
   const auto status = board_storage::capacity(card);
   // 용량 확인은 내부에서 다시 마운트할 수 있어서 최종 FAT의 카드 ID를 읽는다.
   mounted_id = status.mounted ? board_storage::media_id(card) : 0U;
-  StorageResult result = status.mounted ? StorageResult::ready : StorageResult::io_failed;
+  StorageResult result = status.mounted ? StorageResult::ready :
+      card.card_not_detected() ? StorageResult::no_media : StorageResult::io_failed;
   if (status.mounted && operation == StorageOperation::verify_file) {
     result = verify_file(card) ? StorageResult::verified : StorageResult::io_failed;
   }

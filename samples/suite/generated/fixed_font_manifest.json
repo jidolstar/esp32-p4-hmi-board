@@ -1,5 +1,5 @@
 {
-  "content_hash": "dc8f938b23644ad17bd0ff2f9b5f0834e437c9cf55a350b64d10e91c9b8a9bcb",
+  "content_hash": "1ee9823458334e576692d23d00417a4f4c1a320316c3888b0da93eb57d62cbca",
   "generator": "tools/assets/typography/generate.py",
   "header": {
     "bytes": 1501,
@@ -97,14 +97,14 @@
     },
     {
       "bpp": 4,
-      "bytes": 137879,
-      "glyph_count": 259,
+      "bytes": 138479,
+      "glyph_count": 260,
       "id": "error_16_bold",
       "output": "fonts/fixed/error_16_bold.c",
       "roles": [
         "error"
       ],
-      "sha256": "b9a4d98179020b94039e80547db21c6478136023aaab23a46924d3841ac7aea6",
+      "sha256": "3e0cad9793589097efd89796ada40d94daf055def4f8d454f6e863da46754f6d",
       "size": 16,
       "source": "tools/assets/typography/source/pyeojin-gothic/PyeojinGothic-Bold.ttf",
       "weight": "bold"
