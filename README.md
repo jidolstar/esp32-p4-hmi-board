@@ -1,8 +1,27 @@
 # ESP32-P4 7인치·10.1인치 HMI
 
-7인치 JC1060P470C, 10.1인치 JC8012P4A1 V3와 Windows 시뮬레이터에서 같은 LVGL `sample-suite`를 실행합니다. Dashboard에서 `Basic`, `UI Basics`, `Text Input`, `Display & Audio`를 열 수 있습니다. 상단 버튼으로 화면 언어를 바꾸고, `Text Input`의 가상 키보드에서 입력 언어를 별도로 선택합니다.
+Windows 시뮬레이터와 ESP32-P4 두 보드에서 같은 LVGL 화면과 앱 로직을 사용합니다. 7인치 JC1060P470C는 1024×600, 10.1인치 JC8012P4A1 V3는 1280×800으로 실행합니다.
 
-[하드웨어 참고자료](_doc/README.md) · [첫 샘플 이식 계획](_plan/2026-12/20261208_001_Jc8012p4a1SampleBootstrap.md) · [7인치·10.1인치 통합 계획](_plan/2026-12/20261215_002_DualBoardBuild.md)
+| 실행할 앱 | 프로필 | Windows에서 시작 |
+| --- | --- | --- |
+| [GO 모니터링](apps/go/profile.json) · 측정값 조회, 이력과 그래프 비교 | `go` | `.\go_run_windows.bat` |
+| [기능 샘플](samples/suite/profile.json) · 한·영 입력, Wi-Fi, MQTT, SD, 카메라 등 13개 화면 | `sample-suite` (기본값) | `.\samples_run_windows.bat` |
+
+[하드웨어 참고자료](_doc/README.md) · [GO 펌웨어 서버 운영 가이드](_doc/go_hmi_firmware_server.html) · [개발 계획](_plan/README.md) · [공통 UI](modules/ui/README.md)
+
+## 처음 실행하기
+
+새 PC에는 `uv`를 설치합니다. 배치는 `%USERPROFILE%\.local\bin`과 PATH에서 `uv.exe`를 찾습니다. 저장소 루트에서 PowerShell을 열고 아래 명령으로 프로필을 확인한 뒤 원하는 앱을 실행합니다. 보드 선택 메뉴를 열려면 `--board`와 보드 ID를 생략합니다.
+
+```powershell
+.\tools\project.bat list
+.\go_run_windows.bat --board jc8012p4a1
+.\samples_run_windows.bat --board jc1060p470c
+```
+
+첫 실행 시 `uv`가 `.local/python/`에 Python 3.12를 준비하고 `.venv/`를 만듭니다. 배치가 가상환경을 사용하므로 따로 활성화할 필요가 없습니다. 첫 Windows 빌드에서는 필요한 빌드 도구와 LVGL, SDL2를 내려받습니다. 창을 닫거나 Esc를 누르면 종료합니다.
+
+보드 참고자료까지 열려면 `git submodule update --init`으로 두 서브모듈을 받습니다. HMI 빌드에는 VS Code PlatformIO 확장의 Core 또는 별도로 설치한 PlatformIO Core가 필요합니다.
 
 ## GO 앱 실행과 빌드
 
@@ -18,22 +37,39 @@
 | `go_generate_fonts.bat` | GO 카탈로그와 고정 글꼴, 사이트·포인트 이름용 글꼴 생성. `--check`로 생성 결과 검사 |
 
 ```powershell
-.\go_run_windows.bat --board jc1060p470c
 .\go_prepare.bat --host all
+.\go_build.bat --host windows
 .\go_build.bat --host hmi --board all
-.\go_release.bat
+.\tools\project.bat check --host windows --profile go
 .\go_generate_fonts.bat --check
 ```
 
 HMI 빌드 결과는 `.pio/build/hmi/hmi-jc1060p470c-go/firmware.bin`과 `.pio/build/hmi/hmi-jc8012p4a1-go/firmware.bin`에 생성됩니다. 실기기 실행 메뉴에서는 연결한 보드의 실제 COM 포트를 선택합니다.
 
+### GO 계정 연결과 그래프 비교
+
+1. HMI에서 **설정 → Wi-Fi**를 열어 네트워크에 연결합니다. 숨겨진 SSID는 **직접 입력**을 선택합니다. Windows의 Wi-Fi는 가상 네트워크이며 GO 조회에는 PC 네트워크를 사용합니다.
+2. **설정 → GO 계정 → API 키 등록·변경**에서 **직접 입력** 또는 **QR로 입력**을 선택합니다. 직접 입력할 때는 `go_data_` 뒤의 영문·숫자 48자를 입력합니다. QR을 스캔한 경우에도 키를 확인한 뒤 **API 키 등록**을 누릅니다.
+3. **설정 → 표시 데이터**에서 모니터링할 측정 항목을 선택합니다. 모니터링 화면에서 항목을 눌러 이력을 확인합니다.
+4. **그래프 비교**에서 종류와 단위가 같은 항목 2~3개를 선택한 뒤 **비교 보기**를 누릅니다. 이전 조합은 **최근 비교 다시 보기**에서 다시 열 수 있습니다.
+
+HMI는 재시작 시 저장한 Wi-Fi와 API 키를 복원합니다. Windows 화면 테스트는 테스트 응답을 사용하므로 운영 키 없이 실행할 수 있습니다.
+
+개발용 키를 빌드에 포함하려면 [예제 헤더](apps/go/go_api_credentials.example.hpp)를 `apps/go/go_api_credentials.local.hpp`로 복사해 사용합니다. 이 파일은 Git과 GO 릴리스 패키지 빌드에서 제외됩니다. 기존 빌드에서 헤더를 처음 추가하거나 제거한 경우 `(Get-Item .\apps\go\app.cpp).LastWriteTime = Get-Date`로 소스 수정 시각을 갱신한 다음 다시 빌드합니다.
+
+### 기기에서 OTA 업데이트
+
+서버에 등록된 HMI를 Wi-Fi에 연결하고 **업데이트 확인**에서 새 버전을 확인합니다. **업데이트 설치**를 승인하면 기기가 펌웨어를 내려받아 기록하고 검증한 뒤 재시작합니다. 재시작 후 표시된 버전을 확인합니다.
+
 ### GO 릴리스
 
-인자 없이 실행하면 [운영 관리자](https://go-secure.polylink.co.kr/hmi-firmware)에 연결합니다. 같은 작업은 `.\tools\project.bat go-release`로 실행할 수 있습니다.
+**`.\go_release.bat`를 인자 없이 실행하면 빌드 성공 후 운영 서버에 두 이미지를 자동 등록합니다.** 게시 여부는 등록 후 선택합니다. 로컬 패키지만 만들려면 `.\go_release.bat --local`을 사용합니다.
+
+프로젝트 명령으로는 `.\tools\project.bat go-release`를 실행합니다. 등록한 버전과 게시 상태는 [운영 관리자](https://go-secure.polylink.co.kr/hmi-firmware)에서 확인합니다.
 
 1. 열린 브라우저에서 Google 관리자 계정으로 로그인합니다. 직접 실행한 터미널에 표시된 연결 코드를 5분 안에 입력하고 승인합니다. 승인 권한은 다음 버전 한 건에 한하며 최대 1시간 동안 유효합니다. 등록이 끝날 때까지 관리자 계정에서 로그아웃하지 마세요.
 2. 서버가 알려 준 버전을 확인하고 변경 이력을 여러 줄로 입력합니다. 마침표 하나만 입력한 줄로 마칩니다. 바로 마침표를 입력하면 이력을 생략합니다.
-3. 두 보드의 앱을 빌드합니다. 버전과 보드 표시를 검사한 뒤 두 이미지와 변경 이력, SHA-256을 담은 release.json을 build/go-releases/ 아래에 보관합니다.
+3. 두 보드의 앱을 빌드합니다. 버전과 보드 표시를 검사한 뒤 두 이미지와 변경 이력, SHA-256을 담은 `release.json`을 `build/go-releases/` 아래에 보관합니다.
 4. 빌드가 성공하면 두 이미지를 자동으로 업로드합니다. 서버가 반환한 크기와 SHA-256이 로컬 파일과 일치하면 게시 여부를 한 번 묻습니다. Y를 입력하면 즉시 게시합니다. N 또는 Enter를 누르면 서버에 등록된 상태로 남아 관리자 화면에서 나중에 게시할 수 있습니다.
 
 이미 빌드한 패키지는 `.\go_release.bat --package <패키지_폴더>`로 다시 빌드하지 않고 등록할 수 있습니다. 서버의 다음 버전과 일치해야 하며 저장된 변경 이력을 그대로 사용합니다.
@@ -46,19 +82,11 @@ HMI 빌드 결과는 `.pio/build/hmi/hmi-jc1060p470c-go/firmware.bin`과 `.pio/b
 | `.\go_release.bat --version 1.0.14` | 지정한 버전으로 로컬 패키지만 생성 |
 | `.\go_release.bat --local` | [프로필 기본 버전](apps/go/release_version.txt)으로 로컬 패키지만 생성 |
 
-서버 연결에는 GO 관리자 웹의 연결 승인 화면과 /api/admin/hmi/cli/ API가 함께 배포되어 있어야 합니다. 서버에는 변경 이력 열을 추가하는 마이그레이션, 요청 간에 공유되는 잠금 지원 캐시, 두 이미지를 한 번에 받을 수 있는 업로드 설정이 필요합니다. 서버 배포 전에는 로컬 패키지를 만들어 관리자에서 수동 등록할 수 있습니다.
+서버 연결에는 GO 관리자 웹의 연결 승인 화면과 `/api/admin/hmi/cli/` API가 함께 배포되어 있어야 합니다. 서버에는 변경 이력 열을 추가하는 마이그레이션, 요청 간에 공유되는 잠금 지원 캐시, 두 이미지를 한 번에 받을 수 있는 업로드 설정이 필요합니다. 서버 배포 전에는 로컬 패키지를 만들어 관리자에서 수동 등록할 수 있습니다.
 
-HMI에서 **설정 → Wi-Fi**를 열고 네트워크를 검색해 접속합니다. 숨겨진 네트워크의 SSID는 **직접 입력**에서 입력합니다. **설정 → GO 계정 → API 키 등록·변경**에서 발급받은 GO API 키를 입력하고 **저장 및 조회**를 누릅니다. 조회 결과는 GO 계정 화면에서 확인할 수 있습니다.
+## 샘플 실행과 검증
 
-HMI는 저장한 Wi-Fi와 API 키를 재시작 시 복원합니다. Windows의 Wi-Fi는 가상 네트워크이며 GO 조회는 PC 네트워크를 사용합니다. Windows `check`의 화면 테스트는 운영 키 없이 테스트 응답으로 검증합니다.
-
-이미 빌드한 상태에서 로컬 키 헤더를 처음 만들거나 제거할 때는 `(Get-Item .\apps\go\app.cpp).LastWriteTime = Get-Date`로 소스 수정 시각을 갱신한 다음 빌드합니다. 이전 컴파일에서 존재하지 않던 헤더는 증분 빌드의 의존성 목록에 없을 수 있습니다.
-
-## Windows에서 실행
-
-루트의 `samples_run_windows.bat`를 더블클릭한 다음 `1`로 7인치(1024×600), `2`로 10.1인치(1280×800)를 선택하고 Enter를 누릅니다. `Q`를 입력하면 종료합니다. `samples_*.bat`는 `sample-suite` 전용입니다. 첫 실행에서는 `uv`가 프로젝트의 `.local/python/`에 Python 3.12를 준비하고 `.venv/`를 만듭니다. 이후 Windows 실행과 HMI 빌드는 모두 `.venv/Scripts/python.exe`로 프로젝트 명령을 실행합니다. 가상환경 활성화는 배치 실행에 필요하지 않습니다.
-
-새 PC에서는 `uv`를 먼저 설치합니다. 배치는 사용자 설치 경로인 `%USERPROFILE%\.local\bin`과 PATH에서 `uv.exe`를 찾습니다. Windows 첫 빌드에서는 CMake, Ninja, 컴파일러와 Git 중 필요한 도구를 프로젝트 로컬 캐시에 준비하고 LVGL과 SDL2를 가져옵니다. 창 닫기 또는 Esc로 종료합니다.
+Dashboard에서 기능을 선택합니다. 상단 버튼으로 화면 언어를 바꾸고, `Text Input`의 가상 키보드에서 입력 언어를 따로 선택합니다. **MQTT 데이터**에서는 메시지를 수신하고 시험 메시지를 발행할 수 있습니다. 평문 MQTT를 사용하므로 신뢰할 수 있는 테스트망에서 [로컬 MQTT 테스트 서버](samples/mqtt-test-server/README.md)로 확인합니다.
 
 ```powershell
 .\samples_build.bat --host windows
@@ -74,7 +102,7 @@ HMI는 저장한 Wi-Fi와 API 키를 재시작 시 복원합니다. Windows의 W
 
 Windows 실행 파일에 `--board jc1060p470c --screenshot <경로.bmp>`를 전달하면 7인치 시작 화면을 저장할 수 있습니다. `--board jc8012p4a1`을 선택하면 10.1인치 시작 화면을 저장합니다. Windows의 보드 ID는 화면 크기와 **인터페이스 정보**의 안내 대상을 선택합니다.
 
-## Windows·HMI 준비와 빌드
+### 샘플 빌드와 PlatformIO 환경
 
 `samples_prepare.bat`와 `samples_build.bat`에서 Windows, 7인치 HMI, 10.1인치 HMI, 전체를 선택할 수 있습니다. 전체를 선택하면 Windows와 두 HMI 보드를 차례로 처리합니다. 대상 선택 후에는 다음에 바로 쓸 BAT 명령과 같은 작업을 하는 `tools/project.bat` 명령이 표시됩니다. 여러 대상을 선택한 경우 BAT를 한 번 실행하거나 표시된 프로젝트 명령을 위에서부터 실행하면 됩니다.
 
@@ -84,7 +112,7 @@ Windows 실행 파일에 `--board jc1060p470c --screenshot <경로.bmp>`를 전�
 .\samples_build.bat --host all
 ```
 
-HMI 빌드는 PlatformIO 확장에 포함된 Core 또는 별도로 설치한 Core를 사용합니다. BAT와 VS Code는 같은 환경과 `.pio/build/hmi/<환경 이름>/firmware.bin`을 사용합니다.
+BAT와 VS Code는 같은 환경과 `.pio/build/hmi/<환경 이름>/firmware.bin`을 사용합니다.
 
 | 보드 | PlatformIO 환경 |
 | --- | --- |
@@ -140,7 +168,7 @@ monitor_port = COM13
 5. Dashboard에서 `Text Input`을 열고 이름·메모·값을 한글과 영문으로 입력합니다. 입력 위치를 터치해 커서를 옮기고 글자 삭제, 입력 내용 수정, 검토와 확인을 검사합니다. Windows에서는 PC 키보드와 IME로도 입력할 수 있습니다.
 6. Dashboard에서 `Basic`을 다시 열고 카운터가 0부터 시작하는지 확인합니다. 전원을 다시 켜면 Dashboard가 먼저 표시됩니다.
 7. `Display & Audio`에서 밝기·음량 변경, 스피커 미리 듣기와 재부팅 후 설정 복원을 확인합니다. [화면과 음량 검증 항목](_plan/2026-12/20261209_002_DisplayAudioPort.md)
-8. **SD 저장소**에서 카드 용량과 읽기·쓰기 검사를 확인합니다. PC에서 SD를 사용하려면 고속 Type-C **USB P4**에 데이터 케이블을 연결하고 **PC에 SD 공유**를 누릅니다. 5초 안에 PC의 저장장치 요청이 없으면 포트와 케이블을 확인하라는 메시지가 표시됩니다. 케이블을 다시 연결하면 공유 상태가 자동으로 갱신됩니다. Windows에서 드라이브를 안전하게 꺼낸 뒤 **HMI로 SD 반환**을 누르면 HMI에서 카드를 다시 확인할 수 있습니다. 업로드와 시리얼 로그는 CH340이 연결된 **USB UART0 P4**를 사용합니다. [SD 저장소와 USB MSC 검증 항목](_plan/2026-12/20261209_004_SdStoragePort.md)
+8. **SD 저장소**에서 카드 용량과 읽기·쓰기 검사를 확인합니다. 카드가 감지되지 않으면 삽입 상태를 확인하고, 마운트 실패가 표시되면 카드의 파일 시스템을 확인합니다. PC에서 SD를 사용하려면 고속 Type-C **USB P4**에 데이터 케이블을 연결하고 **PC에 SD 공유**를 누릅니다. 5초 안에 PC의 저장장치 요청이 없으면 포트와 케이블을 확인하라는 메시지가 표시됩니다. 케이블을 다시 연결하면 공유 상태가 자동으로 갱신됩니다. Windows에서 드라이브를 안전하게 꺼낸 뒤 **HMI로 SD 반환**을 누르면 HMI에서 카드를 다시 확인할 수 있습니다. 업로드와 시리얼 로그는 CH340이 연결된 **USB UART0 P4**를 사용합니다. [SD 저장소와 USB MSC 검증 항목](_plan/2026-12/20261209_004_SdStoragePort.md)
 
 ### 인터페이스 정보와 홈 화면 스크롤
 
@@ -184,7 +212,7 @@ Remove-Item Env:HMI_TEST_VISIBLE
 
 ## 프로젝트 구조
 
-`samples/suite/`가 샘플과 화면 상태를, `profiles/`가 프로필 선택을, `hosts/`가 앱과 실행 환경의 조립을 담당합니다. Windows SDL 처리는 `platform/windows/`에 있습니다. 실기기 드라이버와 LVGL 포트는 `boards/jc1060p470c/`와 `boards/jc8012p4a1/`의 공개 `Board` 뒤에서 관리합니다. [10.1인치 드라이버 출처](boards/jc8012p4a1/internal/vendor/README.md)
+[GO](apps/go/page_registry.json)와 [샘플](samples/suite/page_registry.json)은 각 앱의 `page_registry.json`에 화면을 등록합니다. `modules/`는 공통 기능을, [프로필 레지스트리](profiles/registry.json)는 기본 프로필과 앱 목록을, `hosts/`가 앱과 실행 환경의 조립을 담당합니다. Windows SDL 처리는 `platform/windows/`에 있습니다. 실기기 드라이버와 LVGL 포트는 `boards/jc1060p470c/`와 `boards/jc8012p4a1/`의 공개 `Board` 뒤에서 관리합니다. [10.1인치 드라이버 출처](boards/jc8012p4a1/internal/vendor/README.md)
 
 ### 공통 포트의 동작 기준
 
