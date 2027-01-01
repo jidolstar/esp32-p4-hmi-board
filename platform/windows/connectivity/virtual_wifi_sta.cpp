@@ -202,12 +202,11 @@ VirtualWifiSta::take_signal_sample() {
 }
 
 MemoryWifiStationSettingsStore::~MemoryWifiStationSettingsStore() {
-  hmi::connectivity::clear_wifi_station_credential(saved_);
+  for (auto& entry : saved_.entries) hmi::connectivity::clear_wifi_station_credential(entry);
 }
 
 hmi::connectivity::WifiStationSettingsLoadStatus
-MemoryWifiStationSettingsStore::load(
-    hmi::connectivity::WifiStationCredential& output) {
+MemoryWifiStationSettingsStore::read_history(History& output) {
   if (fail_load_) {
     return hmi::connectivity::WifiStationSettingsLoadStatus::storage_error;
   }
@@ -218,13 +217,12 @@ MemoryWifiStationSettingsStore::load(
   return hmi::connectivity::WifiStationSettingsLoadStatus::loaded;
 }
 
-bool MemoryWifiStationSettingsStore::save(
-    const hmi::connectivity::WifiStationCredential& credential) {
+bool MemoryWifiStationSettingsStore::write_history(const History& history) {
   ++save_count_;
   if (fail_save_) {
     return false;
   }
-  saved_ = credential;
+  saved_ = history;
   present_ = true;
   return true;
 }
@@ -233,7 +231,7 @@ bool MemoryWifiStationSettingsStore::erase() {
   if (fail_erase_) {
     return false;
   }
-  hmi::connectivity::clear_wifi_station_credential(saved_);
+  for (auto& entry : saved_.entries) hmi::connectivity::clear_wifi_station_credential(entry);
   present_ = false;
   return true;
 }

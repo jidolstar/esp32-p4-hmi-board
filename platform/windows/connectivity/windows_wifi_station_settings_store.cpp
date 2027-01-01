@@ -3,7 +3,7 @@
 #include <windows.h>
 #include <wincred.h>
 
-#include <array>
+
 #include <cstdio>
 #include <cstring>
 
@@ -37,7 +37,7 @@ WindowsWifiStationSettingsStore::WindowsWifiStationSettingsStore(const char* pro
   if (length <= 0 || static_cast<std::size_t>(length) >= sizeof(target_)) target_[0] = '\0';
 }
 
-WifiStationSettingsLoadStatus WindowsWifiStationSettingsStore::load(WifiStationCredential& output) {
+WifiStationSettingsLoadStatus WindowsWifiStationSettingsStore::read_history(History& history) {
   if (!target_[0]) return WifiStationSettingsLoadStatus::storage_error;
   PCREDENTIALA entry = nullptr;
   if (!CredReadA(target_, CRED_TYPE_GENERIC, 0, &entry)) {
@@ -45,29 +45,29 @@ WifiStationSettingsLoadStatus WindowsWifiStationSettingsStore::load(WifiStationC
         WifiStationSettingsLoadStatus::storage_error;
   }
 
-  const bool valid = decode(entry->CredentialBlob, entry->CredentialBlobSize, output);
+  bool valid = entry->CredentialBlob && entry->CredentialBlobSize == sizeof(History);
+  if (valid) {
+    std::memcpy(&history, entry->CredentialBlob, sizeof(history));
+  } else if (decode(entry->CredentialBlob, entry->CredentialBlobSize, history.entries[0])) {
+    history.count = 1;
+    seal(history);
+    valid = true;
+  }
   if (entry->CredentialBlob) SecureZeroMemory(entry->CredentialBlob, entry->CredentialBlobSize);
   CredFree(entry);
   return valid ? WifiStationSettingsLoadStatus::loaded : WifiStationSettingsLoadStatus::invalid;
 }
 
-bool WindowsWifiStationSettingsStore::save(const WifiStationCredential& credential) {
-  if (!target_[0] || validate_wifi_station_credential(credential, CredentialInputSource::service_tool) !=
-      CredentialValidationError::none) return false;
-
-  std::array<std::uint8_t, kPayloadCapacity> payload{kSchema, credential.ssid_length, credential.password_length};
-  std::memcpy(payload.data() + kHeaderSize, credential.ssid, credential.ssid_length);
-  std::memcpy(payload.data() + kHeaderSize + credential.ssid_length, credential.password, credential.password_length);
-
+bool WindowsWifiStationSettingsStore::write_history(const History& history) {
+  static_assert(sizeof(History) <= CRED_MAX_CREDENTIAL_BLOB_SIZE);
+  if (!target_[0]) return false;
   CREDENTIALA entry{};
   entry.Type = CRED_TYPE_GENERIC;
   entry.TargetName = target_;
-  entry.CredentialBlob = payload.data();
-  entry.CredentialBlobSize = static_cast<DWORD>(kHeaderSize + credential.ssid_length + credential.password_length);
+  entry.CredentialBlob = reinterpret_cast<BYTE*>(const_cast<History*>(&history));
+  entry.CredentialBlobSize = sizeof(history);
   entry.Persist = CRED_PERSIST_LOCAL_MACHINE;
-  const bool saved = CredWriteA(&entry, 0) != FALSE;
-  SecureZeroMemory(payload.data(), payload.size());
-  return saved;
+  return CredWriteA(&entry, 0) != FALSE;
 }
 
 bool WindowsWifiStationSettingsStore::erase() {

@@ -555,10 +555,10 @@ bool wifi_submission_matches = true;
 
 void verify_wifi_submission(std::string_view ssid, std::string_view password) {
   constexpr std::string_view expected_ssids[] = {
-      "HMI-LAB", "HMI-LAB", "Guest-Network", "Guest-Network"};
+      "HMI-LAB", "HMI-LAB", "Guest-Network", "Guest-Network", "HMI-LAB"};
   constexpr std::string_view expected_passwords[] = {
-      "incorrect", "starter123", "", ""};
-  wifi_submission_matches &= wifi_submission_count < 4 &&
+      "incorrect", "starter123", "", "", "starter123"};
+  wifi_submission_matches &= wifi_submission_count < 5 &&
       ssid == expected_ssids[wifi_submission_count] &&
       password == expected_passwords[wifi_submission_count];
   ++wifi_submission_count;
@@ -661,6 +661,25 @@ bool verify_wifi(SdlLvglPort &port, lv_obj_t *screen,
                  wifi_submission_count);
     return false;
   }
+  // 저장 정보는 화면의 입력 추적기로 전달하지 않고, 실패하면 빈 암호 입력창을 연다.
+  if (!click_label(port, "Disconnect") || !wait_for_wifi_label(port, screen, "Forget all networks") ||
+      !capture_scene(port, "wifi-disconnected")) return false;
+  wifi_port.set_scenario(VirtualWifiScenario::authentication_failure);
+  if (!click_label_on(port, networks, "HMI-LAB") ||
+      !wait_for_wifi_label(port, modal_layer, "The password is incorrect.") ||
+      !find_label(modal_layer, "Password") || find_label(modal_layer, "starter123") ||
+      wifi_submission_count != 4 || !capture_scene(port, "wifi-remembered-failure")) return false;
+  wifi_port.set_scenario(VirtualWifiScenario::normal);
+  if (!send_text(port, "starter123") || !send_key(port, SDLK_RETURN) ||
+      !wait_for_wifi_label(port, screen, "Network connected and settings saved.") ||
+      wifi_submission_count != 5 || !wifi_submission_matches ||
+      !click_label(port, "Disconnect") || !click_label_on(port, networks, "HMI-LAB") ||
+      !wait_for_wifi_label(port, screen, "Network connected and settings saved.") ||
+      wifi_submission_count != 5 || !click_label(port, "Disconnect") ||
+      !click_label(port, "Enter network manually") || !send_text(port, "HMI-LAB") ||
+      !click_label_on(port, modal_layer, "Next") ||
+      !wait_for_wifi_label(port, screen, "Network connected and settings saved.") ||
+      wifi_submission_count != 5) return false;
   return click_label(port, "한국어") &&
          click_label(port, "네트워크 직접 입력") && send_text(port, "Guest-Network") &&
          click_label_on(port, modal_layer, "다음") &&

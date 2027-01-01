@@ -95,9 +95,7 @@ class WifiApRuntime {
   WifiApConfig config_{};
   WifiApRuntimeSnapshot snapshot_{};
   std::uint32_t state_started_ms_ = 0U;
-  std::uint32_t last_sta_retry_ms_ = 0U;
   bool restore_started_ = false;
-  bool sta_recovery_pending_ = false;
   WifiApStationPolicy station_policy_ =
       WifiApStationPolicy::suspend_and_restore;
 };

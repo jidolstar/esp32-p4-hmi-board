@@ -1,5 +1,5 @@
 {
-  "content_hash": "bd39af8c9771f91ab788c0837a6f9d62c8e99779537b7cd49cf94fddc420e4ac",
+  "content_hash": "b8b09e01d464dd65978dcb4816f54bc3262dbd65b7fff8ef1c5e0e2a8f84048e",
   "cpp_namespace": "hmi::apps::go::generated",
   "entries": [
     {
@@ -2083,6 +2083,11 @@
       "role": "control"
     },
     {
+      "key": "wifi.action.forget_all",
+      "placeholders": [],
+      "role": "control"
+    },
+    {
       "key": "wifi.action.manual_entry",
       "placeholders": [],
       "role": "control"
@@ -2317,10 +2322,10 @@
   "schema_version": 1,
   "sources": {
     "i18n/catalog.json": "48a91dc5fb6aef4c32e3cfc587e747804c3984d8be73ebb50daf865e7b08bc7a",
-    "i18n/en.yaml": "80d5a761ecc571bf525d27c33e4c5c4b0a1b3f7287bd764a92ba7ce010fb6301",
-    "i18n/ko.yaml": "bb625ae3fe0701eb64033b2479bd1d0dae2765a8d07187096b6446bddb4f97c1",
-    "i18n/typography.yaml": "87046a0a12e5918fe4e2c95a6bdf99486f5473870d9e0039179689d151a5ee86"
+    "i18n/en.yaml": "2f7cd83e32a6722bfcd1666f0765d4979d50cc130c24c4d23745ba3b9dc7f377",
+    "i18n/ko.yaml": "e45862ca419ab013b562603a81b30a40b75bb80e2702679445d52ea1d8a75eb9",
+    "i18n/typography.yaml": "29f50c03de3e2b67ae836cd9b2558a973ad836b6a7a15b7da693044b9f38be17"
   },
   "symbol_prefix": "hmi_go",
-  "text_count": 417
+  "text_count": 418
 }

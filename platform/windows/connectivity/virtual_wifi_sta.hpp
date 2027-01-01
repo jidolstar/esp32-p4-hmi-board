@@ -70,7 +70,7 @@ class VirtualWifiSta final : public hmi::connectivity::WifiStaPort {
   bool fail_radio_change_ = false;
 };
 
-/** Windows process memory에만 credential 하나를 보관하는 실패 주입 가능 store다. */
+/** Windows process memory에만 연결 이력를 보관하는 실패 주입 가능 store다. */
 class MemoryWifiStationSettingsStore final
     : public hmi::connectivity::WifiStationSettingsStore {
  public:
@@ -81,14 +81,13 @@ class MemoryWifiStationSettingsStore final
   void set_fail_erase(bool value) noexcept { fail_erase_ = value; }
   [[nodiscard]] unsigned save_count() const noexcept { return save_count_; }
 
-  hmi::connectivity::WifiStationSettingsLoadStatus load(
-      hmi::connectivity::WifiStationCredential& output) override;
-  bool save(
-      const hmi::connectivity::WifiStationCredential& credential) override;
   bool erase() override;
 
  private:
-  hmi::connectivity::WifiStationCredential saved_{};
+  using History = hmi::connectivity::WifiStationHistory;
+  hmi::connectivity::WifiStationSettingsLoadStatus read_history(History& history) override;
+  bool write_history(const History& history) override;
+  History saved_{};
   bool present_ = false;
   bool fail_load_ = false;
   bool fail_save_ = false;

@@ -1,6 +1,10 @@
 #include "hmi/connectivity/wifi_station_settings.hpp"
 
 #include <cstring>
+#include <memory>
+#include <new>
+
+#include "hmi/connectivity/wifi_station_settings_store.hpp"
 
 namespace hmi::connectivity {
 namespace {
@@ -144,6 +148,109 @@ bool format_wifi_ssid_for_log(const WifiStationCredential& credential,
   }
   output[cursor] = '\0';
   return true;
+}
+
+namespace {
+
+// UI 태스크 스택에 이력을 쌓지 않고 오류 경로에서도 비밀번호를 지운다.
+struct HistoryBuffer : WifiStationHistory {
+  ~HistoryBuffer() {
+    for (auto& entry : entries) clear_wifi_station_credential(entry);
+  }
+};
+
+std::unique_ptr<HistoryBuffer> history_buffer() {
+  return std::unique_ptr<HistoryBuffer>(new (std::nothrow) HistoryBuffer{});
+}
+
+bool matches(const WifiStationCredential& entry, const char* ssid, std::size_t length) {
+  return entry.ssid_length == length && std::memcmp(entry.ssid, ssid, length) == 0;
+}
+
+using Status = WifiStationSettingsLoadStatus;
+}  // namespace
+
+void WifiStationSettingsStore::seal(WifiStationHistory& history) noexcept {
+  const auto* bytes = reinterpret_cast<const unsigned char*>(&history);
+  std::uint32_t hash = 2166136261U;
+  for (std::size_t i = 0; i < offsetof(WifiStationHistory, checksum); ++i) {
+    hash = (hash ^ bytes[i]) * 16777619U;
+  }
+  history.checksum = hash;
+}
+
+Status WifiStationSettingsStore::read_valid(WifiStationHistory& history) {
+  const auto status = read_history(history);
+  if (status != Status::loaded) return status;
+  const auto checksum = history.checksum;
+  seal(history);
+  if (history.schema != 2 || history.count == 0 || history.count > history.capacity ||
+      history.automatic > 1 || history.checksum != checksum) return Status::invalid;
+  for (std::size_t i = 0; i < history.count; ++i) {
+    if (validate_wifi_station_credential(history.entries[i], CredentialInputSource::service_tool)
+        != CredentialValidationError::none) return Status::invalid;
+  }
+  return Status::loaded;
+}
+
+Status WifiStationSettingsStore::load(WifiStationCredential& output, bool* automatic) {
+  auto history = history_buffer();
+  if (!history) return Status::storage_error;
+  const auto status = read_valid(*history);
+  if (status == Status::loaded) {
+    output = history->entries[0];
+    if (automatic) *automatic = history->automatic != 0;
+  }
+  return status;
+}
+
+bool WifiStationSettingsStore::lookup(const char* ssid, std::size_t length,
+                                      WifiStationCredential& output) {
+  auto history = history_buffer();
+  if (!ssid || !history || read_valid(*history) != Status::loaded) return false;
+  for (std::size_t i = 0; i < history->count; ++i) {
+    if (matches(history->entries[i], ssid, length)) {
+      output = history->entries[i];
+      return true;
+    }
+  }
+  return false;
+}
+
+bool WifiStationSettingsStore::save(const WifiStationCredential& credential) {
+  if (validate_wifi_station_credential(credential, CredentialInputSource::service_tool)
+      != CredentialValidationError::none) return false;
+  auto history = history_buffer();
+  if (!history) return false;
+  const auto status = read_valid(*history);
+  if (status != Status::loaded && status != Status::not_found) return false;
+  std::size_t index = 0;
+  while (index < history->count &&
+         !matches(history->entries[index], credential.ssid, credential.ssid_length)) ++index;
+  // 이미 최상위에 있는 같은 자격 증명으로 재접속하면 플래시 쓰기를 생략한다.
+  if (index == 0 && history->count && history->automatic &&
+      history->entries[0].password_length == credential.password_length &&
+      std::memcmp(history->entries[0].password, credential.password, credential.password_length) == 0) {
+    return true;
+  }
+  if (index == history->count && index < history->capacity) ++history->count;
+  if (index == history->capacity) --index;
+  for (; index > 0; --index) history->entries[index] = history->entries[index - 1];
+  history->entries[0] = credential;
+  history->automatic = 1;
+  seal(*history);
+  return write_history(*history);
+}
+
+bool WifiStationSettingsStore::disable_auto_connect() {
+  auto history = history_buffer();
+  if (!history) return false;
+  const auto status = read_valid(*history);
+  if (status != Status::loaded) return status == Status::not_found;
+  if (!history->automatic) return true;
+  history->automatic = 0;
+  seal(*history);
+  return write_history(*history);
 }
 
 }  // namespace hmi::connectivity

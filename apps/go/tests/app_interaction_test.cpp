@@ -5,6 +5,7 @@
 #include <string>
 #include <vector>
 #include <windows.h>
+#include <wincred.h>
 
 #include "app.hpp"
 #include "connectivity/virtual_wifi_sta.hpp"
@@ -1143,6 +1144,18 @@ void test_windows_wifi_credentials_reopen() {
   WindowsWifiStationSettingsStore cleanup(profile);
   WifiStationCredential credential{};
   assert(cleanup.load(credential) == WifiStationSettingsLoadStatus::not_found);
+  // 이전 버전에서 사용한 단일 SSID 형식으로 저장한 뒤 최초 연결과 이력 전환을 확인한다.
+  char target[96]{};
+  std::snprintf(target, sizeof(target), "HMI/%s/WIFI_STATION", profile);
+  BYTE legacy[] = {1, 7, 10, 'H', 'M', 'I', '-', 'L', 'A', 'B',
+                   's', 't', 'a', 'r', 't', 'e', 'r', '1', '2', '3'};
+  CREDENTIALA old{};
+  old.Type = CRED_TYPE_GENERIC;
+  old.TargetName = target;
+  old.CredentialBlob = legacy;
+  old.CredentialBlobSize = sizeof(legacy);
+  old.Persist = CRED_PERSIST_LOCAL_MACHINE;
+  assert(CredWriteA(&old, 0));
   const auto run_connection = [](WifiStaRegistration &wifi) {
     for (std::uint32_t elapsed = 50; elapsed <= 500; elapsed += 50) wifi.tick(elapsed);
     assert(wifi.snapshot().state == WifiRegistrationState::saved && wifi.snapshot().has_ip);
@@ -1153,10 +1166,12 @@ void test_windows_wifi_credentials_reopen() {
     WindowsWifiStationSettingsStore store(profile);
     WifiStaRegistration wifi(radio, store);
     assert(wifi.begin(0, true));
-    constexpr std::uint8_t ssid[] = "HMI-LAB";
-    constexpr std::uint8_t password[] = "starter123";
-    assert(wifi.connect_hidden(ssid, sizeof(ssid) - 1, password, sizeof(password) - 1, WifiSecurity::personal));
     run_connection(wifi);
+    assert(wifi.request_scan());
+    for (unsigned i = 1; i <= 6; ++i) wifi.tick(500 + i);
+    assert(wifi.connect_remembered(wifi.scan_snapshot().generation, 0));
+    for (unsigned i = 1; i <= 6; ++i) wifi.tick(510 + i);
+    assert(wifi.snapshot().has_ip);
   }
   {
     VirtualWifiSta radio;
@@ -1164,6 +1179,19 @@ void test_windows_wifi_credentials_reopen() {
     WifiStaRegistration wifi(radio, store);
     assert(wifi.begin(0, true));
     assert(wifi.snapshot().has_saved_credential);
+    run_connection(wifi);
+    constexpr std::uint8_t guest[] = "Guest-Network";
+    assert(wifi.connect_hidden(guest, sizeof(guest) - 1, nullptr, 0, WifiSecurity::open));
+    for (unsigned i = 1; i <= 6; ++i) wifi.tick(500 + i * 50);
+    assert(wifi.snapshot().has_ip && wifi.disconnect());
+  }
+  {
+    VirtualWifiSta radio;
+    WindowsWifiStationSettingsStore store(profile);
+    WifiStaRegistration wifi(radio, store);
+    assert(wifi.begin(0, true) && wifi.request_scan());
+    for (unsigned i = 1; i <= 6; ++i) wifi.tick(i);
+    assert(!wifi.snapshot().has_ip && wifi.connect_remembered(wifi.scan_snapshot().generation, 0));
     run_connection(wifi);
     assert(wifi.forget());
   }

@@ -1,5 +1,5 @@
 {
-  "content_hash": "1ee9823458334e576692d23d00417a4f4c1a320316c3888b0da93eb57d62cbca",
+  "content_hash": "2f86076e605226ea7e05c5d0cd84fb68095ad1390e0938517e7e499fa17c561d",
   "generator": "tools/assets/typography/generate.py",
   "header": {
     "bytes": 1501,
@@ -83,14 +83,14 @@
     },
     {
       "bpp": 4,
-      "bytes": 142559,
+      "bytes": 142337,
       "glyph_count": 292,
       "id": "status_16_regular",
       "output": "fonts/fixed/status_16_regular.c",
       "roles": [
         "status"
       ],
-      "sha256": "3ea6540cc58d27a27ece2981c404c972d2055cf575a28236dc2dd0cfc794225e",
+      "sha256": "5a9713560a6f8683498ca376d05391769e6b82016ec4a5c590a4bcad3b99517b",
       "size": 16,
       "source": "tools/assets/typography/source/pyeojin-gothic/PyeojinGothic-Regular.ttf",
       "weight": "regular"

@@ -100,6 +100,7 @@ roles:
   wifi.field.ssid: field_label
   wifi.field.password: field_label
   wifi.action.connect: control
+  wifi.action.forget_all: control
   wifi.action.disconnect: control
   wifi.action.retry_save: control
   wifi.status.idle: status

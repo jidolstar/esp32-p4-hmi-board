@@ -1,5 +1,5 @@
 {
-  "content_hash": "d15ecf3fc0f463efe2fdc4d4e39d57c4926d6175c14532fa62722a4de35d0898",
+  "content_hash": "5d603c00b78a44d42808f6258e9557cf90e0680062a0b23076f1831aa464463a",
   "cpp_namespace": "hmi::samples::suite::generated",
   "entries": [
     {
@@ -2075,6 +2075,11 @@
       "role": "control"
     },
     {
+      "key": "wifi.action.forget_all",
+      "placeholders": [],
+      "role": "control"
+    },
+    {
       "key": "wifi.action.manual_entry",
       "placeholders": [],
       "role": "control"
@@ -2514,10 +2519,10 @@
   "schema_version": 1,
   "sources": {
     "i18n/catalog.json": "e6b7aec4af6fb6f1a603a8858ee77742031952718c9aa6a0f7b3eaa6b0972ae3",
-    "i18n/en.yaml": "858954f9403f650dfd3e9e90cede68f998069a51dad2a0c26b15113ebc44b7dd",
-    "i18n/ko.yaml": "afecaea9f3792542ef273acf96a2707b4bad27de7cfb9814a8ca7cced6fc047d",
-    "i18n/typography.yaml": "49b9d06c17bdb757f306b4b8c720d019a69af98eeb7b03f63e1288442f21025a"
+    "i18n/en.yaml": "8cc998ce20371e39d8f36993f3b14b27ffbbde67089d1b2a0918125c4adbfe83",
+    "i18n/ko.yaml": "00a4ff475b6e7f5eefe466df8e53b13e0e6a2f300e3b03b2cefef9228c7c031b",
+    "i18n/typography.yaml": "e87daaceae66d5a28483aff7d8cd1dbeeaa25fa53e99fb2c1827a5d63200d728"
   },
   "symbol_prefix": "hmi_sample_suite",
-  "text_count": 471
+  "text_count": 472
 }

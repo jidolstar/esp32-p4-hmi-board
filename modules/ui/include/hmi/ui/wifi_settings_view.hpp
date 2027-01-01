@@ -133,6 +133,7 @@ class WifiSettingsView final {
   void refresh_networks() noexcept;
   void refresh_status() noexcept;
   void refresh_view() noexcept;
+  void try_remembered() noexcept;
   void service_pending_scan() noexcept;
   void clear_password() noexcept;
   [[nodiscard]] std::size_t active_index() const noexcept;
@@ -165,6 +166,7 @@ class WifiSettingsView final {
   bool has_selection_ = false;
   bool selected_open_ = false;
   bool connection_attempted_ = false;
+  bool remembered_pending_ = false;
   bool connection_pending_ = false;
   bool password_visible_ = false;
   bool operation_owned_ = false;
@@ -190,6 +192,7 @@ class WifiSettingsView final {
   lv_obj_t* password_field_ = nullptr;
   lv_obj_t* password_visibility_button_ = nullptr;
   lv_obj_t* connect_button_ = nullptr;
+  lv_obj_t* forget_button_ = nullptr;
   lv_obj_t* disconnect_button_ = nullptr;
   lv_obj_t* retry_button_ = nullptr;
   lv_obj_t* status_label_ = nullptr;

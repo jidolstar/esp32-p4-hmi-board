@@ -85,6 +85,13 @@ class WifiStaRegistration {
   bool retry_save() noexcept;
   /** 연결이 끊긴 저장 네트워크를 재시도한다. 진행 중인 검색이나 유효한 연결에는 영향이 없다. */
   void retry_saved_connection(std::uint32_t now_ms) noexcept;
+  /** 수동 해제는 이력과 비밀번호를 보존하며 재부팅 후에도 자동 연결을 중지한다. */
+  bool disconnect() noexcept;
+  /** 비밀번호 입력 도중 이전 AP 재시도가 키보드를 잠그지 않도록 한다. */
+  void set_editing(bool editing) noexcept { editing_ = editing; }
+  /** 보호된 검색 결과에 일치하는 저장 비밀번호를 화면에 노출하지 않고 시도한다. */
+  bool connect_remembered(std::uint32_t generation, std::size_t index) noexcept;
+  bool connect_remembered_hidden(const char* ssid, std::size_t length) noexcept;
   bool forget() noexcept;
   bool suspend_for_ap() noexcept;
   bool resume_after_ap(std::uint32_t now_ms) noexcept;
@@ -115,6 +122,8 @@ class WifiStaRegistration {
   [[nodiscard]] bool busy() const noexcept;
 
  private:
+  bool try_saved_password(const char* ssid, std::size_t length, WifiSecurity security,
+                          CredentialInputSource source) noexcept;
   bool connect_bytes(const std::uint8_t* ssid, std::size_t ssid_length,
                      const std::uint8_t* password,
                      std::size_t password_length, WifiSecurity security,
@@ -140,6 +149,8 @@ class WifiStaRegistration {
   std::uint32_t last_now_ms_ = 0U;
   bool initialized_ = false;
   bool reuse_saved_ = true;
+  bool editing_ = false;
+  bool retry_pending_ = false;
   bool temporary_ = false;
   bool restoring_ = false;
   bool cancelled_ = false;

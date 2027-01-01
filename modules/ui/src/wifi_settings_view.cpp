@@ -328,6 +328,9 @@ bool WifiSettingsView::create_status_panel(lv_obj_t* parent) noexcept {
   lv_obj_align(detail_label_.object(), LV_ALIGN_BOTTOM_LEFT, 0, -22);
   lv_obj_align(ipv4_label_, LV_ALIGN_BOTTOM_LEFT, 0, 0);
 
+  // 해제 버튼을 연속해서 눌러도 같은 위치에서 이력이 삭제되지 않도록 분리한다.
+  forget_button_ = create_fixed_button(
+      parent, "wifi.action.forget_all", hmi::ui::ButtonVariant::kGhost);
   PanelLayout spacer{LV_PCT(100), 1};
   spacer.grow = 1;
   if (!create_panel(parent, *context_.theme, PanelRole::plain, spacer)) return false;
@@ -338,9 +341,10 @@ bool WifiSettingsView::create_status_panel(lv_obj_t* parent) noexcept {
   disconnect_button_ = create_fixed_button(
       parent, "wifi.action.disconnect",
       hmi::ui::ButtonVariant::kGhost);
-  if (retry_button_ == nullptr || disconnect_button_ == nullptr) {
+  if (!retry_button_ || !disconnect_button_ || !forget_button_) {
     return false;
   }
+  lv_obj_set_size(forget_button_, LV_PCT(100), kTouchTarget);
   lv_obj_set_size(retry_button_, LV_PCT(100), kTouchTarget);
   lv_obj_set_size(disconnect_button_, LV_PCT(100), kTouchTarget);
   return true;
@@ -753,7 +757,10 @@ void WifiSettingsView::refresh_status() noexcept {
   } else {
     lv_obj_add_flag(retry_button_, LV_OBJ_FLAG_HIDDEN);
   }
-  if (registration.has_ip || registration.has_saved_credential) {
+  set_hidden(forget_button_, registration.has_ip ||
+      (!registration.has_saved_credential &&
+       registration.error != hmi::connectivity::WifiRegistrationError::storage_load));
+  if (registration.has_ip || registration.current_ssid[0]) {
     lv_obj_clear_flag(disconnect_button_, LV_OBJ_FLAG_HIDDEN);
   } else {
     lv_obj_add_flag(disconnect_button_, LV_OBJ_FLAG_HIDDEN);
@@ -778,6 +785,7 @@ bool WifiSettingsView::refresh() noexcept {
       // 연결 요청 수락이 아니라 실제 link/IP 확인이 끝난 뒤 목록으로 돌아간다.
       // 이후 진행되는 RSSI 측정은 이 연결 요청의 수명에 포함되지 않는다.
       operation_owned_ = false;
+      context_.wifi_registration->set_editing(false);
       view_ = WifiPageView::list;
       active_field_ = WifiInputField::ssid;
     } else if (!busy && !is_open_selection() &&
@@ -831,7 +839,8 @@ void WifiSettingsView::handle_timer(lv_timer_t* timer) noexcept {
   const bool busy = wifi.busy();
   if (self->connection_pending_ && !busy) {
     self->connection_pending_ = false;
-    (void)self->connect();
+    if (self->remembered_pending_) self->try_remembered();
+    else (void)self->connect();
     return;
   }
   // STA 폴링과 별도로 화면에 쓰이는 값이 바뀔 때만 LVGL 위젯을 갱신한다.
@@ -873,6 +882,9 @@ void WifiSettingsView::handle_event(lv_event_t* event) {
     self->refresh_field(field_index(WifiInputField::password));
   } else if (target == self->connect_button_) {
     self->connect();
+  } else if (target == self->forget_button_) {
+    (void)self->context_.wifi_registration->forget();
+    self->refresh();
   } else if (target == self->disconnect_button_) {
     self->disconnect();
   } else if (target == self->retry_button_) {
@@ -975,6 +987,7 @@ bool WifiSettingsView::select_network(const std::size_t index) noexcept {
   selected_open_ = entry->security == hmi::connectivity::WifiSecurity::open;
   connection_attempted_ = false;
   clear_password();
+  context_.wifi_registration->set_editing(true);
   view_ = WifiPageView::editor;
   active_field_ = WifiInputField::password;
   (void)active_model().move_cursor_to(active_model().editor().codepoint_count());
@@ -982,8 +995,24 @@ bool WifiSettingsView::select_network(const std::size_t index) noexcept {
   (void)render_keyboard();
   refresh_view();
   refresh_networks();
+  if (!selected_open_ && context_.wifi_registration->snapshot().has_saved_credential) {
+    try_remembered();
+  }
   refresh_status();
   return true;
+}
+
+void WifiSettingsView::try_remembered() noexcept {
+  auto& wifi = *context_.wifi_registration;
+  remembered_pending_ = connection_pending_ = wifi.busy();
+  if (!connection_pending_) {
+    const auto ssid = models_[0].editor().text();
+    const bool started = has_selection_
+        ? wifi.connect_remembered(visible_generation_, selected_index_)
+        : wifi.connect_remembered_hidden(ssid.data(), ssid.size());
+    if (started) connection_attempted_ = operation_owned_ = true;
+  }
+  (void)refresh();
 }
 
 bool WifiSettingsView::show_manual_entry() noexcept {
@@ -995,6 +1024,7 @@ bool WifiSettingsView::show_manual_entry() noexcept {
   models_[field_index(WifiInputField::ssid)].clear();
   clear_password();
   active_field_ = WifiInputField::ssid;
+  context_.wifi_registration->set_editing(true);
   view_ = WifiPageView::editor;
   refresh_fields();
   (void)render_keyboard();
@@ -1016,6 +1046,7 @@ bool WifiSettingsView::cancel_edit() noexcept {
   models_[field_index(WifiInputField::ssid)].clear();
   clear_password();
   active_field_ = WifiInputField::ssid;
+  context_.wifi_registration->set_editing(false);
   view_ = WifiPageView::list;
   refresh_fields();
   refresh_view();
@@ -1051,7 +1082,11 @@ bool WifiSettingsView::advance_or_connect() noexcept {
         active_model().editor().text().empty()) {
       return false;
     }
-    return select_field(WifiInputField::password);
+    if (!select_field(WifiInputField::password)) return false;
+    if (models_[1].editor().text().empty() && context_.wifi_registration->snapshot().has_saved_credential) {
+      try_remembered();
+    }
+    return true;
   }
   return connect();
 }
@@ -1103,7 +1138,7 @@ bool WifiSettingsView::connect() noexcept {
 
 bool WifiSettingsView::disconnect() noexcept {
   if (context_.wifi_registration == nullptr ||
-      !context_.wifi_registration->forget()) {
+      !context_.wifi_registration->disconnect()) {
     return false;
   }
   operation_owned_ = false;
@@ -1326,6 +1361,9 @@ void WifiSettingsView::destroy() noexcept {
     lv_timer_del(timer_);
   }
   timer_ = nullptr;
+  if (view_ == WifiPageView::editor && context_.wifi_registration) {
+    context_.wifi_registration->set_editing(false);
+  }
   if (operation_owned_ && context_.wifi_registration != nullptr) {
     const auto scan = context_.wifi_registration->scan_snapshot();
     if (scan.state == hmi::connectivity::WifiScanState::queued ||
@@ -1389,6 +1427,8 @@ void WifiSettingsView::destroy() noexcept {
   password_field_ = nullptr;
   password_visibility_button_ = nullptr;
   connect_button_ = nullptr;
+  forget_button_ = nullptr;
+  remembered_pending_ = false;
   disconnect_button_ = nullptr;
   retry_button_ = nullptr;
   status_label_ = nullptr;

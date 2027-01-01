@@ -7,6 +7,7 @@
 namespace hmi::connectivity {
 namespace {
 
+constexpr std::uint32_t kRetryIntervalMs = 5000U;
 constexpr std::uint32_t kConnectTimeoutMs = 20000U;
 constexpr std::uint32_t kSignalIntervalMs = 5000U;
 constexpr std::uint32_t kSignalStaleMs = 15000U;
@@ -45,14 +46,19 @@ bool WifiStaRegistration::begin(
   }
 
   WifiStationCredential saved{};
-  const WifiStationSettingsLoadStatus result = store_.load(saved);
+  bool automatic = false;
+  const WifiStationSettingsLoadStatus result = store_.load(saved, &automatic);
   if (result == WifiStationSettingsLoadStatus::loaded &&
       validate_wifi_station_credential(saved,
                                        CredentialInputSource::service_tool) ==
           CredentialValidationError::none) {
+    snapshot_.has_saved_credential = true;
+    if (!automatic) {
+      clear_wifi_station_credential(saved);
+      return true;
+    }
     current_ = saved;
     clear_wifi_station_credential(saved);
-    snapshot_.has_saved_credential = true;
     start_connection(now_ms, false);
     return true;
   }
@@ -160,9 +166,34 @@ bool WifiStaRegistration::connect_selected(
       CredentialInputSource::service_tool);
 }
 
+bool WifiStaRegistration::connect_remembered(std::uint32_t generation, std::size_t index) noexcept {
+  const auto* entry = scan_.entry(generation, index);
+  if (!entry || entry->security == WifiSecurity::open ||
+      entry->security == WifiSecurity::unsupported) return false;
+  return try_saved_password(entry->ssid, entry->ssid_length, entry->security,
+                            CredentialInputSource::service_tool);
+}
+
+bool WifiStaRegistration::connect_remembered_hidden(const char* ssid, std::size_t length) noexcept {
+  return try_saved_password(ssid, length, WifiSecurity::personal, CredentialInputSource::hmi_touch);
+}
+
+bool WifiStaRegistration::try_saved_password(const char* ssid, std::size_t length,
+                                             WifiSecurity security, CredentialInputSource source) noexcept {
+  if (!reuse_saved_ || !snapshot_.has_saved_credential || suspended() || busy()) return false;
+  WifiStationCredential saved{};
+  const bool started = store_.lookup(ssid, length, saved) && saved.password_length != 0 &&
+      connect_bytes(reinterpret_cast<const std::uint8_t*>(ssid), length,
+                    reinterpret_cast<const std::uint8_t*>(saved.password),
+                    saved.password_length, security, source);
+  clear_wifi_station_credential(saved);
+  return started;
+}
+
 void WifiStaRegistration::start_connection(const std::uint32_t now_ms,
                                            const bool restoring) noexcept {
   port_.disconnect();
+  retry_pending_ = false;
   ++signal_generation_;
   signal_connected_ = false;
   signal_attempted_ = false;
@@ -181,6 +212,8 @@ void WifiStaRegistration::start_connection(const std::uint32_t now_ms,
     if (temporary_ && !restoring) {
       restore_previous(now_ms, false);
     } else {
+      retry_pending_ = true;
+      restoring_ = snapshot_.restoring_previous = false;
       snapshot_.state = WifiRegistrationState::failed;
     }
     return;
@@ -196,8 +229,8 @@ void WifiStaRegistration::restore_previous(const std::uint32_t now_ms,
     scan_.cancel();
   }
   port_.disconnect();
-  clear_current();
   temporary_ = false;
+  restoring_ = false;
   cancelled_ = cancelled;
   snapshot_.link_connected = false;
   snapshot_.has_ip = false;
@@ -208,10 +241,20 @@ void WifiStaRegistration::restore_previous(const std::uint32_t now_ms,
   }
 
   WifiStationCredential saved{};
+  bool automatic = false;
   const WifiStationSettingsLoadStatus load =
       reuse_saved_ && snapshot_.has_saved_credential
-          ? store_.load(saved)
+          ? store_.load(saved, &automatic)
           : WifiStationSettingsLoadStatus::not_found;
+  // 수동 해제한 네트워크나 방금 실패한 같은 SSID로 되돌아가면 재입력이 지연된다.
+  const bool same = saved.ssid_length == current_.ssid_length &&
+                    std::memcmp(saved.ssid, current_.ssid, saved.ssid_length) == 0;
+  clear_current();
+  if (load == WifiStationSettingsLoadStatus::loaded && (!automatic || (same && !cancelled))) {
+    clear_wifi_station_credential(saved);
+    snapshot_.state = cancelled ? WifiRegistrationState::cancelled : WifiRegistrationState::failed;
+    return;
+  }
   if (load == WifiStationSettingsLoadStatus::loaded &&
       validate_wifi_station_credential(saved,
                                        CredentialInputSource::service_tool) ==
@@ -255,6 +298,22 @@ bool WifiStaRegistration::retry_save() noexcept {
   return true;
 }
 
+bool WifiStaRegistration::disconnect() noexcept {
+  if (!initialized_ || suspended() || busy()) return false;
+  if (!store_.disable_auto_connect()) {
+    snapshot_.error = WifiRegistrationError::storage_save;
+    return false;
+  }
+  port_.disconnect();
+  clear_current();
+  ++signal_generation_;
+  signal_connected_ = signal_attempted_ = retry_pending_ = temporary_ = restoring_ = false;
+  const bool saved = snapshot_.has_saved_credential;
+  snapshot_ = {};
+  snapshot_.has_saved_credential = saved;
+  return true;
+}
+
 bool WifiStaRegistration::forget() noexcept {
   if (!initialized_ || suspended() || busy()) {
     return false;
@@ -265,6 +324,7 @@ bool WifiStaRegistration::forget() noexcept {
   }
   scan_.cancel();
   port_.disconnect();
+  retry_pending_ = false;
   ++signal_generation_;
   signal_connected_ = false;
   signal_attempted_ = false;
@@ -277,7 +337,7 @@ bool WifiStaRegistration::forget() noexcept {
 
 void WifiStaRegistration::retry_saved_connection(const std::uint32_t now_ms) noexcept {
   if (suspended() || busy() || temporary_ || !snapshot_.has_saved_credential ||
-      current_.empty() || snapshot_.state != WifiRegistrationState::failed ||
+      editing_ || current_.empty() || !retry_pending_ ||
       snapshot_.error == WifiRegistrationError::authentication_failed || port_.has_ip()) {
     return;
   }
@@ -370,13 +430,21 @@ void WifiStaRegistration::tick(const std::uint32_t now_ms) noexcept {
              snapshot_.state != WifiRegistrationState::connecting &&
                  snapshot_.state != WifiRegistrationState::restoring);
 
-  if (snapshot_.state == WifiRegistrationState::saved) {
+  // 이전 네트워크 복구 후에도 화면에는 후보 연결의 실패가 남으므로 IP를 기준으로 감시한다.
+  if (snapshot_.has_ip) {
     snapshot_.link_connected =
         port_.link_state() == WifiLinkState::connected;
     snapshot_.has_ip = snapshot_.link_connected && port_.has_ip();
     if (!snapshot_.has_ip) {
+      if (temporary_) {
+        // 저장 실패 후 링크까지 잃으면 저장 재시도 화면에 갇히지 않도록 한다.
+        restore_previous(now_ms, false);
+        return;
+      }
       snapshot_.state = WifiRegistrationState::failed;
-      snapshot_.error = WifiRegistrationError::driver_start;
+      snapshot_.error = link_error(port_.link_state());
+      retry_pending_ = snapshot_.error != WifiRegistrationError::authentication_failed;
+      state_started_ms_ = now_ms;
       snapshot_.ipv4[0] = '\0';
     }
   }
@@ -392,6 +460,18 @@ void WifiStaRegistration::tick(const std::uint32_t now_ms) noexcept {
       snapshot_.error = scan.state == WifiScanState::timed_out
                             ? WifiRegistrationError::timeout
                             : WifiRegistrationError::driver_start;
+    }
+  }
+  if (retry_pending_ && !busy()) {
+    if (port_.has_ip() && port_.link_state() == WifiLinkState::connected) {
+      // 무선 드라이버가 먼저 복구한 경우 연결을 다시 끊지 않는다.
+      retry_pending_ = false;
+      snapshot_.link_connected = snapshot_.has_ip = true;
+      port_.copy_ipv4(snapshot_.ipv4, sizeof(snapshot_.ipv4));
+      snapshot_.state = WifiRegistrationState::saved;
+      snapshot_.error = WifiRegistrationError::none;
+    } else if (now_ms - state_started_ms_ >= kRetryIntervalMs) {
+      retry_saved_connection(now_ms);
     }
   }
   if (snapshot_.state != WifiRegistrationState::connecting &&
@@ -438,6 +518,8 @@ void WifiStaRegistration::tick(const std::uint32_t now_ms) noexcept {
     } else {
       restoring_ = false;
       snapshot_.restoring_previous = false;
+      retry_pending_ = snapshot_.error != WifiRegistrationError::authentication_failed;
+      state_started_ms_ = now_ms;
       if (cancelled_) {
         snapshot_.error = WifiRegistrationError::restore_failed;
       }

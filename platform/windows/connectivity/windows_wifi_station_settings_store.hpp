@@ -8,12 +8,12 @@ namespace hmi::platform::connectivity {
 class WindowsWifiStationSettingsStore final : public hmi::connectivity::WifiStationSettingsStore {
  public:
   explicit WindowsWifiStationSettingsStore(const char* profile_id) noexcept;
-  hmi::connectivity::WifiStationSettingsLoadStatus load(
-      hmi::connectivity::WifiStationCredential& output) override;
-  bool save(const hmi::connectivity::WifiStationCredential& credential) override;
   bool erase() override;
 
  private:
+  using History = hmi::connectivity::WifiStationHistory;
+  hmi::connectivity::WifiStationSettingsLoadStatus read_history(History& history) override;
+  bool write_history(const History& history) override;
   char target_[96]{};
 };
 

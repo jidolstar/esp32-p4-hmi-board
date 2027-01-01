@@ -1,4 +1,5 @@
 #include <cassert>
+#include <initializer_list>
 #include <cstddef>
 #include <cstdint>
 #include <cstring>
@@ -197,6 +198,76 @@ void verify_failure_timeout_and_disconnect() {
   }
 }
 
+void verify_history_and_recovery() {
+  VirtualWifiSta port;
+  MemoryWifiStationSettingsStore store;
+  WifiStaRegistration wifi(port, store);
+  std::uint32_t now = 0;
+  assert(wifi.begin(now, true) && wifi.request_scan());
+  advance(wifi, now, 6);
+  auto generation = wifi.scan_snapshot().generation;
+  assert(!wifi.connect_remembered(generation, 0));
+  assert(wifi.connect_selected(generation, 0, kPassword, sizeof(kPassword) - 1));
+  advance(wifi, now, 6);
+  port.force_disconnect();
+  advance(wifi, now, 1);
+  assert(!wifi.snapshot().has_ip && wifi.snapshot().has_saved_credential);
+  assert(wifi.request_scan());
+  advance(wifi, now, 6);
+  generation = wifi.scan_snapshot().generation;
+  wifi.set_editing(true);
+  advance(wifi, now, 1, 5000);
+  assert(!wifi.busy() && !wifi.snapshot().has_ip);
+  wifi.set_editing(false);
+  advance(wifi, now, 1);
+  advance(wifi, now, 6);
+  assert(wifi.snapshot().has_ip && store.save_count() == 1);
+  assert(wifi.connect_selected(generation, 1, nullptr, 0));
+  advance(wifi, now, 6);
+  assert(!wifi.connect_remembered(generation, 1));
+  assert(wifi.connect_remembered(generation, 0));
+  advance(wifi, now, 6);
+  assert(wifi.snapshot().has_ip && std::strcmp(wifi.snapshot().current_ssid, "HMI-LAB") == 0);
+  assert(wifi.disconnect());
+  VirtualWifiSta next;
+  WifiStaRegistration reboot(next, store);
+  assert(reboot.begin(now, true));
+  advance(reboot, now, 6, 5000);
+  assert(!reboot.snapshot().has_ip && reboot.snapshot().has_saved_credential);
+  assert(reboot.request_scan());
+  advance(reboot, now, 6);
+  generation = reboot.scan_snapshot().generation;
+  next.set_scenario(VirtualWifiScenario::authentication_failure);
+  assert(reboot.connect_remembered(generation, 0));
+  advance(reboot, now, 6);
+  assert(reboot.snapshot().error == WifiRegistrationError::authentication_failed);
+  const auto writes = store.save_count();
+  next.set_scenario(VirtualWifiScenario::normal);
+  advance(reboot, now, 10, 5000);
+  assert(!reboot.snapshot().has_ip && store.save_count() == writes);
+  assert(reboot.connect_selected(generation, 0, kPassword, sizeof(kPassword) - 1));
+  advance(reboot, now, 6);
+  assert(reboot.snapshot().has_ip && reboot.forget());
+  WifiStationCredential output{};
+  assert(!store.lookup("HMI-LAB", 7, output) && !store.lookup("Guest-Network", 13, output));
+}
+
+void verify_history_limit() {
+  MemoryWifiStationSettingsStore store;
+  WifiStationCredential record{};
+  for (const char name : {'A', 'B', 'C', 'D', 'E', 'A', 'F'}) {
+    record.ssid[0] = name;
+    record.ssid_length = 1;
+    assert(store.save(record));
+  }
+  assert(store.lookup("A", 1, record) && !store.lookup("a", 1, record));
+  assert(!store.lookup("B", 1, record) && store.lookup("C", 1, record));
+  store.set_fail_save(true);
+  assert(!store.save(record));
+  assert(store.load(record) == hmi::connectivity::WifiStationSettingsLoadStatus::loaded);
+  assert(record.ssid[0] == 'F');
+}
+
 void verify_store_failure_and_restore() {
   VirtualWifiSta port;
   MemoryWifiStationSettingsStore store;
@@ -293,6 +364,8 @@ void verify_power_suspend_and_resume() {
 
 int main() {
   verify_credential_validation();
+  verify_history_and_recovery();
+  verify_history_limit();
   verify_normal_scan_connect_and_secret_boundary();
   verify_empty_scan_and_late_cancelled_result();
   verify_failure_timeout_and_disconnect();

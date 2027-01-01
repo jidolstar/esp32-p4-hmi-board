@@ -7,7 +7,6 @@ namespace {
 
 constexpr std::uint32_t kTransitionTimeoutMs = 5000U;
 constexpr std::uint32_t kRestoreTimeoutMs = 25000U;
-constexpr std::uint32_t kStaRetryIntervalMs = 5000U;
 
 void copy_text(const char* source, char* output,
                const std::size_t capacity) noexcept {
@@ -68,7 +67,6 @@ bool WifiApRuntime::start(const char* ssid, const char* password,
   snapshot_.state = WifiApRuntimeState::preparing;
   state_started_ms_ = now_ms;
   restore_started_ = false;
-  sta_recovery_pending_ = false;
   if (station_policy_ == WifiApStationPolicy::suspend_and_restore) {
     station_.cancel();
   }
@@ -129,7 +127,6 @@ void WifiApRuntime::tick(const std::uint32_t now_ms) noexcept {
   port_.poll();
   const WifiApPortSnapshot port = port_.snapshot();
   const WifiRegistrationSnapshot station = station_.snapshot();
-  const bool lost_sta_ip = snapshot_.sta_has_ip && !station.has_ip;
   snapshot_.client_count = port.client_count;
   snapshot_.health_server_ready = port.health_server_ready;
   snapshot_.sta_suspended = station_.suspended_for_ap();
@@ -188,17 +185,6 @@ void WifiApRuntime::tick(const std::uint32_t now_ms) noexcept {
       if (port.state == WifiApPortState::failed ||
           !port.health_server_ready) {
         fail(WifiApRuntimeError::start_failed, now_ms);
-      } else if (station_policy_ == WifiApStationPolicy::keep_connected) {
-        // AP 세션을 유지한 채 방금 잃은 저장 네트워크만 재시도한다.
-        if (snapshot_.sta_has_ip) {
-          sta_recovery_pending_ = false;
-        } else if (lost_sta_ip) {
-          sta_recovery_pending_ = true;
-          last_sta_retry_ms_ = now_ms;
-        } else if (sta_recovery_pending_ && now_ms - last_sta_retry_ms_ >= kStaRetryIntervalMs) {
-          station_.retry_saved_connection(now_ms);
-          last_sta_retry_ms_ = now_ms;
-        }
       }
       return;
     case WifiApRuntimeState::stopping:

@@ -5,6 +5,8 @@
 #include <cstddef>
 #include <cstdint>
 #include <cstring>
+#include <memory>
+#include <new>
 
 #include "hmi/connectivity/wifi_station_settings.hpp"
 #include <esp_log.h>
@@ -66,8 +68,7 @@ PreferencesWifiStationSettingsStore::PreferencesWifiStationSettingsStore(
              std::strlen(nvs_namespace) <= 15U) {}
 
 hmi::connectivity::WifiStationSettingsLoadStatus
-PreferencesWifiStationSettingsStore::load(
-    hmi::connectivity::WifiStationCredential& output) {
+PreferencesWifiStationSettingsStore::read_history(History& history) {
   if (!valid_) {
     return hmi::connectivity::WifiStationSettingsLoadStatus::storage_error;
   }
@@ -81,6 +82,13 @@ PreferencesWifiStationSettingsStore::load(
     preferences.end();
     return hmi::connectivity::WifiStationSettingsLoadStatus::not_found;
   }
+  if (stored_size == sizeof(History)) {
+    const auto bytes = preferences.getBytes(kCredentialKey, &history, sizeof(history));
+    preferences.end();
+    return bytes == sizeof(history) ? hmi::connectivity::WifiStationSettingsLoadStatus::loaded
+                                    : hmi::connectivity::WifiStationSettingsLoadStatus::storage_error;
+  }
+  // 기존 단일 기록은 읽기만 하고 다음 연결 성공 시 같은 키에 이력으로 저장한다.
   if (stored_size != sizeof(WifiStationSettingsRecord)) {
     preferences.end();
     ESP_LOGE(kTag, "credential record size invalid bytes=%u",
@@ -101,43 +109,25 @@ PreferencesWifiStationSettingsStore::load(
     ESP_LOGE(kTag, "credential record validation failed");
     return hmi::connectivity::WifiStationSettingsLoadStatus::invalid;
   }
-  output = record.credential;
+  history.entries[0] = record.credential;
+  history.count = 1;
+  seal(history);
   clear_record(record);
   return hmi::connectivity::WifiStationSettingsLoadStatus::loaded;
 }
 
-bool PreferencesWifiStationSettingsStore::save(
-    const hmi::connectivity::WifiStationCredential& credential) {
-  if (!valid_ ||
-      hmi::connectivity::validate_wifi_station_credential(
-          credential,
-          hmi::connectivity::CredentialInputSource::service_tool) !=
-          hmi::connectivity::CredentialValidationError::none) {
-    return false;
-  }
-
-  WifiStationSettingsRecord record{};
-  record.credential = credential;
-  record.checksum = record_checksum(record);
+bool PreferencesWifiStationSettingsStore::write_history(const History& history) {
+  if (!valid_) return false;
+  std::unique_ptr<History> readback(new (std::nothrow) History{});
+  if (!readback) return false;
   Preferences preferences;
-  if (!preferences.begin(nvs_namespace_, false)) {
-    clear_record(record);
-    ESP_LOGE(kTag, "credential NVS open failed while saving");
-    return false;
-  }
-  const bool saved =
-      preferences.putBytes(kCredentialKey, &record, sizeof(record)) ==
-      sizeof(record);
-  WifiStationSettingsRecord readback{};
+  if (!preferences.begin(nvs_namespace_, false)) return false;
   const bool verified =
-      saved &&
-      preferences.getBytes(kCredentialKey, &readback, sizeof(readback)) ==
-          sizeof(readback) &&
-      valid_record(readback) &&
-      std::memcmp(&readback, &record, sizeof(record)) == 0;
+      preferences.putBytes(kCredentialKey, &history, sizeof(history)) == sizeof(history) &&
+      preferences.getBytes(kCredentialKey, readback.get(), sizeof(history)) == sizeof(history) &&
+      std::memcmp(readback.get(), &history, sizeof(history)) == 0;
   preferences.end();
-  clear_record(record);
-  clear_record(readback);
+  for (auto& entry : readback->entries) hmi::connectivity::clear_wifi_station_credential(entry);
   if (!verified) {
     ESP_LOGE(kTag, "credential NVS write/readback failed");
   }
